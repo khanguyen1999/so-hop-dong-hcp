@@ -107,4 +107,4 @@ Mở `index.html` bằng trình duyệt, hoặc deploy thư mục này lên Verc
 Thư viện tải từ jsDelivr: pizzip 3.2.0, docxtemplater 3.67.0, exceljs 4.4.0, @supabase/supabase-js 2.117.2, tesseract.js 6.0.1, pdfjs-dist 4.10.38 (bản legacy, chạy với isEvalSupported:false).
 
 ## Trang phụ: Lịch khám Tâm Anh
-Thư mục `lich-kham/` là trang tĩnh xem lịch khám BS Nội Thận, Nội tiết, Tim mạch (TTTM) và Nội tổng quát tại BVĐK Tâm Anh TP.HCM và PKĐK Tâm Anh Quận 7 (12–30/11/2026), độc lập với app hợp đồng: không dùng Supabase, không đụng dữ liệu HCP. Mở tại `<link GitHub Pages>/lich-kham/`. Cập nhật tháng mới: thay dữ liệu trong `lich-kham/index.html`.
+Thư mục `lich-kham/` là trang tĩnh xem lịch khám BS Nội Thận, Nội tiết, Tim mạch (TTTM), Nội tổng quát và Điều trị béo phì tại BVĐK Tâm Anh TP.HCM và PKĐK Tâm Anh Quận 7 (12/11–31/12/2026, chọn theo tháng), độc lập với app hợp đồng: không dùng Supabase, không đụng dữ liệu HCP. Mở tại `<link GitHub Pages>/lich-kham/`. Giao diện theo `lich-kham/DESIGN.md`. Cập nhật tháng mới: thêm dữ liệu vào `lich-kham/index.html`.
