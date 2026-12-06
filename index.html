@@ -258,6 +258,15 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .ev-pane #ev-drop:empty,.ev-pane #ag-sugg:empty{display:none}.show-m{display:none}.m-only{display:none}
 .over-cap{color:var(--crit);font-weight:700}
 .ev-pane .ag-sec>summary{display:none}.ev-pane .ag-sec #ag-sugg:empty+.fgrid{margin-top:0!important}
+.agi-list{display:grid;gap:8px}
+.agi-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.agi-row.on{border-color:var(--accent);background:var(--accent-soft)}.agi-row input[type=checkbox]{margin-top:3px;width:18px;height:18px;accent-color:var(--accent)}
+.agi-st{display:grid;gap:6px;justify-items:end}.agi-fee{width:120px;text-align:right}.agi-row:not(.on) .agi-fee{display:none}
+.agi-sum{display:grid;gap:4px;padding:10px 12px;background:var(--surface-2);border-radius:10px}.agi-sum .muted{display:inline-block;min-width:92px}
+.ext-h{font-size:12.5px;font-weight:600;color:var(--muted);padding:12px 16px 6px;border-top:1px solid var(--line)}
+.ext-row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 16px 12px}
+.ext-row .t-sub{font-size:13px;color:var(--muted);line-height:1.4}
+@media (max-width:640px){.agi-row{grid-template-columns:auto minmax(0,1fr)}.agi-st{grid-column:2;justify-items:start;grid-auto-flow:column}}
 .set-toc{position:sticky;top:0;z-index:15;display:flex;gap:6px;overflow-x:auto;padding:8px 0 10px;margin:-8px 0 6px;background:var(--bg);scrollbar-width:none}
 .set-toc a{flex:none;font-size:13px;font-weight:600;color:var(--muted);text-decoration:none;padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:var(--surface)}
 .set-toc a:hover{color:var(--accent);border-color:var(--accent)}
@@ -505,6 +514,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <input type="file" id="f-excel" accept=".xlsx,.xlsm" hidden>
+<input type="file" id="f-agenda" accept=".xlsx,.xlsm" hidden>
 <input type="file" id="f-contracts" accept=".docx,.doc,.pdf,image/*" multiple hidden>
 <input type="file" id="f-template" accept=".docx" hidden>
 <input type="file" id="f-ag-fmv" accept=".xlsm" hidden>
@@ -1965,7 +1975,7 @@ function viewEvents() {
         <div class="t-sub" style="margin-top:4px">${Object.entries(counts).map(([s, n]) => `${n} ${STAGE[s].label.toLowerCase()}`).join(' · ') || '&nbsp;'}</div></td></tr>`; };
   const table = (title, rows) => rows.length ? `<div class="group-h">${title} · ${rows.length}</div><div class="tbl-wrap"><table class="tbl tbl-evlist"><thead><tr><th>Ngày</th><th>Sự kiện</th><th>Bác sĩ</th><th class="num">Tổng phí</th><th>Tiến độ</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div>` : '';
   return pageHead('Sự kiện & hợp đồng', 'Mỗi sự kiện gồm nhiều BS. Xuất hợp đồng, đánh dấu Veeva, theo dõi đến khi admin chi.',
-    `<button class="btn primary" data-act="new-event">${I.plus} Sự kiện mới</button>`) + `
+    `<button class="btn" data-act="pick" data-f="f-agenda" title="Agenda team đã làm (.xlsx / .xlsm): app ghi nhận sự kiện, nhận BS của bạn và tạo hợp đồng">${I.up} Nhập agenda</button><button class="btn primary" data-act="new-event">${I.plus} Sự kiện mới</button>`) + `
   <section class="panel">
     <div class="toolbar"><input class="input search" id="ev-q" placeholder="Tìm sự kiện hoặc tên BS…" value="${esc(ui.evQ)}" autocomplete="off">
       <div class="seg" role="group"><button data-act="ev-filter" data-v="open" aria-pressed="${ui.evFilter === 'open'}">Còn việc</button><button data-act="ev-filter" data-v="all" aria-pressed="${ui.evFilter === 'all'}">Tất cả</button></div></div>
@@ -2004,7 +2014,7 @@ function viewEventDetail(ev) {
     <div class="actions"><button class="btn" data-act="edit-event" data-id="${ev.id}">Sửa</button><button class="btn" data-act="clone-event" data-id="${ev.id}">Nhân bản</button></div>
   </div>
   ${eventFlowHtml(ev)}
-  ${!es.length && (ev.agFormat || agFormat(ev)) !== 'mod' ? '' : `<section class="panel">
+  ${!es.length && !(ev.extHcps || []).length && (ev.agFormat || agFormat(ev)) !== 'mod' ? '' : `<section class="panel">
     ${es.length ? `<div class="tbl-wrap"><table class="tbl tbl-ev"><thead><tr><th>Bác sĩ</th><th>Vai trò · Chủ đề</th><th class="num">Phí</th><th>Tiến độ</th><th></th></tr></thead><tbody>
     ${es.map(e => { const h = hcpById(e.hcpId); const miss = hcpMissing(h); const st = stageOf(e);
       return `<tr>
@@ -2015,7 +2025,8 @@ function viewEventDetail(ev) {
         <td class="nowrap"><button class="btn sm" data-act="dl-one" data-id="${e.id}" ${e.cancelled ? 'disabled' : ''} title="Tải hợp đồng .docx">${I.down} HĐ</button>
           <button class="btn sm ghost" data-act="copy-veeva" data-id="${e.id}" title="Copy thông tin để nhập Veeva">${I.copy}</button>
           ${e.sentAt ? '' : `<button class="btn sm ghost" data-act="toggle-cancel" data-id="${e.id}">${e.cancelled ? 'Khôi phục' : 'Huỷ'}</button>`}</td></tr>`; }).join('')}
-    </tbody></table></div>` : `<div class="empty"><b>Chưa có bác sĩ</b>GM with moderator cần ít nhất 1 BS báo bài.<button class="btn sm" data-act="edit-event" data-id="${ev.id}" data-tab="hcp">Thêm bác sĩ</button></div>`}
+    </tbody></table></div>` : (ev.extHcps || []).length ? '' : `<div class="empty"><b>Chưa có bác sĩ</b>GM with moderator cần ít nhất 1 BS báo bài.<button class="btn sm" data-act="edit-event" data-id="${ev.id}" data-tab="hcp">Thêm bác sĩ</button></div>`}
+  ${(ev.extHcps || []).length ? `<div class="ext-h">BS team khác · chỉ ghi trong agenda, không làm hợp đồng</div>${ev.extHcps.map((p, i) => `<div class="ext-row"><div><b>${esc([p.title, p.name].filter(Boolean).join(' '))}</b><div class="t-sub">${esc([p.role, p.topic].filter(Boolean).join(' · '))}</div><div class="t-sub">${esc([p.khoa, p.hospital].filter(Boolean).join(' · '))}</div></div><button class="btn sm" data-act="ext-claim" data-id="${ev.id}" data-i="${i}" title="Tạo hồ sơ (nếu chưa có) và hợp đồng cho BS này">BS của tôi</button></div>`).join('')}` : ''}
   </section>`}
   ${reportPanelHtml(ev)}
   ${ev.note ? `<p class="muted" style="margin-top:14px">Ghi chú: ${esc(ev.note)}</p>` : ''}
@@ -2028,7 +2039,7 @@ function eventFlowHtml(ev) {
   const cnt = k => live.filter(e => e[k]).length, held = isHeld(ev), fee = paidN.length > 0;
   const b = (act, label, extra = '') => `<button class="btn sm" data-act="${act}" data-id="${ev.id}" ${extra}>${label}</button>`;
   const steps = [
-    {k:'HĐ', na:!n, done:n && cnt('contractAt') === n, st:!n ? 'Không có BS' : `${cnt('contractAt')}/${n} đã xuất`, btn:n ? b('dl-event', `${I.down} ${cnt('contractAt') === n ? 'Xuất lại' : 'Xuất HĐ'}`) : b('edit-event', `${I.plus} Thêm BS`, 'data-tab="hcp"')},
+    {k:'HĐ', na:!n, done:n && cnt('contractAt') === n, st:!n ? ((ev.extHcps || []).length ? 'Chỉ có BS team khác' : 'Không có BS') : `${cnt('contractAt')}/${n} đã xuất`, btn:n ? b('dl-event', `${I.down} ${cnt('contractAt') === n ? 'Xuất lại' : 'Xuất HĐ'}`) : (ev.extHcps || []).length ? '' : b('edit-event', `${I.plus} Thêm BS`, 'data-tab="hcp"')},
     {k:'Veeva', na:!n, done:n && cnt('veevaAt') === n, st:!n ? '—' : `${cnt('veevaAt')}/${n} đã raise`, btn:n && cnt('veevaAt') < n ? b('veeva-all', 'Đã raise tất cả') : ''},
     {k:fee ? 'Agenda & FMV' : 'Agenda', done:!!ev.agendaAt, st:ev.agendaAt ? 'Xuất ' + fmtDate(new Date(ev.agendaAt).toISOString().slice(0, 10)) : 'Chưa xuất', btn:b('dl-agenda', `${I.down} ${ev.agendaAt ? 'Xuất lại' : 'Xuất'}`)},
     {k:'GM report', done:!!(ev.reportAt || ev.reportSkip), st:ev.reportAt ? 'Xuất ' + fmtDate(new Date(ev.reportAt).toISOString().slice(0, 10)) : ev.reportSkip ? 'Bỏ qua' : held ? 'Chưa làm' : 'Sau sự kiện', btn:held && !ev.reportAt ? b('open-report', 'Làm report') : ''},
@@ -2603,7 +2614,7 @@ function saveEvent(dl, ag) {
   const isMod = f.agFormat === 'mod';
   if (!isMod && edit.rows.some(r => r.locked)) { toast('Sự kiện có BS đã gửi thanh toán nên phải giữ hình thức with moderator.', {kind:'err'}); return; }
   if (!isMod) edit.rows = [];   // with / without presentation: không có BS báo bài
-  if (isMod && !edit.rows.some(r => r.hcpId) && !edit.rows.some(r => clean(r.hcpName))) { toast('GM with moderator cần ít nhất 1 BS báo bài. Thêm BS ở tab Bác sĩ.', {kind:'err'}); evTab('hcp'); return; }
+  if (isMod && !(evById(edit.evId)?.extHcps || []).length && !edit.rows.some(r => r.hcpId) && !edit.rows.some(r => clean(r.hcpName))) { toast('GM with moderator cần ít nhất 1 BS báo bài. Thêm BS ở tab Bác sĩ.', {kind:'err'}); evTab('hcp'); return; }
   if (!f.productId) { toast('Chọn sản phẩm / hoạt động để file thanh toán có đúng UDA và SIO.', {kind:'err'}); evTab('info'); $('#ev-form', w).elements.productId.focus(); return; }
   if (!name || !date) { toast('Cần nhập tên và ngày sự kiện.', {kind:'err'}); evTab('info'); $('#ev-form', w).elements[name ? 'date' : 'name'].focus(); return; }
   const rows = edit.rows.filter(r => r.hcpId);
@@ -2926,7 +2937,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.06.1';
+const APP_VER = '2026.12.06.2';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -3139,6 +3150,7 @@ const normTitle = t => clean(t).replace(/\.$/, '').replace(/^BSCK(I{1,2})$/i, 'B
 function guessFmvType(ev, rows) {
   const n = norm(ev.name || '');
   if (/hospital meeting|\bhm\b|xmeeting|x meeting|lien khoa|hoi nghi|hoi thao|shkh/.test(n)) return {v:'HM', why:'theo tên sự kiện'};
+  if ((ev.agAttend || '').split(/\s+&\s+/).filter(x => /bệnh viện|bv\b/i.test(x)).length > 1) return {v:'HM', why:'NVYT từ nhiều bệnh viện'};
   const hs = (rows || []).map(r => hcpById(r.hcpId)).filter(Boolean);
   const keys = new Set(hs.map(h => norm(h.hospital) + '|' + norm(h.khoa)));
   if (keys.size > 1) return {v:'HM', why:'BS từ nhiều khoa / bệnh viện'};
@@ -3293,7 +3305,7 @@ async function exportAgenda(evId) {
     await needZip(); await needAgTpl();
     const s = state.settings, f = ev.agFormat || agFormat(ev), type = ev.agType || guessFmvType(ev, rows).v || 'RTM';
     const items = ev.agItems?.length ? withTeaBreak(ev.agItems, ev) : buildAgenda({...ev, agFormat:f}, rows);
-    const attend = `${ev.agHcpCount} nhân viên y tế - ${clean(ev.agAttend)}`, staffN = `${+ev.agStaffCount || 1} nhân viên Bayer`;
+    const attend = attendText(ev, ev.agHcpCount), staffN = `${+ev.agStaffCount || 1} nhân viên Bayer`;
     const base = `${yymmdd(ev.date)} - `, tail = ev.name.replace(/^\d{6,8}\s*-\s*/, '');
     const fmvRows = fmvRowsFor(ev, rows, type);
     const files = [];
@@ -3531,6 +3543,171 @@ function agTplHtml() {
   </div></section>`;
 }
 
+/* ================= Nhập agenda có sẵn (team đã làm) → ghi nhận sự kiện, tự nhận BS của mình, tạo hợp đồng ================= */
+// File có sheet agenda kiểu Bayer: "AGENDA/ CHƯƠNG TRÌNH", Date/ Ngày, Venue, Attendance, bảng Time/ Thời gian
+function agSheetOf(wb) {
+  let best = null;
+  wb.eachSheet(ws => {
+    if (best || ws.state === 'hidden' || ws.state === 'veryHidden') return;
+    for (let r = 1; r <= 40; r++) { const a = norm(cellStr(ws.getRow(r).getCell(1).value)); if (/^time\/?\s*thoi gian|^time$/.test(a)) { best = ws; return; } }
+  });
+  return best;
+}
+const AG_NOT_HCP = /^(nhan vien|nv\b|tdv|trinh duoc|tat ca|toan the|dai dien|bayer|ds\.?\s|duoc si|ban to chuc|btc|moi nguoi|mc\b)/;
+// "ThS. BS. Nguyễn Thành Hiếu - Khoa Nội Tim Mạch - Bệnh viện Đa Khoa Xuyên Á" → {title, name, khoa, hospital}
+function agParsePerson(line) {
+  let s = clean(line).replace(/^[-–•+]\s*/, ''); if (!s || AG_NOT_HCP.test(norm(s))) return null;
+  s = s.replace(/\b(?:Bác\s*sĩ|BS\.?)\s*chuyên\s*khoa\s*(?:cấp\s*)?(II|I|1|2)\b/i, 'BSCK$1');
+  let title = ''; const t = s.match(TITLE_HEAD) || s.match(TITLE_RE);
+  if (t) { title = qfTitle(t[1]); s = clean(s.slice(t[0].length)).replace(/^[.,:]\s*/, ''); }
+  const parts = s.split(/\s+[-–|]\s+|\s*,\s+/).map(clean).filter(Boolean); if (!parts.length) return null;
+  const name = parts[0].replace(/[.,;:]+$/, ''); if (!isNameLike(name)) return null;
+  const hi = parts.findIndex((p, i) => i > 0 && /^(bệnh viện|bv\b|phòng khám|pk\b|trung tâm|viện|bvđk)/i.test(p));
+  const hospital = hi > 0 ? qfHospital(parts.slice(hi).join(' - ')) : '';
+  const khoa = parts.slice(1, hi > 0 ? hi : parts.length).join(' - ');
+  return {title, name:nameCase(name), khoa:khoa && !/^khoa\b/i.test(khoa) && /^(nội|ngoại|tim|thận|lão|hồi sức|cấp cứu|khám)/i.test(khoa) ? 'Khoa ' + khoa : khoa, hospital};
+}
+const agTimeMin = s => { const m = String(s).match(/(\d{1,2})\s*[:hg.]\s*(\d{2})?\s*[-–→]+\s*(\d{1,2})\s*[:hg.]\s*(\d{2})?/i); if (!m) return null; return {start:`${pad(m[1])}:${m[2] || '00'}`, min:Math.max(0, (+m[3] * 60 + +(m[4] || 0)) - (+m[1] * 60 + +(m[2] || 0)))}; };
+function agViDate(v) {
+  const d = cellDate(v); if (d) return d;
+  const s = cellStr(v); let m = s.match(/ngày\s*(\d{1,2})\s*tháng\s*(\d{1,2})\s*năm\s*(\d{4})/i); if (m) return `${m[3]}-${pad(m[2])}-${pad(m[1])}`;
+  return qfDate(s);
+}
+// Tìm BS trong danh sách của tôi: trùng tên (bỏ dấu); nhiều người trùng tên thì ưu tiên cùng bệnh viện
+function agMatchHcp(p) {
+  const same = state.hcps.filter(h => norm(h.name) === norm(p.name));
+  if (same.length <= 1) return same[0] || null;
+  return same.find(h => p.hospital && norm(h.hospital).includes(norm(p.hospital).replace(/^benh vien\s*/, ''))) || same[0];
+}
+const agSameUnit = p => p.hospital && state.hcps.some(h => norm(h.hospital) === norm(p.hospital) && (!p.khoa || norm(h.khoa) === norm(p.khoa)));
+function agProductGuess(text) {
+  const n = norm(text);
+  const key = /nifedipin|adalat|gits/.test(n) ? 'adalat' : /rivaroxaban|xarelto/.test(n) ? 'xarelto' : /finerenon|firialta|kerendia/.test(n) ? 'firialta' : '';
+  const cands = key ? state.products.filter(p => norm(p.brand + ' ' + (p.name || '')).includes(key)) : [];
+  return cands.find(p => p.activity && n.replace(/[^a-z0-9]+/g, ' ').includes(norm(p.activity).replace(/[^a-z0-9]+/g, ' '))) || cands.find(p => /group meeting/i.test(p.activity || '')) || cands[0] || null;
+}
+async function parseAgendaFile(file) {
+  const ExcelJS = await needXlsx(); const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer());
+  const ws = agSheetOf(wb); if (!ws) return null;
+  const ml = v => { v = cellVal(v); return v instanceof Date ? '' : String(v ?? '').split(/\r?\n/).map(clean).filter(Boolean).join('\n'); };   // giữ xuống dòng
+  const A = r => cellStr(ws.getRow(r).getCell(1).value), C = r => ws.getRow(r).getCell(3).value, D = r => ml(ws.getRow(r).getCell(4).value);
+  const head = [1, 2, 3, 4].map(A).join(' ') + ' ' + ws.name, hn = norm(head);
+  const agFormat = /without|w\.?o\.? pre|khong (co )?trinh bay/.test(hn) ? 'nopres' : /moderator|dieu phoi/.test(hn) ? 'mod' : /presentation|pre-?ist|trinh bay/.test(hn) ? 'pres' : 'mod';
+  const plan = {kind:'agenda', file:file.name, agFormat, date:'', venue:'', agRestaurant:'', organizer:'', agAttend:'', agHcpCount:0, agStaffCount:1, agStart:'', items:[], people:[]};
+  let timeRow = 0;
+  for (let r = 1; r <= 40; r++) {
+    const a = norm(A(r));
+    if (/^date|^ngay\b/.test(a)) plan.date ||= agViDate(C(r));
+    else if (/^venue|^dia diem/.test(a)) plan.venue ||= cellStr(C(r));
+    else if (/^restaurant|^nha hang/.test(a)) plan.agRestaurant ||= cellStr(C(r));
+    else if (/^organizer|^nguoi to chuc/.test(a)) plan.organizer ||= cellStr(C(r));
+    else if (/^attendance|^tham du/.test(a) && !plan.agAttend) {   // ô gộp: ExcelJS trả nhãn cho cả hàng dưới
+      const lines = ml(C(r)).split('\n'); plan.agAttendRaw = lines.join('\n');
+      plan.agHcpCount = lines.reduce((s, l) => s + (+(l.match(/^(\d+)/)?.[1]) || 0), 0);
+      plan.agAttend = [...new Set(lines.map(l => clean(l.replace(/^\d+\s*(?:cán bộ y tế|nhân viên y tế|nvyt|cbyt|bác sĩ|bs)?\s*[-–:]?\s*/i, ''))).filter(Boolean))].join(' & ');
+      const st = cellStr(C(r + 1)).match(/(\d+)\s*nhân viên/i); if (st) plan.agStaffCount = +st[1];
+    }
+    else if (/^time\/?\s*thoi gian|^time$/.test(a)) { timeRow = r; break; }
+  }
+  const people = new Map();
+  for (let r = timeRow + 1; timeRow && r <= timeRow + 30; r++) {
+    const t = agTimeMin(A(r)), desc = ml(C(r)), who = D(r); if (!t && !desc) { if (plan.items.length) break; continue; }
+    if (t && !plan.agStart) plan.agStart = t.start;
+    plan.items.push({min:t?.min || 0, desc, who});
+    for (const line of who.split(/\n+/)) {
+      const p = agParsePerson(line); if (!p) continue;
+      const k = norm(p.name), cur = people.get(k);
+      const chair = /khai mac|chu toa|chu tri|dieu phoi|gioi thieu|thao luan|tong ket/.test(norm(desc));
+      if (!cur) people.set(k, {...p, role:chair ? 'Chủ tọa' : 'Báo cáo viên', topic:chair ? '' : desc.split('\n')[0], duration:t?.min || 0});
+      else { if (!cur.hospital && p.hospital) Object.assign(cur, {khoa:p.khoa, hospital:p.hospital}); if (!chair && !cur.topic) Object.assign(cur, {role:'Báo cáo viên', topic:desc.split('\n')[0], duration:(cur.duration || 0) + (t?.min || 0)}); else cur.duration += t?.min || 0; }
+    }
+  }
+  if (!plan.date && !plan.items.length) return null;
+  // BS của tôi: có hồ sơ (trùng tên) → chọn sẵn; cùng khoa – BV với BS của tôi → gợi ý; còn lại coi là BS của team khác
+  plan.people = [...people.values()].map(p => { const h = agMatchHcp(p); return {...p, hcpId:h?.id || '', mine:!!h, near:!h && agSameUnit(p)}; });
+  const text = [plan.venue, ...plan.items.map(i => i.desc)].join(' ');
+  const gits = text.match(/GITS[\s-]*Ambassador[^:\n]*/i);
+  plan.agTitle = plan.items[0]?.desc.split('\n').slice(1).join(' ').trim() || '';
+  plan.productId = agProductGuess(text)?.id || '';
+  const d = (plan.date || '').replace(/-/g, '');
+  plan.name = gits && d ? `${d} - ${evNamePrefix()} - ${clean(gits[0].replace(/GITS[\s-]*Ambassador/i, 'GITS Ambassador').replace(/\s*(Buổi\s*\d+)/i, ' - $1'))}`
+    : evSuggestName({date:plan.date, agAttend:plan.agAttend, venue:plan.venue, fmt:plan.agFormat}, plan.people.filter(p => p.mine).map(p => ({hcpId:p.hcpId})));
+  plan.dup = state.events.find(e => e.date === plan.date && (e.agendaSrc === file.name || norm(e.name) === norm(plan.name) || [...(e.extHcps || []).map(x => x.name), ...engsOf(e.id).map(x => hcpById(x.hcpId)?.name)].some(n => n && people.has(norm(n)))));
+  return plan;
+}
+function showAgendaPlan(plan) {
+  const fl = AG_FORMATS.find(x => x[0] === plan.agFormat);
+  const row = (p, i) => `<label class="agi-row ${p.mine ? 'on' : ''}" data-i="${i}">
+      <input type="checkbox" data-agi="mine" ${p.mine ? 'checked' : ''}>
+      <div class="agi-who"><b>${esc([p.title, p.name].filter(Boolean).join(' '))}</b><div class="t-sub">${esc([p.khoa, p.hospital].filter(Boolean).join(' · ') || 'Chưa rõ khoa / BV')}</div>
+        <div class="t-sub">${esc(p.role)}${p.duration ? ` · ${p.duration} phút` : ''}${p.topic ? ' · ' + esc(p.topic) : ''}</div></div>
+      <div class="agi-st">${p.hcpId ? '<span class="tag ok">Có hồ sơ</span>' : p.near ? '<span class="tag warn">Cùng khoa BS của bạn</span>' : '<span class="tag">BS team khác?</span>'}
+        <input class="input agi-fee" data-agi="fee" inputmode="numeric" data-money value="${fmtVND(agFeeFor(p))}" title="Phí"></div></label>`;
+  const w = openModal(`<div class="modal-h"><div><h2>Nhập agenda</h2><p>${esc(plan.file)}</p></div><button class="btn ghost sm" data-act="close" aria-label="Đóng">${I.x}</button></div>
+    <div class="modal-b stack">
+      ${plan.dup ? `<div class="callout warn">Đã có sự kiện cùng ngày: <b>${esc(plan.dup.name)}</b>. Ghi nhận sẽ <b>cập nhật</b> sự kiện đó, không tạo mới.</div>` : ''}
+      <div class="fgrid">
+        <label class="field spanall"><span>Tên sự kiện</span><input class="input" id="agi-name" value="${esc(plan.dup?.name || plan.name)}"></label>
+        <label class="field span2"><span>Sản phẩm</span><select class="input" id="agi-prod"><option value="">Chọn sản phẩm…</option>${productOptions(plan.dup?.productId || plan.productId)}</select></label>
+        <div class="field span2"><span>Hình thức</span><div style="padding-top:8px"><span class="tag acc">${esc(fl?.[1] || '')}</span></div></div>
+      </div>
+      <div class="agi-sum small">
+        <div><span class="muted">Ngày</span> ${plan.date ? `${weekday(plan.date)}, ${fmtDate(plan.date)}` : '<span class="tag crit">Không đọc được ngày</span>'}${plan.agStart ? ' · ' + plan.agStart : ''}</div>
+        <div><span class="muted">Địa điểm</span> ${esc(plan.venue || '—')}</div>
+        ${plan.agRestaurant ? `<div><span class="muted">Nhà hàng</span> ${esc(plan.agRestaurant)}</div>` : ''}
+        <div><span class="muted">Tham dự</span> ${plan.agHcpCount || '?'} NVYT · ${esc(plan.agAttend || '—')} · ${plan.agStaffCount} NV Bayer</div>
+        <div><span class="muted">Chương trình</span> ${plan.items.length} mục${plan.organizer ? ' · người tổ chức ' + esc(plan.organizer) : ''}</div>
+      </div>
+      ${plan.people.length ? `<div><b class="small">Bác sĩ trong agenda</b> <span class="hint">Tick BS của bạn: app tạo hồ sơ (nếu chưa có) và hợp đồng. BS không tick chỉ được ghi trong agenda.</span></div>
+      <div class="agi-list">${plan.people.map(row).join('')}</div>` : '<p class="hint" style="margin:0">Agenda không có BS báo bài.</p>'}
+    </div>
+    <div class="modal-f"><button class="btn" data-act="close">Huỷ</button><button class="btn" id="agi-save">Ghi nhận sự kiện</button><button class="btn primary" id="agi-save-dl">${I.down} Ghi nhận & xuất HĐ</button></div>`, {size:'wide'});
+  const sync = () => { $$('.agi-row', w).forEach(r => { const p = plan.people[+r.dataset.i]; p.mine = $('[data-agi="mine"]', r).checked; p.fee = +digits($('[data-agi="fee"]', r).value) || 0; r.classList.toggle('on', p.mine); });
+    $('#agi-save-dl', w).disabled = !plan.people.some(p => p.mine); };
+  w.addEventListener('input', sync); w.addEventListener('change', sync); sync();
+  $('#agi-save', w).onclick = () => { sync(); applyAgendaPlan(plan, {name:$('#agi-name', w).value, productId:$('#agi-prod', w).value}); };
+  $('#agi-save-dl', w).onclick = () => { sync(); applyAgendaPlan(plan, {name:$('#agi-name', w).value, productId:$('#agi-prod', w).value, dl:true}); };
+}
+// Dòng "Tham dự": agenda nhập từ file giữ nguyên cách ghi từng BV (2 cán bộ y tế - BV A ↵ 1 cán bộ y tế - BV B) nếu chưa sửa số / thành phần
+const attendText = (ev, n) => ev.agAttendRaw && ev.agAttendSig === `${n}|${clean(ev.agAttend)}` ? ev.agAttendRaw : `${n} nhân viên y tế - ${clean(ev.agAttend)}`;
+function agFeeFor(p) {
+  if (p.fee !== undefined) return p.fee;
+  const h = p.hcpId && hcpById(p.hcpId), last = h && state.engs.filter(e => e.hcpId === h.id && +e.fee).sort((a, b) => b.createdAt - a.createdAt)[0];
+  return p.fee = +(h?.defaultFee || last?.fee || state.settings.fee) || 0;
+}
+function applyAgendaPlan(plan, {name, productId, dl}) {
+  if (!plan.date) { toast('Agenda không có ngày sự kiện, không ghi nhận được.', {kind:'err'}); return; }
+  const fields = {date:plan.date, name:clean(name) || plan.name, venue:plan.venue || state.settings.venue, agFormat:plan.agFormat, agStart:plan.agStart, agHcpCount:plan.agHcpCount || '',
+    agStaffCount:plan.agStaffCount, agAttend:plan.agAttend, agRestaurant:plan.agRestaurant, agTitle:plan.agTitle, agItems:plan.items, agendaSrc:plan.file, agAttendRaw:plan.agAttendRaw, agAttendSig:`${plan.agHcpCount || ''}|${clean(plan.agAttend)}`, agendaAt:plan.dup?.agendaAt || Date.now(),
+    extHcps:plan.people.filter(p => !p.mine).map(({title, name, khoa, hospital, role, topic}) => ({title, name, khoa, hospital, role, topic}))};
+  if (productId) fields.productId = productId;
+  if (plan.agFormat !== 'mod' && !plan.people.length) fields.agTopic = plan.items.find((it, i) => i > 0 && !/thao luan|tong ket|ket thuc|khai mac/.test(norm(it.desc)))?.desc.split('\n')[0] || '';
+  let ev = plan.dup;
+  if (ev) Object.assign(ev, fields); else { ev = newEvent(fields); state.events.push(ev); }
+  const p0 = productFor(ev); if (p0?.signer2Name && !plan.dup) { ev.signer2Name = p0.signer2Name; ev.signer2Title = p0.signer2Title || ev.signer2Title; }
+  let nNew = 0, nEng = 0;
+  for (const p of plan.people.filter(x => x.mine)) {
+    let h = p.hcpId && hcpById(p.hcpId);
+    if (!h) { h = {...emptyHcp(), title:p.title, name:p.name, khoa:p.khoa, hospital:p.hospital, specialty:qfSpec(p.khoa) || ''}; state.hcps.push(h); nNew++; }
+    else { if (!h.khoa && p.khoa) h.khoa = p.khoa; if (!h.hospital && p.hospital) h.hospital = p.hospital; if (!h.title && p.title) h.title = p.title; }
+    const ex = state.engs.find(e => e.eventId === ev.id && e.hcpId === h.id);
+    const o = {role:p.role, topic:p.topic, duration:p.duration || (p.role === 'Chủ tọa' ? state.settings.chairDuration : state.settings.duration), fee:p.fee || 0, specialty:h.specialty || ''};
+    if (ex) { if (!ex.sentAt) Object.assign(ex, o); } else { state.engs.push(newEng({eventId:ev.id, hcpId:h.id, ...o})); nEng++; }
+  }
+  save(); closeModal(); go('events', {eventId:ev.id});
+  const ext = fields.extHcps.length;
+  toast(`${plan.dup ? 'Đã cập nhật' : 'Đã ghi nhận'} sự kiện${nEng ? ` · ${nEng} hợp đồng` : ''}${nNew ? ` · ${nNew} hồ sơ BS mới (bổ sung CCCD, STK… trước khi xuất)` : ''}${ext ? ` · ${ext} BS team khác chỉ ghi trong agenda` : ''}.`);
+  if (dl) { const live = engsOf(ev.id).filter(e => !e.cancelled); if (live.length) downloadContracts(live.map(e => e.id), zipNameFor(ev)); }
+}
+// Đổi 1 BS "team khác" thành BS của tôi (tạo hồ sơ + hợp đồng)
+function claimExtHcp(evId, i) {
+  const ev = evById(evId); const p = ev?.extHcps?.[i]; if (!p) return;
+  let h = agMatchHcp(p);
+  if (!h) { h = {...emptyHcp(), title:p.title, name:p.name, khoa:p.khoa, hospital:p.hospital, specialty:qfSpec(p.khoa) || ''}; state.hcps.push(h); }
+  state.engs.push(newEng({eventId:ev.id, hcpId:h.id, role:p.role, topic:p.topic, fee:agFeeFor({hcpId:h.id}), duration:p.role === 'Chủ tọa' ? state.settings.chairDuration : state.settings.duration}));
+  ev.extHcps.splice(i, 1); save(); render(); toast(`Đã thêm ${p.name} vào BS của bạn.`);
+}
+
 /* ================= GM report: ngân hàng câu hỏi theo sản phẩm (sửa / thêm tại đây) =================
    who: 'mod' = câu điều phối viên đặt ra; 'hcp' = câu NVYT hỏi. tags: từ khoá để chọn câu hợp chủ đề sự kiện. */
 const REPORT_BANK = {
@@ -3740,7 +3917,7 @@ async function exportReport(evId) {
     let x = book.read(R);
     const rowOf = re => book.rowOfLabel(R, re);
     const set = (re, v, col = 'C') => { const r = rowOf(re); if (r) x = xlSet(x, col + r, v); return r; };
-    const attend = `${rep.hcpCount || ev.agHcpCount} nhân viên y tế - ${clean(ev.agAttend)}`;
+    const attend = attendText(ev, rep.hcpCount || ev.agHcpCount);
     // độ rộng cột (ký tự) để ước chiều cao hàng
     const cw = {}; for (const m of x.matchAll(/<col\b[^>]*min="(\d+)"[^>]*max="(\d+)"[^>]*width="([\d.]+)"/g)) for (let i = +m[1]; i <= +m[2] && i < 20; i++) cw[i] = +m[3];
     const W = (a, b) => { let t = 0; for (let i = a; i <= b; i++) t += cw[i] || 8.43; return t * 0.95; };
@@ -3749,7 +3926,7 @@ async function exportReport(evId) {
     set(/^Date of Group Meeting/i, viDateText(ev.date)); set(/^Product/i, brandOf(ev)); set(/^Topic/i, reportTopic(ev)); set(/^Organizer/i, clean(s.staffName));
     const hs = rows.sort((a, b) => (/chủ tọa|chủ toạ|điều phối/i.test(b.role) ? 1 : 0) - (/chủ tọa|chủ toạ|điều phối/i.test(a.role) ? 1 : 0)).map(e => hcpById(e.hcpId)).filter(Boolean);
     const mr0 = rowOf(/^Moderator name/i);
-    const mods = hs.map(h => `${normTitle(h.title)} ${h.name}`.trim()).join(mr0 && xlWraps(book, x, 'C' + mr0) ? '\n' : ', ');
+    const mods = [...hs.map(h => `${normTitle(h.title)} ${h.name}`.trim()), ...(ev.extHcps || []).map(p => `${normTitle(p.title || '')} ${p.name}`.trim())].join(mr0 && xlWraps(book, x, 'C' + mr0) ? '\n' : ', ');
     const mr = set(/^Moderator name/i, mods); if (mr) fitRow(mr, [mods, W(3, 5)]);
     const tr = rowOf(/^Topic/i); if (tr) fitRow(tr, [reportTopic(ev), W(3, 5)]);
     const ar = set(/^Attendance/i, attend); if (ar) x = xlSet(x, 'C' + (ar + 1), `${+ev.agStaffCount || 1} nhân viên Bayer`);
@@ -3817,6 +3994,7 @@ const ACT = {
   'edit-event': t => openEventEditor(t.dataset.id, {tab:t.dataset.tab}),
   'ev-tab': t => evTab(t.dataset.t),
   'ev-fmt': t => evSetFormat(t.dataset.f),
+  'ext-claim': t => claimExtHcp(t.dataset.id, +t.dataset.i),
   'ev-fmt-open': () => { const w = topModal(), m = $('.modal', w); m.classList.toggle('fmt-open'); const lb = $('#ev-fmt-p .linkbtn', w); if (lb) lb.textContent = m.classList.contains('fmt-open') ? 'Thu gọn' : 'Đổi'; },
   'set-jump': t => { const el = document.getElementById(t.dataset.id); if (el) scrollTo({top:el.getBoundingClientRect().top + scrollY - 64, behavior:'smooth'}); },
   'clone-event': t => openEventEditor(t.dataset.id, {clone:true}),
@@ -3970,9 +4148,14 @@ document.addEventListener('change', e => {
   }
   if (t.closest('#eng-rows') && t.name?.endsWith('.fee')) { syncRows(); const live = edit.rows.filter(r => r.hcpId); const s = $('#ev-sum'); if (s) s.textContent = live.length ? `${live.length} BS · ${fmtVND(live.reduce((a, r) => a + (+r.fee || 0), 0))} VND` : ''; }
 });
+$('#f-agenda').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { busy('Đang đọc agenda…'); const plan = await parseAgendaFile(f); busy(false); if (!plan) throw new Error('không thấy bảng agenda (Date/ Ngày, Time/ Thời gian…)'); showAgendaPlan(plan); }
+  catch (err) { busy(false); toast('Không đọc được agenda: ' + (err.message || err), {kind:'err'}); }
+});
 $('#f-excel').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
-  try { busy('Đang đọc file Excel…'); const plan = await parseExcel(f); busy(false); showExcelPlan(plan); }
+  try { busy('Đang đọc file Excel…'); const ap = await parseAgendaFile(f).catch(() => null); if (ap) { busy(false); showAgendaPlan(ap); return; } const plan = await parseExcel(f); busy(false); showExcelPlan(plan); }
   catch (err) { busy(false); toast('Không đọc được file Excel: ' + (err.message || err), {kind:'err'}); }
 });
 $('#f-contracts').addEventListener('change', async e => {
