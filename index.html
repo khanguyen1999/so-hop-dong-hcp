@@ -2937,7 +2937,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.06.2';
+const APP_VER = '2026.12.06.3';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -3593,7 +3593,8 @@ async function parseAgendaFile(file) {
   const A = r => cellStr(ws.getRow(r).getCell(1).value), C = r => ws.getRow(r).getCell(3).value, D = r => ml(ws.getRow(r).getCell(4).value);
   const head = [1, 2, 3, 4].map(A).join(' ') + ' ' + ws.name, hn = norm(head);
   const agFormat = /without|w\.?o\.? pre|khong (co )?trinh bay/.test(hn) ? 'nopres' : /moderator|dieu phoi/.test(hn) ? 'mod' : /presentation|pre-?ist|trinh bay/.test(hn) ? 'pres' : 'mod';
-  const plan = {kind:'agenda', file:file.name, agFormat, date:'', venue:'', agRestaurant:'', organizer:'', agAttend:'', agHcpCount:0, agStaffCount:1, agStart:'', items:[], people:[]};
+  let hasFmv = false; wb.eachSheet(x => { if (/fmv/i.test(x.name) && x.state !== 'hidden' && x.state !== 'veryHidden') hasFmv = true; });
+  const plan = {kind:'agenda', file:file.name, hasFmv, agFormat, date:'', venue:'', agRestaurant:'', organizer:'', agAttend:'', agHcpCount:0, agStaffCount:1, agStart:'', items:[], people:[]};
   let timeRow = 0;
   for (let r = 1; r <= 40; r++) {
     const a = norm(A(r));
@@ -3660,13 +3661,16 @@ function showAgendaPlan(plan) {
       </div>
       ${plan.people.length ? `<div><b class="small">Bác sĩ trong agenda</b> <span class="hint">Tick BS của bạn: app tạo hồ sơ (nếu chưa có) và hợp đồng. BS không tick chỉ được ghi trong agenda.</span></div>
       <div class="agi-list">${plan.people.map(row).join('')}</div>` : '<p class="hint" style="margin:0">Agenda không có BS báo bài.</p>'}
+      <div class="callout" id="agi-fmv-note" hidden>File này chưa có FMV. Bấm “Ghi nhận + Agenda & FMV” để tải bản agenda cập nhật kèm FMV checklist (giữ nguyên chương trình của file gốc).</div>
     </div>
-    <div class="modal-f"><button class="btn" data-act="close">Huỷ</button><button class="btn" id="agi-save">Ghi nhận sự kiện</button><button class="btn primary" id="agi-save-dl">${I.down} Ghi nhận & xuất HĐ</button></div>`, {size:'wide'});
+    <div class="modal-f"><button class="btn hide-m" data-act="close">Huỷ</button><button class="btn" id="agi-save">Ghi nhận</button><button class="btn" id="agi-save-fmv">${I.down} Ghi nhận + Agenda & FMV</button><button class="btn primary" id="agi-save-dl">${I.down} Ghi nhận + xuất HĐ</button></div>`, {size:'wide'});
   const sync = () => { $$('.agi-row', w).forEach(r => { const p = plan.people[+r.dataset.i]; p.mine = $('[data-agi="mine"]', r).checked; p.fee = +digits($('[data-agi="fee"]', r).value) || 0; r.classList.toggle('on', p.mine); });
-    $('#agi-save-dl', w).disabled = !plan.people.some(p => p.mine); };
+    const mine = plan.people.some(p => p.mine), needFmv = !plan.hasFmv && plan.people.some(p => p.mine && p.fee > 0);
+    $('#agi-save-dl', w).disabled = !mine; $('#agi-save-fmv', w).hidden = !needFmv; $('#agi-fmv-note', w).hidden = !needFmv; };
   w.addEventListener('input', sync); w.addEventListener('change', sync); sync();
   $('#agi-save', w).onclick = () => { sync(); applyAgendaPlan(plan, {name:$('#agi-name', w).value, productId:$('#agi-prod', w).value}); };
   $('#agi-save-dl', w).onclick = () => { sync(); applyAgendaPlan(plan, {name:$('#agi-name', w).value, productId:$('#agi-prod', w).value, dl:true}); };
+  $('#agi-save-fmv', w).onclick = () => { sync(); applyAgendaPlan(plan, {name:$('#agi-name', w).value, productId:$('#agi-prod', w).value, fmv:true}); };
 }
 // Dòng "Tham dự": agenda nhập từ file giữ nguyên cách ghi từng BV (2 cán bộ y tế - BV A ↵ 1 cán bộ y tế - BV B) nếu chưa sửa số / thành phần
 const attendText = (ev, n) => ev.agAttendRaw && ev.agAttendSig === `${n}|${clean(ev.agAttend)}` ? ev.agAttendRaw : `${n} nhân viên y tế - ${clean(ev.agAttend)}`;
@@ -3675,10 +3679,12 @@ function agFeeFor(p) {
   const h = p.hcpId && hcpById(p.hcpId), last = h && state.engs.filter(e => e.hcpId === h.id && +e.fee).sort((a, b) => b.createdAt - a.createdAt)[0];
   return p.fee = +(h?.defaultFee || last?.fee || state.settings.fee) || 0;
 }
-function applyAgendaPlan(plan, {name, productId, dl}) {
+function applyAgendaPlan(plan, {name, productId, dl, fmv}) {
   if (!plan.date) { toast('Agenda không có ngày sự kiện, không ghi nhận được.', {kind:'err'}); return; }
   const fields = {date:plan.date, name:clean(name) || plan.name, venue:plan.venue || state.settings.venue, agFormat:plan.agFormat, agStart:plan.agStart, agHcpCount:plan.agHcpCount || '',
-    agStaffCount:plan.agStaffCount, agAttend:plan.agAttend, agRestaurant:plan.agRestaurant, agTitle:plan.agTitle, agItems:plan.items, agendaSrc:plan.file, agAttendRaw:plan.agAttendRaw, agAttendSig:`${plan.agHcpCount || ''}|${clean(plan.agAttend)}`, agendaAt:plan.dup?.agendaAt || Date.now(),
+    agStaffCount:plan.agStaffCount, agAttend:plan.agAttend, agRestaurant:plan.agRestaurant, agTitle:plan.agTitle, agItems:plan.items, agendaSrc:plan.file, agAttendRaw:plan.agAttendRaw, agAttendSig:`${plan.agHcpCount || ''}|${clean(plan.agAttend)}`,
+    // file gốc chưa có FMV mà có BS của tôi nhận phí → để bước Agenda & FMV còn mở, nhắc xuất lại kèm FMV
+    agendaAt:plan.hasFmv || !plan.people.some(p => p.mine && +p.fee > 0) ? (plan.dup?.agendaAt || Date.now()) : null,
     extHcps:plan.people.filter(p => !p.mine).map(({title, name, khoa, hospital, role, topic}) => ({title, name, khoa, hospital, role, topic}))};
   if (productId) fields.productId = productId;
   if (plan.agFormat !== 'mod' && !plan.people.length) fields.agTopic = plan.items.find((it, i) => i > 0 && !/thao luan|tong ket|ket thuc|khai mac/.test(norm(it.desc)))?.desc.split('\n')[0] || '';
@@ -3698,6 +3704,7 @@ function applyAgendaPlan(plan, {name, productId, dl}) {
   const ext = fields.extHcps.length;
   toast(`${plan.dup ? 'Đã cập nhật' : 'Đã ghi nhận'} sự kiện${nEng ? ` · ${nEng} hợp đồng` : ''}${nNew ? ` · ${nNew} hồ sơ BS mới (bổ sung CCCD, STK… trước khi xuất)` : ''}${ext ? ` · ${ext} BS team khác chỉ ghi trong agenda` : ''}.`);
   if (dl) { const live = engsOf(ev.id).filter(e => !e.cancelled); if (live.length) downloadContracts(live.map(e => e.id), zipNameFor(ev)); }
+  if (fmv) setTimeout(() => exportAgenda(ev.id), dl ? 600 : 0);
 }
 // Đổi 1 BS "team khác" thành BS của tôi (tạo hồ sơ + hợp đồng)
 function claimExtHcp(evId, i) {

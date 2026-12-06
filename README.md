@@ -7,6 +7,7 @@ App web một trang để làm hợp đồng Speaker Agreement và file Yêu c�
 - Sự kiện & HĐ → "Nhập agenda" (hoặc Nhập Excel ở trang Bác sĩ, app tự nhận ra file agenda): đọc ngày, giờ, địa điểm, nhà hàng, tham dự, chương trình, người trình bày.
 - BS trùng tên với hồ sơ của bạn được tick sẵn và tạo hợp đồng (vai trò, chủ đề, thời lượng theo agenda; phí theo phí thường engage). BS không tick = "BS team khác": chỉ ghi trong agenda / GM report, không làm hợp đồng; sau này bấm "BS của tôi" để chuyển.
 - Nhập lại cùng file / cùng ngày + cùng BS thì cập nhật sự kiện cũ. Xuất agenda giữ nguyên chương trình và dòng tham dự của file gốc.
+- File gốc chưa có FMV mà có BS của bạn nhận phí: nút "Ghi nhận + Agenda & FMV" tải ngay bản agenda kèm FMV checklist (bước Agenda & FMV trên trang sự kiện vẫn mở cho tới khi xuất).
 
 ## Cắt bớt (24/11/2026)
 - Bỏ dòng mô tả dưới tiêu đề trang; điện thoại không lặp tiêu đề (thanh trên đã có).
