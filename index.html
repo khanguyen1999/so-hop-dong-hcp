@@ -780,18 +780,35 @@ function qfFindBank(line) {
   }
   return null;
 }
+// Danh xưng chuẩn: BSCK2 → BSCKII., Ths bs → ThS.BS., PGS TS → PGS.TS.
+function qfTitle(t) {
+  const k = norm(t).replace(/[^a-z0-9]/g, '');
+  const ck = k.match(/ck(ii|2|i|1)$/); const lv = ck ? (/ii|2/.test(ck[1]) ? 'II' : 'I') : '';
+  if (/^pgs/.test(k)) return 'PGS.TS.' + (/bs/.test(k.slice(3)) ? 'BS.' : '');
+  if (/^gs/.test(k)) return 'GS.TS.';
+  if (/^ths/.test(k)) return ck ? `ThS.BSCK${lv}.` : 'ThS.BS.';
+  if (/^ts/.test(k)) return ck ? `TS.BSCK${lv}.` : 'TS.BS.';
+  if (ck) return `BSCK${lv}.`;
+  if (/^(bs|bacsi|dr)$/.test(k)) return 'BS.';
+  return clean(t);
+}
+// Chuyên khoa hay gặp → nhãn chuyên môn
+const QF_SPEC = [[/noi tiet|dai thao duong|tieu duong/, 'Nội tiết'], [/tim mach/, 'Tim Mạch'], [/than kinh/, 'Thần kinh'], [/noi than|loc mau|than nhan tao|\bthan\b/, 'Nội thận'], [/lao khoa/, 'Lão khoa'], [/ho hap/, 'Hô hấp'], [/tieu hoa/, 'Tiêu hóa'], [/co xuong khop/, 'Cơ xương khớp'], [/noi tong quat|noi tong hop/, 'Nội tổng quát'], [/hoi suc|cap cuu/, 'Hồi sức']];
+const qfSpec = s => { const n = norm(s); return QF_SPEC.find(([re]) => re.test(n))?.[1] || ''; };
+const TITLE_HEAD = /^((?:PGS|GS)\.?\s*(?:TS\.?)?\s*(?:BS\.?)?|(?:ThS|TS)\.?\s*BS\.?\s*(?:CK\s*(?:I{1,2}|1|2))?\.?|BS\.?\s*CK\s*(?:I{1,2}|1|2)\.?|BSCK\s*(?:I{1,2}|1|2)\.?|CK\s*(?:I{1,2}|1|2)\.?|Bác\s*sĩ\s*CK\s*(?:I{1,2}|1|2)|BS\.?|Bác\s*sĩ|Dr\.?)(?=\s|$)/i;
+const VN_SURNAME = /^(nguyen|tran|le|pham|hoang|huynh|phan|vu|vo|dang|bui|do|ho|ngo|duong|ly|lam|truong|dinh|mai|trinh|ha|cao|luu|la|ta|chau|quach|thai|luong|tang|doan|kieu|tieu|lu|van|khuu|thach|danh|kim|son|au|hua|giang|tong|phung|vuong|trieu|lai|dong|nghiem|bach|mac|tu|vien|lieu|phi|quan|kha|nong|ong|banh|lo|tat)$/;
 function qfDate(s) { const m = String(s).match(/(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{4})/); return m ? `${m[3]}-${pad(m[2])}-${pad(m[1])}` : ''; }
 function qfHospital(s) { return clean(s).replace(/^BV\.?\s+/i, 'Bệnh viện ').replace(/^benh vien/i, 'Bệnh viện'); }
 function qfKhoaHosp(text, out) {
   const m = clean(text).match(/^(.*?)\s*[-–,|]\s*((?:Bệnh viện|BV)\b.*)$/i);
-  if (m && /khoa|phòng|đơn vị/i.test(m[1])) { out.khoa ||= clean(m[1]).replace(/^(trưởng|phó)\s+(khoa)/i, '$2'); if (/^(trưởng|phó)\b/i.test(m[1])) out.position ||= clean(m[1]); out.hospital ||= qfHospital(m[2]); return true; }
+  if (m && /khoa|phòng|đơn vị/i.test(m[1])) { out.khoa ||= clean(m[1]).replace(/^(trưởng|phó)\s+(khoa)/i, '$2').replace(/^khoa\b/i, 'Khoa'); if (/^(trưởng|phó)\b/i.test(m[1])) out.position ||= clean(m[1]); out.hospital ||= qfHospital(m[2]); return true; }
   return false;
 }
 const QF_NOCOLON = ['so tai khoan','so tk','stk','tai khoan','chu tai khoan','chu tk','ten tai khoan','ten tk','ngan hang','ma ngan hang','so dien thoai','sdt','dien thoai','dtdd','email','mail','so cccd','cccd','cmnd','so cmnd','can cuoc','ma so thue','mst','ngay sinh','dia chi','que quan','noi sinh','chuc vu','chuyen khoa','ho va ten','ho ten','zalo'].sort((a, b) => b.length - a.length);
 function qfSegments(raw) {
   const out = [];
   for (let line of String(raw || '').replace(/\r/g, '').split(/\n|;|•/)) {
-    line = line.replace(/[|•▪►*]/g, ' ').replace(/\s+/g, ' ').trim(); if (!line) continue;
+    line = line.replace(/[|•▪►*]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(?:[-–—+>]+|\d{1,2}[.)])\s+/, ''); if (!line) continue;
     const colons = (line.match(/[:：]/g) || []).length;
     if (colons >= 2) out.push(...line.split(/,\s+|\s{2,}|\s+-\s+(?=[^:：]{1,40}[:：])/).map(x => x.trim()).filter(Boolean));
     else out.push(line);
@@ -803,6 +820,7 @@ function parseHcpText(raw) {
   const put = (k, v) => { if (v !== undefined && v !== null && clean(v) !== '' && !out[k]) out[k] = typeof v === 'string' ? clean(v) : v; };
   // sửa lỗi OCR hay gặp: 'abc(@gmail.com', 'abc @ gmail . com'
   raw = String(raw || '').replace(/[(\[{]\s*@/g, '@').replace(/\s*@\s*/g, '@').replace(/@([\w-]+)\s*\.\s*(com|vn|net|edu)\b/gi, '@$1.$2');
+  raw = raw.replace(/\b(?:Bác\s*sĩ|BS\.?)\s*chuyên\s*khoa\s*(?:cấp\s*)?(II|I|1|2)\b/gi, 'BSCK$1').replace(/\bThạc\s*sĩ\s*(?:Bác\s*sĩ|BS\.?)?/gi, 'ThS.BS').replace(/\bTiến\s*sĩ\s*(?:Bác\s*sĩ|BS\.?)?/gi, 'TS.BS');
   const segs = qfSegments(raw);
   const labeled = [], rest = [];
   // 1) "Nhãn: giá trị" (giá trị có thể nằm ở dòng kế tiếp, như trên CCCD)
@@ -816,7 +834,9 @@ function parseHcpText(raw) {
   }
   // 2) "nhãn giá trị" không có dấu hai chấm (sdt 0903…, stk 0071… Vietcombank, chủ tk TRAN THI LAN)
   const free = [];
+  const isAddr = l => { const n = norm(l); return !/@/.test(l) && !/\b(benh vien|bv|khoa|stk|tai khoan|ngan hang)\b/.test(n) && /,/.test(l) && (/^\d+[a-z]?(?:[\/\-]\d+)*\s/i.test(l) || /\b(phuong|quan|huyen|xa|thi tran|tp|thanh pho|tinh|duong|ap|khu pho)\b|\b[pq]\.?\s?\d/.test(n)); };
   for (const line of rest) {
+    if (isAddr(line)) { labeled.push(['address', line]); continue; }   // địa chỉ không nhãn: giữ nguyên cả dòng, không cắt theo dấu phẩy
     for (const seg of line.split(/,\s+|\.\s+(?=\p{Lu})/u).map(x => x.trim()).filter(Boolean)) {
       const k = norm(seg); const lab = QF_NOCOLON.find(l => k.startsWith(l + ' ') && k.length > l.length + 1);
       if (lab) { const words = lab.split(' ').length; labeled.push([QF_LABEL_MAP.get(lab), seg.split(' ').slice(words).join(' ')]); }
@@ -826,7 +846,8 @@ function parseHcpText(raw) {
   for (const [f, v] of labeled) {
     if (f === 'phone') { const p = digits(v).replace(/^84(?=[35789]\d{8}$)/, '0'); if (okPhone(p)) put('phone', p); }
     else if (f === 'cccd') { const r = v.match(/\d[\d .]{7,15}\d/); const d = digits(r ? r[0] : v); if (d.length >= 9 && d.length <= 13) put('cccd', d); }
-    else if (f === 'bankAccount') { const r = v.match(/\d[\d .\-]{4,}\d/); const a = r ? digits(r[0]) : ''; if (a.length >= 6 && a.length <= 19) put('bankAccount', a); const b = qfFindBank(v.replace(/\d[\d .\-]{4,}\d/, ' ') + ' ngan hang'); if (b) put('bankName', b.name); }
+    else if (f === 'bankAccount') { const r = v.match(/\d[\d .\-]{4,}\d/); const a = r ? digits(r[0]) : ''; if (a.length >= 6 && a.length <= 19) put('bankAccount', a); const b = qfFindBank(v.replace(/\d[\d .\-]{4,}\d/, ' ') + ' ngan hang'); if (b) put('bankName', b.name);
+      const hold = v.split(/\s*[-–,|]\s*/).map(clean).find(x => isNameLike(x) && x === x.toUpperCase() && !qfFindBank(x)); if (hold) put('bankHolder', hold); }
     else if (f === 'bankName') { const b = qfFindBank(v + ' ngan hang'); put('bankName', b ? b.name : v); }
     else if (f === 'bankCode') { const d = digits(v); if (d.length === 8) put('bankCode', d); }
     else if (f === 'email') { const e = v.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/); if (e) put('email', e[0].toLowerCase()); }
@@ -835,7 +856,7 @@ function parseHcpText(raw) {
     else if (f === 'hospital') { if (!qfKhoaHosp(v, out)) put('hospital', qfHospital(v)); }
     else if (f === 'khoa') { if (!qfKhoaHosp(v, out)) put('khoa', /^khoa\b/i.test(v) ? v : 'Khoa ' + v); }
     else if (f === 'name' || f === 'bankHolder') {
-      let n = v.replace(/\(.*?\)/g, '').trim().replace(/^(?:Ông\s*\/\s*Bà|Ông|Bà|ÔNG|BÀ|Mr|Mrs|Ms)\.?\s+/, ''); const t = n.match(TITLE_RE); if (t) { put('title', t[1]); n = n.slice(t[0].length); }
+      let n = v.replace(/\(.*?\)/g, '').trim().replace(/^(?:Ông\s*\/\s*Bà|Ông|Bà|ÔNG|BÀ|Mr|Mrs|Ms)\.?\s+/, ''); const t = n.match(TITLE_RE); if (t) { put('title', qfTitle(t[1])); n = n.slice(t[0].length); }
       n = clean(n.split(/\s+[-–|]\s+|,\s+/)[0]).replace(/[.,;:]+$/, '');
       if (!isNameLike(n)) continue;
       if (f === 'bankHolder') put('bankHolder', n.toUpperCase()); else put('name', nameCase(n));
@@ -860,8 +881,18 @@ function parseHcpText(raw) {
     if (/sinh/.test(n)) put('dob', qfDate(seg));
     if (/\b(benh vien|bv)\b/.test(n) && !qfKhoaHosp(seg, out)) { const hm = seg.match(/((?:Bệnh viện|BV)\b.*)$/i); if (hm) put('hospital', qfHospital(hm[1].split(/\s+[-–|]\s+/)[0])); }
     if (/\bkhoa\b/.test(n) && !out.khoa) { const km = seg.match(/((?:Trưởng|Phó)\s+)?(Khoa\s+.+?)(?=\s+(?:-|–|,|\||BV\b|Bệnh viện)|$)/i); if (km) { put('khoa', km[2].replace(/^khoa/i, 'Khoa')); if (km[1]) put('position', km[1] + km[2]); } }
+    // "BSCK2 Nội Tiết", "ThS.BS Tim mạch - BV 115": danh xưng + chuyên khoa (không phải tên)
+    const th = seg.match(TITLE_HEAD);
+    if (th) {
+      const restTxt = clean(seg.slice(th[0].length)).replace(/^[-–:,.]\s*/, ''), sp = qfSpec(restTxt.split(/\s+[-–|]\s+|,\s+/)[0]);
+      if (sp || !restTxt) { put('title', qfTitle(th[1])); if (sp) { put('specialty', sp); if (/\b(benh vien|bv)\b/.test(n)) qfKhoaHosp((/^khoa\b/i.test(restTxt) ? '' : 'Khoa ') + restTxt, out); } continue; }
+    }
     const t = seg.match(TITLE_RE);
-    if (t && !out.name) { const nm = clean(seg.slice(t[0].length).split(/\s+[-–|(]\s*|,\s+/)[0]); if (isNameLike(nm)) { put('title', t[1]); put('name', nameCase(nm)); continue; } }
+    if (t && !out.name) { const nm = clean(seg.slice(t[0].length).split(/\s+[-–|(]\s*|,\s+/)[0]); if (isNameLike(nm) && !qfSpec(nm)) { put('title', qfTitle(t[1])); put('name', nameCase(nm)); continue; } }
+    // dòng chỉ có ngày tháng năm → ngày sinh (tuổi 20–95)
+    if (!out.dob) { const dm = seg.match(/^(?:ngày\s*)?(\d{1,2}\s*[\/.\-]\s*\d{1,2}\s*[\/.\-]\s*\d{4})\.?$/i); if (dm) { const d = qfDate(dm[1]), y = +d.slice(0, 4), now = +today().slice(0, 4); if (y >= now - 95 && y <= now - 20) { put('dob', d); continue; } } }
+    // họ tên viết thường (Nguyễn Thanh Hùng): bắt đầu bằng họ Việt phổ biến
+    if (!out.name && isNameLike(seg) && seg.split(' ').every(w => /^\p{Lu}/u.test(w)) && VN_SURNAME.test(norm(seg).split(' ')[0]) && !qfSpec(seg)) { put('name', nameCase(seg)); continue; }
     if (isNameLike(seg) && seg === seg.toUpperCase() && !bank) caps.push(clean(seg));
   }
   if (!out.bankAccount && acctCand && (out.bankName || out.bankHolder)) out.bankAccount = acctCand;
@@ -2199,7 +2230,10 @@ function openHcpModal(id, {prefill = {}, onSaved, quick} = {}) {
     if (isNew) { const dup = findHcp(r); if (dup) { qfMsg.innerHTML = `BS này đã có hồ sơ: <b>${esc(dup.name)}</b>. <button type="button" class="btn sm" id="qf-open">Mở hồ sơ đó và cập nhật</button>`; $('#qf-open', w).onclick = () => { const pre = {...r}; delete pre._addrFrom; closeModal(); openHcpModal(dup.id, {prefill:pre, onSaved, quick:true}); }; return; } }
     for (const k of keys) { const el = form.elements[k]; if (!el) continue; el.value = k === 'defaultFee' ? fmtVND(r[k]) : r[k]; el.classList.add('qf-filled'); }
     if (r.bankName) { bc.value = r.bankCode || bc.value; bankUpdate(r.bankCode ? false : true); }
-    const labels = keys.filter(k => QF_FIELDS[k]).map(k => QF_FIELDS[k]);
+    // chủ TK mặc định = họ tên viết hoa không dấu (quy ước ngân hàng VN)
+    const fh = form.elements.bankHolder, fn = form.elements.name;
+    if (fh && !clean(fh.value) && clean(fn?.value) && clean(form.elements.bankAccount?.value)) { fh.value = norm(fn.value).toUpperCase(); fh.classList.add('qf-filled'); keys.push('bankHolder'); }
+    const labels = [...new Set(keys)].filter(k => QF_FIELDS[k]).map(k => QF_FIELDS[k]);
     qfMsg.textContent = `Đã điền ${labels.length} ô: ${labels.join(', ')}.${r._addrFrom ? ' Địa chỉ HĐ lấy theo BS khác cùng ' + r._addrFrom + '.' : ''} Ô tô vàng là ô vừa điền, kiểm tra rồi bấm Lưu.`;
   };
   const runOcr = async file => {
@@ -2892,7 +2926,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.11.26.1';
+const APP_VER = '2026.12.06.1';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
