@@ -1864,7 +1864,7 @@ function pageHead(title, sub, actions = '') { return `<div class="page-h"><div><
 
 function viewHome() {
   const todos = buildTodos();
-  return pageHead('Tổng quan', '', `<button class="btn primary" data-act="new-event">${I.plus} Sự kiện mới</button>`) + `
+  return pageHead('Tổng quan', '', `<button class="btn" data-act="pick" data-f="f-agenda" title="Agenda team đã làm (.xlsx / .xlsm): app ghi nhận sự kiện, nhận BS của bạn và tạo hợp đồng">${I.up} Nhập agenda</button><button class="btn primary" data-act="new-event">${I.plus} Sự kiện mới</button>`) + `
   <div class="stack">
     ${SYNC_ON && !sync.user && sync.status !== 'loading' ? `<div class="callout" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span><b>Đăng nhập để dùng chung dữ liệu</b> trên laptop, iPad và điện thoại.</span><button class="btn primary sm" data-act="account">Đăng nhập</button></div>` : ''}
     ${!state.hcps.length ? onboardHtml() : !template ? `<div class="callout warn" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span><b>Chưa có phôi hợp đồng.</b> Tải “Phoi_Speaker_Agreement.docx” lên để xuất hợp đồng.</span><button class="btn sm primary" data-act="pick" data-f="f-template">${I.up} Chọn file phôi</button></div>` : ''}
@@ -2937,7 +2937,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.06.3';
+const APP_VER = '2026.12.06.4';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
