@@ -3,6 +3,10 @@
 App web một trang để làm hợp đồng Speaker Agreement và file Yêu cầu thanh toán HCP.
 
 
+## Phôi hợp đồng khoá (09/12/2026)
+- Phôi chuẩn = hợp đồng hệ thống Bayer xuất (20261211, Dr. Hoài Vy), chỉ đổi khối thông tin Bayer sang tiếng Việt; các ô BS / sự kiện thay bằng {{...}}. Ngày và phí ghi đúng kiểu hệ thống: tháng.ngày.năm ({{ngay_su_kien_ht}}, {{ngay_hieu_luc_ht}}), 6,000,000.00 ({{phi_ht}}).
+- Mỗi lần xuất, app so hợp đồng với phôi: mọi phần ngoài thân (chân trang, kiểu chữ, đánh số…) phải giống hệt, thân hợp đồng chỉ khác ở các ô {{...}}; phôi phải đúng mã SHA-256 lúc tải lên. Sai là chặn xuất.
+
 ## Nhập agenda có sẵn (06/12/2026)
 - Sự kiện & HĐ → "Nhập agenda" (hoặc Nhập Excel ở trang Bác sĩ, app tự nhận ra file agenda): đọc ngày, giờ, địa điểm, nhà hàng, tham dự, chương trình, người trình bày.
 - BS trùng tên với hồ sơ của bạn được tick sẵn và tạo hợp đồng (vai trò, chủ đề, thời lượng theo agenda; phí theo phí thường engage). BS không tick = "BS team khác": chỉ ghi trong agenda / GM report, không làm hợp đồng; sau này bấm "BS của tôi" để chuyển.

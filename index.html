@@ -559,6 +559,7 @@ const TAGS = [
   ['ho_ten','Họ tên BS'],['dia_chi','Địa chỉ (số nhà, đường, phường)'],['thanh_pho','Thành phố trên địa chỉ'],['quoc_gia','Quốc gia'],['cccd','CCCD / MST'],
   ['vai_tro','Vai trò (Báo cáo viên, Chủ tọa…)'],['ten_su_kien','Tên sự kiện'],['dia_diem','Địa điểm tổ chức'],['thanh_pho_su_kien','Thành phố tổ chức'],['quoc_gia_su_kien','Quốc gia tổ chức'],
   ['ngay_su_kien','“ngày 24 tháng 08 năm 2026”'],['ngay_su_kien_so','24/08/2026'],['chu_de','Chủ đề bài nói'],['chuyen_mon','Lĩnh vực chuyên môn'],['thoi_luong','Thời lượng (phút)'],['thoi_gian_chuan_bi','Thời gian chuẩn bị (phút)'],
+  ['ngay_su_kien_ht','Ngày sự kiện kiểu hệ thống Bayer (tháng.ngày.năm: 12.11.2026)'],['ngay_hieu_luc_ht','Ngày hiệu lực kiểu hệ thống Bayer (tháng.ngày.năm)'],['phi_ht','Phí kiểu hệ thống Bayer (6,000,000.00)'],
   ['phi','Phí, dạng 5,000,000'],['chu_tai_khoan','Chủ tài khoản'],['so_tai_khoan','Số tài khoản'],['ngan_hang','Ngân hàng'],['ma_ngan_hang','Mã ngân hàng'],['ngay_hieu_luc','Ngày hiệu lực (mặc định = ngày sự kiện)'],
   ['chuc_vu','Chức vụ BS (dòng 1 ô ký)'],['benh_vien','Bệnh viện (dòng 2 ô ký)'],['bayer_ky_1_ten','Người ký Bayer 1'],['bayer_ky_1_chuc_vu','Chức vụ người ký 1'],['bayer_ky_2_ten','Người ký Bayer 2'],['bayer_ky_2_chuc_vu','Chức vụ người ký 2'],
   ['danh_xung','Danh xưng (ThS.BS…)'],['tier','Tier'],['khoa','Khoa'],['email','Email'],['sdt','Số điện thoại'],['dia_chi_day_du','Địa chỉ đầy đủ'],
@@ -1024,12 +1025,35 @@ function contractData(e) {
     thoi_luong:e.duration, thoi_gian_chuan_bi:e.prep, phi:e.fee ? fmtVND(e.fee) : '',
     chu_tai_khoan:h.bankHolder || h.name, so_tai_khoan:h.bankAccount, ngan_hang:h.bankName, ma_ngan_hang:h.bankCode,
     ngay_hieu_luc:viLong(e.effectiveDate || ev.date),
+    // định dạng như hợp đồng hệ thống Bayer xuất: ngày tháng.ngày.năm, phí có .00
+    ngay_su_kien_ht:mdyDot(ev.date), ngay_hieu_luc_ht:mdyDot(e.effectiveDate || ev.date), phi_ht:e.fee ? fmtVND(e.fee) + '.00' : '',
     bayer_ky_1_ten:ev.signer1Name, bayer_ky_1_chuc_vu:ev.signer1Title, bayer_ky_2_ten:ev.signer2Name, bayer_ky_2_chuc_vu:ev.signer2Title,
     chuc_vu:h.position || h.khoa, benh_vien:h.hospital,
     danh_xung:h.title, tier:h.tier, khoa:h.khoa, email:h.email, sdt:h.phone, dia_chi_day_du:fullAddress(h),
   };
   for (const k in d) { const v = d[k]; d[k] = (v === undefined || v === null || String(v).trim() === '') ? DOTS : String(v); }
   return d;
+}
+const mdyDot = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${m}.${d}.${y}`; };
+async function sha256(buf) { const h = await crypto.subtle.digest('SHA-256', buf instanceof Uint8Array ? buf : new Uint8Array(buf)); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+/* Khoá phôi: hợp đồng xuất ra chỉ được khác phôi ở các ô {{...}}.
+   1) mọi phần khác của file Word (chân trang, kiểu chữ, đánh số, phụ lục…) phải giống phôi từng byte
+   2) toàn bộ chữ trong thân hợp đồng phải khớp phôi, chỉ thay các ô {{...}} bằng thông tin BS / sự kiện
+   Sai một chỗ là chặn, không cho xuất. */
+async function verifyContract(tplBuf, outBuf) {
+  const PizZip = await needZip(); const a = new PizZip(tplBuf), b = new PizZip(outBuf);
+  for (const [name, f] of Object.entries(a.files)) {
+    if (f.dir || name === 'word/document.xml') continue;
+    const t = f.asText(); if (/\{\{/.test(t)) continue;
+    const g = b.file(name); if (!g) throw new Error(`Hợp đồng thiếu phần “${name}” của phôi.`);
+    let same;
+    if (/\.(xml|rels)$/i.test(name)) { const nz = v => v.replace(/>\s+</g, '><').trim(); same = nz(t) === nz(g.asText()); }   // chỉ bỏ qua khác biệt xuống dòng giữa các thẻ
+    else { const x = f.asUint8Array(), y = g.asUint8Array(); same = x.length === y.length && x.every((v, i) => v === y[i]); }
+    if (!same) throw new Error(`Hợp đồng khác phôi ở “${name}”.`);
+  }
+  const tl = (await docxLines(tplBuf)).join('\n'), ol = (await docxLines(outBuf)).join('\n');
+  const re = new RegExp('^' + tl.split(/\{\{\s*[a-z0-9_]+\s*\}\}/).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[^\\n]*?') + '$');
+  if (!re.test(ol)) throw new Error('Nội dung hợp đồng khác phôi ngoài các ô điền thông tin. Đã chặn xuất.');
 }
 function contractFileName(e) {
   const ev = evById(e.eventId) || {}, h = hcpById(e.hcpId) || {};
@@ -1042,7 +1066,11 @@ async function buildContract(e) {
   const zip = new PizZip(bufFromB64(template.b64));
   const doc = new Docx(zip, {paragraphLoop:true, linebreaks:true, delimiters:{start:'{{', end:'}}'}, nullGetter:() => DOTS});
   doc.render(contractData(e));
-  return doc.getZip().generate({type:'uint8array', compression:'DEFLATE'});
+  const out = doc.getZip().generate({type:'uint8array', compression:'DEFLATE'});
+  const tplBuf = bufFromB64(template.b64);
+  if (template.sha && template.sha !== await sha256(tplBuf)) throw new Error('Phôi trong máy bị thay đổi so với lúc tải lên. Tải lại trang để lấy phôi chuẩn.');
+  await verifyContract(tplBuf, out);
+  return out;
 }
 async function downloadContracts(engIds, zipName) {
   const list = engIds.map(engById).filter(e => e && !e.cancelled);
@@ -1781,7 +1809,7 @@ async function onTemplateFile(file) {
     }
     const known = new Set(TAGS.map(t => t[0]));
     const unknown = tags.filter(t => !known.has(t));
-    saveTemplate({name:file.name, b64:b64FromBuf(buf), uploadedAt:Date.now(), tags}); sharedPushSoon();
+    saveTemplate({name:file.name, b64:b64FromBuf(buf), uploadedAt:Date.now(), tags, sha:await sha256(buf)}); sharedPushSoon();
     render();
     toast(unknown.length ? `Đã nạp phôi. Trường không nhận ra sẽ để trống: ${unknown.join(', ')}` : `Đã nạp phôi (${tags.length} trường).`);
   } catch (err) { toast(err.message, {kind:'err'}); }
@@ -2119,7 +2147,8 @@ function viewSettings0() {
   ${sharedHtml()}
   <section class="panel"><div class="panel-h"><h2>Phôi hợp đồng</h2>${template ? '<span class="tag ok">Đã nạp</span>' : '<span class="tag crit">Chưa có phôi</span>'}</div>
     <div class="panel-b stack">
-      <div class="actions">${template ? `<span><b>${esc(template.name)}</b> <span class="muted small">· nạp ${new Date(template.uploadedAt).toLocaleDateString('vi-VN')} · ${template.tags?.length || '?'} trường</span></span>` : '<span class="muted">Tải lên file phôi .docx có các trường dạng {{ho_ten}}.</span>'}</div>
+      <div class="actions">${template ? `<span><b>${esc(template.name)}</b> <span class="muted small">· nạp ${new Date(template.uploadedAt).toLocaleDateString('vi-VN')} · ${template.tags?.length || '?'} trường${template.sha ? ` · mã ${template.sha.slice(0, 8)}` : ''}</span></span>` : '<span class="muted">Tải lên file phôi .docx có các trường dạng {{ho_ten}}.</span>'}</div>
+      ${template ? '<p class="hint" style="margin:0">Phôi đã khoá: mỗi hợp đồng xuất ra được app so lại với phôi, chỉ được khác ở các ô điền thông tin BS / sự kiện. Khác bất cứ chỗ nào khác (điều khoản, phụ lục, chân trang…) là app chặn, không cho xuất.</p>' : ''}
       <div class="actions">${sharedActive() && template ? '' : `<button class="btn ${template ? '' : 'primary'}" data-act="pick" data-f="f-template">${I.up} ${template ? 'Thay phôi' : 'Tải phôi lên'}</button>`}${template ? `<button class="btn" data-act="dl-template">${I.down} Tải phôi đang dùng</button>${sharedActive() ? '' : `<button class="btn danger" data-act="del-template" data-confirm="Bấm lần nữa để gỡ phôi">Gỡ phôi</button>`}` : ''}</div>
       <details><summary class="small" style="cursor:pointer">Danh sách trường dùng được trong phôi (khi Legal đổi mẫu, mở phôi bằng Word và giữ nguyên các trường này)</summary>
         <div class="tbl-wrap" style="margin-top:10px"><table class="tbl"><tbody>${TAGS.map(([k, d]) => `<tr><td class="mono">{{${k}}}</td><td>${esc(d)}</td></tr>`).join('')}</tbody></table></div></details>
@@ -2937,7 +2966,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.06.4';
+const APP_VER = '2026.12.09.1';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
