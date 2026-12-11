@@ -267,6 +267,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .ext-row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 16px 12px}
 .ext-row .t-sub{font-size:13px;color:var(--muted);line-height:1.4}
 @media (max-width:640px){.agi-row{grid-template-columns:auto minmax(0,1fr)}.agi-st{grid-column:2;justify-items:start;grid-auto-flow:column}}
+.prod-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tbl-prod:not(.editing) td{padding:10px 12px;font-size:14px}
 .set-toc{position:sticky;top:0;z-index:15;display:flex;gap:6px;overflow-x:auto;padding:8px 0 10px;margin:-8px 0 6px;background:var(--bg);scrollbar-width:none}
 .set-toc a{flex:none;font-size:13px;font-weight:600;color:var(--muted);text-decoration:none;padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:var(--surface)}
 .set-toc a:hover{color:var(--accent);border-color:var(--accent)}
@@ -2157,11 +2159,15 @@ function viewSettings0() {
   ${agTplHtml()}
   <section class="panel"><div class="panel-h"><h2>Thông tin file YCTT</h2></div><div class="panel-b stack">
     <div class="fgrid">${f('staffName', 'Họ tên Staff (cột E)')}${f('manager', 'Người quản lý RFFM/RKAM (cột Q)')}${f('contractForm', 'Hình thức HĐ gốc (cột R)')}</div>
-    <details ${state.products.length && !ui.prodOpen ? '' : 'open'} ontoggle="ui.prodOpen = this.open"><summary class="small" style="cursor:pointer;font-weight:600">Sản phẩm / hoạt động (${state.products.length}): ${esc(state.products.map(p => p.brand || p.name).filter((v, i, a) => a.indexOf(v) === i).join(', ')) || 'chưa có'}<span class="muted" style="font-weight:400"> · UDA, SIO, người ký Marketing</span></summary>
-      <div class="tbl-wrap" style="margin-top:10px"><table class="tbl tbl-prod"><thead><tr><th>Sản phẩm</th><th>Hoạt động</th><th>BU</th><th>UDA / Cost center</th><th>SIO</th><th>Marketing ký</th><th>Chức vụ</th><th></th></tr></thead><tbody>
-      ${state.products.map(p => { const lock = sharedActive() && p.shared; return `<tr>${['brand','activity','bu','costCenter','sio','signer2Name','signer2Title'].map(k => `<td><input class="input" data-prod="${p.id}" data-k="${k}" value="${esc(k === 'brand' && !p.brand ? (p.name || '') : p[k])}" ${lock ? 'disabled title="Do admin quản lý"' : ''}></td>`).join('')}<td>${lock ? '' : `<button class="btn sm ghost danger" data-act="del-prod" data-id="${p.id}" data-confirm="Xoá?">${I.x}</button>`}</td></tr>`; }).join('')}
+    <div class="prod-h"><b class="small">Sản phẩm / hoạt động (${state.products.length})</b><span class="muted small">UDA, SIO, người ký Marketing</span><span class="grow"></span>
+      ${ui.prodEdit ? `<button class="btn sm primary" data-act="prod-edit">Xong</button>` : `<button class="btn sm" data-act="prod-edit">Sửa</button>`}</div>
+      <div class="tbl-wrap"><table class="tbl tbl-prod ${ui.prodEdit ? 'editing' : ''}"><thead><tr><th>Sản phẩm</th><th>Hoạt động</th><th>BU</th><th>UDA / Cost center</th><th>SIO</th><th>Marketing ký</th><th>Chức vụ</th>${ui.prodEdit ? '<th></th>' : ''}</tr></thead><tbody>
+      ${state.products.map(p => { const lock = sharedActive() && p.shared, ks = ['brand','activity','bu','costCenter','sio','signer2Name','signer2Title'], val = k => k === 'brand' && !p.brand ? (p.name || '') : p[k];
+        // mặc định chỉ xem; bấm "Sửa" mới mở ô nhập, tránh sửa nhầm
+        if (!ui.prodEdit) return `<tr>${ks.map(k => `<td class="${['costCenter','sio'].includes(k) ? 'mono' : ''}">${esc(val(k) || '') || '<span class="muted">—</span>'}</td>`).join('')}</tr>`;
+        return `<tr>${ks.map(k => `<td><input class="input" data-prod="${p.id}" data-k="${k}" value="${esc(val(k))}" ${lock ? 'disabled title="Do admin quản lý"' : ''}></td>`).join('')}<td>${lock ? '' : `<button class="btn sm ghost danger" data-act="del-prod" data-id="${p.id}" data-confirm="Xoá?">${I.x}</button>`}</td></tr>`; }).join('')}
       </tbody></table></div>
-      <div class="actions" style="margin-top:8px"><button class="btn sm" data-act="add-prod">${I.plus} Thêm dòng</button><button class="btn sm ghost" data-act="reset-prod">Bổ sung bộ mặc định CVRM</button></div></details>
+      ${ui.prodEdit ? `<div class="actions" style="margin-top:8px"><button class="btn sm" data-act="add-prod">${I.plus} Thêm dòng</button><button class="btn sm ghost" data-act="reset-prod">Bổ sung bộ mặc định CVRM</button></div>` : ''}
   </div></section>
 
   <section class="panel"><div class="panel-h"><h2>Người ký phía Bayer</h2></div><div class="panel-b stack">
@@ -2966,7 +2972,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.09.1';
+const APP_VER = '2026.12.11.1';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -4108,7 +4114,8 @@ const ACT = {
   'do-restore': () => { checkpoint(); const o = pendingRestore; const f = fresh(); const keep = {ownerId:state.ownerId, syncedAt:state.syncedAt}; state = {...f, ...o.state, settings:{...f.settings, ...(o.state.settings || {})}, lastBackupAt:Date.parse(o.exportedAt) || Date.now(), changes:0, ...keep}; ensurePresets(state); if (o.template) saveTemplate(o.template); save(); closeModal(); render(); toast('Đã khôi phục.', {action:'Hoàn tác', onAction:undo}); },
   'dl-template': () => saveFile(template.name || 'Phoi_Speaker_Agreement.docx', new Blob([bufFromB64(template.b64)])),
   'del-template': () => { saveTemplate(null); sharedPushSoon(); render(); toast('Đã gỡ phôi.'); },
-  'add-prod': () => { ui.prodOpen = true; state.products.push({id:uid(), brand:'', activity:'', bu:'CVRM', costCenter:'', sio:'', signer2Name:'', signer2Title:''}); save(); sharedPushSoon(); render(); },
+  'prod-edit': () => { ui.prodEdit = !ui.prodEdit; const y = scrollY; render(); scrollTo(0, y); },
+  'add-prod': () => { ui.prodEdit = true; state.products.push({id:uid(), brand:'', activity:'', bu:'CVRM', costCenter:'', sio:'', signer2Name:'', signer2Title:''}); save(); sharedPushSoon(); render(); },
   'reset-prod': () => { const ch = ensurePresets(state); if (ch) { save(); sharedPushSoon(); render(); } toast(ch ? 'Đã bổ sung các dòng mặc định còn thiếu.' : 'Đã có đủ bộ mặc định.'); },
   'del-prod': t => { const n = state.events.filter(e => e.productId === t.dataset.id).length; if (n) { toast(`Có ${n} sự kiện đang dùng dòng này, không xoá được.`, {kind:'err'}); return; } state.products = state.products.filter(p => p.id !== t.dataset.id); save(); sharedPushSoon(); render(); },
   account: t => openAccount(t.dataset.m || 'login'),
