@@ -3,6 +3,11 @@
 App web một trang để làm hợp đồng Speaker Agreement và file Yêu cầu thanh toán HCP.
 
 
+## Accrual cuối năm (17/12/2026)
+- Thanh toán → "Accrual cuối năm" (hoặc mở thẳng `#accrual`): dán các dòng Speaker Fees của mình từ Google Sheet, up hợp đồng và trang Veeva, tải PDF đã ghép, đặt tên `STT - Tên MR - dd.mm.yyyy Tên HCP.pdf`.
+- Loại 1 (ký đủ 2 bên): chỉ hợp đồng. Loại 2 (chưa ký đủ): hợp đồng, rồi Event Detail, Event Speaker, Expense Lines. Veeva up 1 lần cho mọi BS cùng event.
+- File up lên chỉ ở trong bộ nhớ trình duyệt, không gửi đi đâu. Danh sách dòng lưu cùng dữ liệu tài khoản (`state.accrual`).
+
 ## Phôi hợp đồng khoá (09/12/2026)
 - Phôi chuẩn = hợp đồng hệ thống Bayer xuất (20261211, Dr. Hoài Vy), chỉ đổi khối thông tin Bayer sang tiếng Việt; các ô BS / sự kiện thay bằng {{...}}. Ngày và phí ghi đúng kiểu hệ thống: tháng.ngày.năm ({{ngay_su_kien_ht}}, {{ngay_hieu_luc_ht}}), 6,000,000.00 ({{phi_ht}}).
 - Mỗi lần xuất, app so hợp đồng với phôi: mọi phần ngoài thân (chân trang, kiểu chữ, đánh số…) phải giống hệt, thân hợp đồng chỉ khác ở các ô {{...}}; phôi phải đúng mã SHA-256 lúc tải lên. Sai là chặn xuất.
@@ -114,7 +119,7 @@ create policy "chi admin sua" on public.shared_config for update to authenticate
 ## Chạy
 Mở `index.html` bằng trình duyệt, hoặc deploy thư mục này lên Vercel / Netlify / GitHub Pages (static site, không cần build).
 
-Thư viện tải từ jsDelivr: pizzip 3.2.0, docxtemplater 3.67.0, exceljs 4.4.0, @supabase/supabase-js 2.117.2, tesseract.js 6.0.1, pdfjs-dist 4.10.38 (bản legacy, chạy với isEvalSupported:false).
+Thư viện tải từ jsDelivr: pizzip 3.2.0, docxtemplater 3.67.0, exceljs 4.4.0, @supabase/supabase-js 2.117.2, tesseract.js 6.0.1, pdf-lib 1.17.1, pdfjs-dist 4.10.38 (bản legacy, chạy với isEvalSupported:false).
 
 ## Trang phụ: Lịch khám Tâm Anh
 Thư mục `lich-kham/` là trang tĩnh xem lịch khám BS Nội Thận, Nội tiết, Tim mạch (TTTM), Nội tổng quát và Điều trị béo phì tại BVĐK Tâm Anh TP.HCM và PKĐK Tâm Anh Quận 7 (12/11–31/12/2026, chọn theo tháng), độc lập với app hợp đồng: không dùng Supabase, không đụng dữ liệu HCP. Mở tại `<link GitHub Pages>/lich-kham/`. Giao diện theo `lich-kham/DESIGN.md`. Cập nhật tháng mới: thêm dữ liệu vào `lich-kham/index.html`.
