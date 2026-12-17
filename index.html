@@ -519,23 +519,41 @@ html.modal-open,html.modal-open body{overflow:hidden}
 @keyframes sheet{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.modal{animation:none!important}.nav{transition:none!important}}
 
-/* accrual: ghép PDF chứng từ */
-.ac-ev{border-top:1px solid var(--line);padding:14px 18px}.panel-h+.ac-ev{border-top:0}
-.ac-ev>.t-main{font-weight:600;overflow-wrap:anywhere}
+/* accrual: ghép PDF chứng từ. --t = màu của loại đang xem (1 xanh, 2 tím) */
+.ac1{--t:var(--accent)}.ac2{--t:var(--s-ready)}
+.ac-types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ac-type{border:1.5px solid var(--line-strong);border-radius:14px;background:var(--surface);padding:14px 16px;text-align:left;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center}
+.ac-type[aria-selected=true]{border-color:var(--t);box-shadow:inset 0 0 0 1px var(--t);background:color-mix(in srgb,var(--t) 10%,var(--surface))}
+.ac-type .k{font-size:13px;font-weight:700;color:var(--t)}.ac-type b{font-size:17px;line-height:1.25}.ac-type .d{font-size:13.5px;color:var(--muted);line-height:1.4}.ac-type .c{font-size:13px;font-weight:600;grid-column:1/-1}
+.ac-type>div{display:grid;gap:2px}
+.ac-pgs{display:flex}.ac-pgs i{width:27px;height:36px;border-radius:4px;border:1.5px solid var(--t);background:var(--surface);display:grid;place-items:center;font-style:normal;font-size:10.5px;font-weight:700;color:var(--t)}.ac-pgs i+i{margin-left:-6px}.ac-pgs i:first-child{position:relative;z-index:1;background:var(--t);color:var(--surface)}
+.ac-steps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.ac-step{border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);padding:11px 13px;text-align:left;cursor:pointer;display:grid;grid-template-columns:26px minmax(0,1fr);gap:0 10px;align-items:center}
+.ac-step:hover{background:var(--surface-2)}.ac-step i{grid-row:1/span 2;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--t) 16%,var(--surface));color:var(--t)}
+.ac-step b{font-size:14.5px}.ac-step small{font-size:13px;color:var(--muted)}
+.ac-step.full i{background:var(--ok-soft);color:var(--ok)}
+.ac-step.go:not(:disabled){background:var(--t);border-color:var(--t);color:var(--surface)}.ac-step.go:not(:disabled) small{color:inherit}.ac-step.go:not(:disabled) i{background:var(--surface);color:var(--t)}.ac-step:disabled{cursor:default;background:var(--surface-2);color:var(--muted)}
+.ac-panel{border-top:3px solid var(--t)}
+.ac-chk{border-color:var(--warn)}.ac-chk .panel-h{background:var(--warn-soft);border-radius:13px 13px 0 0}.ac-chk .panel-h p{margin:2px 0 0;font-size:13.5px}
+.ac-ev{border-top:8px solid var(--bg);padding:16px 18px 6px}.panel-h+.ac-ev{border-top:0}
+.ac-eh{display:flex;gap:4px 12px;align-items:baseline;flex-wrap:wrap}.ac-eh b{overflow-wrap:anywhere;flex:1 1 260px}.ac-eh .linkbtn{font-size:13px}
+.ac-lb{font-size:13px;font-weight:600;color:var(--muted);margin:12px 0 6px;display:flex;gap:8px;flex-wrap:wrap}.ac-lb em{font-style:normal;color:var(--warn)}.ac-lb em.ok{color:var(--ok)}
 .ac-sw{position:relative;display:grid}.ac-x{position:absolute;right:2px;top:2px;width:32px;height:32px;border:0;background:none;cursor:pointer;color:var(--muted);display:grid;place-items:center}.ac-x svg{width:14px;height:14px}
 .ac-u{display:grid;grid-template-columns:132px minmax(0,1fr);gap:8px 12px;align-items:start}.ac-u img{width:100%;border:1px solid var(--line);border-radius:8px}.ac-u>div{display:grid;gap:8px}
 @media (max-width:520px){.ac-u{grid-template-columns:minmax(0,1fr)}}
-.ac-v{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 4px}
+.ac-v{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .ac-slot{border:1.5px dashed var(--line-strong);border-radius:10px;background:none;padding:9px 10px;text-align:left;cursor:pointer;display:grid;gap:1px;min-height:54px}
-.ac-slot b{font-size:13.5px;font-weight:600}.ac-slot small{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ac-slot.on{border-style:solid;border-color:var(--ok);background:var(--ok-soft)}
+.ac-slot b{font-size:13.5px;font-weight:600}.ac-slot small{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ac-slot.need small{color:var(--warn)}.ac-slot.on{border-style:solid;border-color:var(--ok);background:var(--ok-soft);padding-right:30px}
 .ac-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 18px;border-top:1px solid var(--line)}
-.ac-ev .ac-row{padding-inline:0}.ac-ev .ac-row:last-child{padding-bottom:0}
-.ac-n{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-weight:700;background:var(--surface-2)}
-.ac-row.ok .ac-n{background:var(--ok-soft);color:var(--ok)}
-.ac-row .linkbtn{background:none;border:0;padding:0;font-weight:600;text-align:left;cursor:pointer}
-.ac-f{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
-@media (max-width:720px){.ac-v{grid-template-columns:repeat(2,minmax(0,1fr))}.ac-ev{padding-inline:14px}.ac-row{grid-template-columns:34px minmax(0,1fr);padding-inline:14px;align-items:start}.ac-row .actions{grid-column:2}}
+.panel-h+.ac-row{border-top:0}.ac-ev .ac-row{padding-inline:0}.ac-ev .ac-lb+.ac-row{border-top:0;padding-top:4px}
+.ac-n{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-weight:700;background:color-mix(in srgb,var(--t) 13%,var(--surface));color:var(--t)}
+.ac-row.ok .ac-n{background:var(--ok-soft);color:var(--ok)}.ac-chk .ac-n{background:var(--warn-soft);color:var(--warn)}
+.ac-row .nm{font-weight:600}.ac-f{font-size:13.5px;color:var(--muted);overflow-wrap:anywhere}.ac-f .w{color:var(--warn)}.ac-f .g{color:var(--ok);font-weight:600}
+.ac-row .actions{flex-wrap:nowrap}.ac-row .dd>summary{min-width:38px;justify-content:center;font-weight:700}.ac-row .dd-m{left:auto;right:0}
+.ac-set>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--muted)}.ac-set>div{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:10px}.ac-set .field{flex:1 1 280px;max-width:440px}
+@media (max-width:720px){.ac-type{grid-template-columns:minmax(0,1fr);padding:12px;align-content:start}.ac-type b{font-size:15.5px}.ac-pgs{order:-1}
+  .ac-steps{grid-auto-flow:row;grid-auto-columns:auto}.ac-v{grid-template-columns:repeat(2,minmax(0,1fr))}.ac-ev{padding-inline:14px}.ac-row{grid-template-columns:34px minmax(0,1fr);padding-inline:14px;align-items:start}.ac-row .actions{grid-column:2}.ac-row .dd{margin-left:auto}}
 
 .busy{position:fixed;inset:0;z-index:250;display:grid;place-items:center;background:var(--scrim)}
 .busy div{background:var(--surface);border-radius:12px;padding:16px 20px;box-shadow:var(--shadow);font-weight:500}
@@ -3022,7 +3040,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.17.2';
+const APP_VER = '2026.12.17.3';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -4076,42 +4094,64 @@ function acMissing(r) {
   if (r.kind === 2 && !acV(r).all?.length) for (const [k, l] of AC_V) if (!acV(r)[k]?.length) out.push(l);
   return out;
 }
+// Event trước tháng 12 đã gửi hồ sơ trước 20/11 (hoặc app không biết ngày gửi) → phải quyết định giữ hay xoá trước
+function acCheck(r) {
+  if (r.keep || !r.date || r.date >= AC_MONTH) return ''; const e = acEng(r);
+  return !e ? 'App không có ngày gửi hồ sơ của dòng này' : e.sentAt && e.sentAt < AC_CUT ? `App ghi đã gửi hồ sơ ngày ${fmtDate(e.sentAt)}, nên xoá` : '';
+}
+const acDone = r => !!r.done && r.done === acName(r);
 function acFlags(r) {
-  const out = [], e = acEng(r), near = e || acEng(r, false);
-  if (r.date && r.date < AC_MONTH) {
-    if (e?.sentAt && e.sentAt < AC_CUT) out.push(`<span class="tag crit">Đã gửi hồ sơ ${fmtDate(e.sentAt)}, nên xoá</span>`);
-    else if (e?.sentAt) out.push(`<span class="tag">Gửi hồ sơ ${fmtDate(e.sentAt)}</span>`);
-    else if (!e) out.push('<span class="tag warn">Kiểm tra ngày gửi hồ sơ</span>');
-  }
-  if (!e && near) out.push(`<span class="tag warn">App ghi ngày ${fmtDate(evById(near.eventId).date)}</span>`);
+  const out = [], near = acEng(r) ? null : acEng(r, false);
+  if (near) out.push(`<span class="tag warn">App ghi ngày ${fmtDate(evById(near.eventId).date)}</span>`);
   const es = acV(r).es?.map(f => acText.get(f)).filter(t => t && /vesp\d/.test(acFlat(t)));
   if (r.kind === 2 && es?.length && clean(r.hcp) && !es.some(t => acFlat(t).includes(acFlat(r.hcp)))) out.push('<span class="tag warn">Không thấy tên trên Event Speaker</span>');
+  if (r.done && !acDone(r)) out.push('<span class="tag warn">Tên file đã đổi, tải lại</span>');
   return out.join(' ');
 }
+const acShort = n => n.replace(/^\d{6,8}\s*[-–]\s*/, '').replace(/^HCM Hospital\s*[-–]\s*/i, '');
 function acRowHtml(r) {
-  const miss = acMissing(r), n = acFiles.c[r.id]?.length || 0;
-  return `<div class="ac-row ${miss.length ? '' : 'ok'}"><span class="ac-n">${esc(r.stt)}</span>
-    <div><button class="linkbtn" data-act="ac-edit" data-id="${r.id}" title="Sửa tên, ngày">${esc(r.hcp || 'Chưa có tên BS')}</button> ${acFlags(r)}
-      ${r.kind === 1 ? `<div class="t-sub small muted">${fmtDate(r.date)} · ${esc(r.evName.replace(/^\d{6,8}\s*[-–]\s*/, ''))}</div>` : ''}
-      <div class="ac-f">${esc(acName(r))}</div>${n && miss.length ? `<div class="small" style="color:var(--warn)">Còn thiếu: ${esc(miss.join(', '))}</div>` : ''}</div>
-    <div class="actions"><button class="btn sm" data-act="ac-pick" data-id="${r.id}">${n ? `Đổi HĐ (${n} file)` : `${I.up} Hợp đồng`}</button>
-      <button class="btn sm primary" data-act="ac-dl" data-id="${r.id}" ${miss.length ? 'disabled' : ''}>${I.down} PDF</button>
-      <button class="btn sm ghost" data-act="ac-kind" data-id="${r.id}">${r.kind === 1 ? 'Chuyển loại 2' : 'Chuyển loại 1'}</button>
-      <button class="btn sm ghost danger" data-act="ac-del" data-id="${r.id}" data-confirm="Bấm lần nữa để xoá" aria-label="Xoá dòng">${I.x}</button></div></div>`;
+  const miss = acMissing(r), n = acFiles.c[r.id]?.length || 0, ready = !miss.length, done = acDone(r), chk = acCheck(r);
+  const other = miss.filter(x => x !== 'hợp đồng' && !AC_V.some(([, l]) => l === x));
+  const line = chk ? `<span class="w">${esc(chk)}</span>` : done ? `<span class="g">✓ Đã tải</span> · ${esc(acName(r))}` : ready ? esc(acName(r))
+    : n ? `<span class="g">✓ Có hợp đồng</span>${other.length ? ` · <span class="w">Thiếu ${esc(other.join(', '))}</span>` : r.kind === 2 ? ' · chờ đủ trang Veeva ở trên' : ''}` : other.length ? `<span class="w">Thiếu ${esc(other.join(', '))}</span>` : '';
+  const main = chk ? `<button class="btn sm" data-act="ac-keep" data-id="${r.id}">Giữ lại</button><button class="btn sm danger" data-act="ac-del" data-id="${r.id}">Xoá dòng</button>`
+    : ready ? `<button class="btn sm ${done ? '' : 'primary'}" data-act="ac-dl" data-id="${r.id}">${I.down} ${done ? 'Tải lại' : 'Tải PDF'}</button>`
+    : !n && !done ? `<button class="btn sm" data-act="ac-pick" data-id="${r.id}">${I.up} Chọn hợp đồng</button>` : '';
+  return `<div class="ac-row ${ready || done ? 'ok' : ''}"><span class="ac-n">${esc(r.stt)}</span>
+    <div><span class="nm">${esc(r.hcp || 'Chưa có tên BS')}</span> ${acFlags(r)}
+      ${r.kind === 1 || chk ? `<div class="ac-f">${fmtDate(r.date)} · ${esc(acShort(r.evName))}</div>` : ''}${line ? `<div class="ac-f">${line}</div>` : ''}</div>
+    <div class="actions">${main}${chk ? '' : `<details class="dd"><summary class="btn sm ghost" aria-label="Thêm thao tác cho ${esc(r.hcp)}">⋯</summary><div class="dd-m">
+      ${n || done ? `<button class="btn sm" data-act="ac-pick" data-id="${r.id}">${n ? 'Đổi hợp đồng' : 'Chọn lại hợp đồng'}</button>` : ''}
+      <button class="btn sm" data-act="ac-kind" data-id="${r.id}">${r.kind === 1 ? 'Chuyển sang loại 2 (chưa ký đủ)' : 'Chuyển sang loại 1 (đã ký đủ)'}</button>
+      <button class="btn sm" data-act="ac-edit" data-id="${r.id}">Sửa tên, ngày</button><button class="btn sm danger" data-act="ac-del" data-id="${r.id}">Xoá dòng</button></div></details>`}</div></div>`;
+}
+const acTodo = k => acState().rows.filter(r => r.kind === k && !acCheck(r));
+function acZipRows(k) { const ready = acTodo(k).filter(r => !acMissing(r).length), left = ready.filter(r => !acDone(r)); return left.length ? left : ready; }
+function acEventHtml(rs) {
+  const k = acEvKey(rs[0]), v = acFiles.v[k] || {}, have = AC_V.filter(([x]) => v[x]?.length).length, full = v.all?.length || have === AC_V.length;
+  const slot = ([x, l]) => { const f = v[x] || [], opt = x === 'ds'; return `<div class="ac-sw"><button class="ac-slot ${f.length ? 'on' : opt ? '' : 'need'}" data-act="ac-veeva" data-k="${esc(k)}" data-s="${x}"><b>${opt ? 'Description' : l}</b><small>${f.length ? esc((f.length > 1 ? f.length + ' ảnh: ' : '') + f.map(y => y.name).join(', ')) : opt ? 'Chỉ khi mô tả dài' : 'Còn thiếu'}</small></button>${f.length ? `<button class="ac-x" data-act="ac-clear" data-k="${esc(k)}" data-s="${x}" aria-label="Bỏ ${l}">${I.x}</button>` : ''}</div>`; };
+  return `<div class="ac-ev"><div class="ac-eh"><b>${fmtDate(rs[0].date)} · ${esc(acShort(rs[0].evName))}</b><span class="small muted">${esc(rs[0].evId || '')}</span></div>
+    <div class="ac-lb"><span>Trang Veeva${rs.length > 1 ? `, dùng chung cho ${rs.length} BS` : ''}</span>${full ? '<em class="ok">✓ Đủ</em>' : `<em>${have}/3 trang</em>`}</div>
+    <div class="ac-v">${v.all?.length ? slot(['all', '1 PDF đủ trang']) : AC_VO.map(slot).join('')}</div>
+    ${v.all?.length || have ? '' : `<button class="linkbtn" style="margin-top:8px" data-act="ac-veeva" data-k="${esc(k)}" data-s="all">Có sẵn 1 PDF gồm đủ các trang</button>`}
+    <div class="ac-lb"><span>Hợp đồng từng BS</span></div>${rs.map(acRowHtml).join('')}</div>`;
 }
 function viewAccrual() {
-  const rows = acState().rows, t1 = rows.filter(r => r.kind === 1), t2 = rows.filter(r => r.kind === 2), ready = rows.filter(r => !acMissing(r).length);
-  const groups = new Map(); for (const r of t2) { const k = acEvKey(r); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
-  const head = pageHead('Accrual · Speaker Fees', '', `<button class="btn" data-act="ac-paste">Dán từ Google Sheet</button>${rows.length ? `<button class="btn" data-act="ac-bulk">${I.up} Nhiều hợp đồng</button><button class="btn" data-act="ac-vbulk">${I.up} Nhiều ảnh Veeva</button><button class="btn primary" data-act="ac-zip" ${ready.length ? '' : 'disabled'}>${I.down} Tải ${ready.length}/${rows.length} PDF (.zip)</button>` : ''}`);
-  if (!rows.length) return head + `<section class="panel"><div class="empty"><b>Chưa có danh sách</b>Trong sheet “3. Speaker Fees”, chọn các dòng của bạn từ cột No. tới cột Start Date, copy rồi bấm “Dán từ Google Sheet”.</div></section>`;
-  return head + `<div class="stack">
-    <label class="field" style="max-width:420px"><span>Tên MR trên file</span><input class="input" id="ac-mr" value="${esc(acMr())}"></label>
-    ${t2.length ? `<section class="panel"><div class="panel-h"><h2>Loại 2 · Chưa ký đủ: hợp đồng + Veeva</h2><span class="muted small">Chọn mọi ảnh Veeva một lượt, kéo thả hoặc dán (Ctrl+V). App tự xếp trang và event.</span></div>
-      ${[...groups].map(([k, rs]) => { const v = acFiles.v[k] || {}; return `<div class="ac-ev"><div class="t-main">${fmtDate(rs[0].date)} · ${esc(rs[0].evName.replace(/^\d{6,8}\s*[-–]\s*/, ''))}</div><div class="small muted">${esc(rs[0].evId || '')}</div>
-        <div class="ac-v">${[...AC_VO, ['all', 'Hoặc 1 PDF đủ trang']].map(([s, l]) => `<div class="ac-sw"><button class="ac-slot ${v[s]?.length ? 'on' : ''}" data-act="ac-veeva" data-k="${esc(k)}" data-s="${s}"><b>${l}</b><small>${v[s]?.length ? esc((v[s].length > 1 ? v[s].length + ' ảnh: ' : '') + v[s].map(f => f.name).join(', ')) : 'Chọn file'}</small></button>${v[s]?.length ? `<button class="ac-x" data-act="ac-clear" data-k="${esc(k)}" data-s="${s}" aria-label="Bỏ ${l}">${I.x}</button>` : ''}</div>`).join('')}</div>
-        ${rs.map(acRowHtml).join('')}</div>`; }).join('')}</section>` : ''}
-    ${t1.length ? `<section class="panel"><div class="panel-h"><h2>Loại 1 · Đã ký đủ: chỉ hợp đồng</h2><span class="muted small">${t1.length} BS</span></div>${t1.map(acRowHtml).join('')}</section>` : ''}
-    <p class="hint" style="margin:0">File bạn chọn chỉ nằm trên máy này và mất khi tải lại trang. Xoá dòng thì STT tự đánh lại, nhớ sửa giống vậy trong Sheet.</p></div>`;
+  const rows = acState().rows;
+  if (!rows.length) return pageHead('Accrual · Speaker Fees', '', '<button class="btn primary" data-act="ac-paste">Dán từ Google Sheet</button>') + `<section class="panel"><div class="empty"><b>Chưa có danh sách</b>Trong sheet “3. Speaker Fees”, chọn các dòng của bạn từ cột No. tới cột Start Date, copy rồi bấm “Dán từ Google Sheet”.</div></section>`;
+  const t = ui.acTab ||= acTodo(2).some(r => !acDone(r)) ? 2 : 1, list = acTodo(t), check = rows.filter(r => r.kind === t && acCheck(r)), zip = acZipRows(t).length;
+  const groups = new Map(); if (t === 2) for (const r of list) { const k = acEvKey(r); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+  const hasC = list.filter(r => acFiles.c[r.id]?.length || acDone(r)).length, evOk = [...groups.values()].filter(g => g.every(acDone) || acV(g[0]).all?.length || AC_V.every(([k]) => acV(g[0])[k]?.length)).length;
+  const card = (k, b, d, pg) => { const l = acTodo(k), c = rows.filter(r => r.kind === k && acCheck(r)).length; return `<button class="ac-type ac${k}" role="tab" aria-selected="${t === k}" data-act="ac-tab" data-k="${k}"><div><span class="k">Loại ${k}</span><b>${b}</b><span class="d">${d}</span></div><span class="ac-pgs" aria-hidden="true">${pg.map(x => `<i>${x}</i>`).join('')}</span><span class="c">Đã tải ${l.filter(acDone).length}/${l.length}${c ? ` · ${c} dòng cần kiểm tra` : ''}</span></button>`; };
+  const step = (n, act, b, sm, full, cls = '', dis = '') => `<button class="ac-step ${full ? 'full' : ''} ${cls}" data-act="${act}" ${dis}><i>${full ? '✓' : n}</i><b>${b}</b><small>${sm}</small></button>`;
+  return pageHead('Accrual · Speaker Fees', '') + `<div class="stack ac${t}">
+    <div class="ac-types" role="tablist">${card(1, 'Đã ký đủ 2 bên', 'Chỉ cần hợp đồng', ['HĐ'])}${card(2, 'Chưa ký đủ', 'Hợp đồng + trang Veeva', ['HĐ', 'V', 'V', 'V'])}</div>
+    ${list.length ? `<div class="ac-steps">${step(1, 'ac-bulk', 'Chọn hợp đồng', `${hasC}/${list.length} BS · nhiều file một lượt`, hasC === list.length)}${t === 2 ? step(2, 'ac-vbulk', 'Chọn ảnh Veeva', `${evOk}/${groups.size} event · app tự xếp trang`, evOk === groups.size) : ''}${step(t + 1, 'ac-zip', zip ? `${acZipRows(t).every(acDone) ? 'Tải lại' : 'Tải'} ${zip} PDF` : 'Tải PDF', zip ? (zip > 1 ? 'Gom 1 file .zip' : 'Đã đặt tên sẵn') : 'Chưa có BS nào đủ file', false, 'go', zip ? '' : 'disabled')}</div>
+` : ''}
+    ${check.length ? `<section class="panel ac-chk"><div class="panel-h"><div><h2>Kiểm tra trước: ${check.length} dòng có thể phải xoá</h2><p>Đã gửi hồ sơ trước 20/11 thì xoá. Xoá dòng nào thì STT phía sau lùi lại, nên chốt phần này rồi mới tải các BS có STT lớn hơn ${Math.min(...check.map(r => r.stt))}.</p></div></div>${check.map(acRowHtml).join('')}</section>` : ''}
+    ${list.length ? `<section class="panel ac-panel"><div class="panel-h"><h2>${t === 1 ? 'Hợp đồng từng BS' : 'Theo từng event'}</h2><span class="muted small">${t === 1 ? `${list.length} BS` : `${groups.size} event · ${list.length} BS`}</span></div>${t === 1 ? list.map(acRowHtml).join('') : [...groups.values()].map(acEventHtml).join('')}</section>` : `<section class="panel ac-panel"><div class="empty"><b>Không có BS nào ở loại này</b>Chuyển loại bằng nút ⋯ ở từng BS.</div></section>`}
+    <details class="ac-set" ${ui.acSet ? 'open' : ''}><summary>Tên MR trên file và danh sách</summary><div><label class="field"><span>Tên MR trên file</span><input class="input" id="ac-mr" value="${esc(acMr())}"></label><button class="btn" data-act="ac-paste">Dán lại từ Google Sheet</button></div></details>
+    <p class="hint" style="margin:0">Trên laptop có thể kéo thả file, hoặc chụp màn hình Veeva rồi Ctrl+V. File chỉ nằm trên máy này và mất khi tải lại trang.</p></div>`;
 }
 function acRender() { const y = scrollY; render(); scrollTo(0, y); }
 function acPick(target) { acTarget = target; pickFile('f-ac'); }
@@ -4136,14 +4176,14 @@ function acParse(text) {
 function acSetRows(list) {
   const key = r => r.evId + '|' + norm(r.hcp), old = new Map(acState().rows.map(r => [key(r), r]));
   acState().rows = list.map((r, i) => { const o = old.get(key(r)); const row = {id:o?.id || uid(), stt:r.stt || i + 1, hcp:r.hcp, evId:r.evId, evName:r.evName, date:r.date};
-    row.kind = o?.kind || (r.date >= today() && !acEng(row)?.sentAt ? 2 : 1); return row; });
+    if (o?.keep) row.keep = true; if (o?.done) row.done = o.done; row.kind = o?.kind || (r.date >= today() && !acEng(row)?.sentAt ? 2 : 1); return row; });
 }
 function acOpenPaste() {
   const w = openModal(`<div class="modal-h"><div><h2>Dán từ Google Sheet</h2><p>Copy các dòng của bạn, từ cột No. tới cột Start Date.</p></div><button class="btn ghost sm" data-act="close" aria-label="Đóng">${I.x}</button></div>
     <div class="modal-b"><textarea class="input" id="ac-in" rows="9" placeholder="Dán vào đây"></textarea></div>
     <div class="modal-f"><button class="btn" data-act="close">Huỷ</button><button class="btn primary" id="ac-go">Cập nhật danh sách</button></div>`, {size:'narrow'});
   $('#ac-go', w).onclick = () => { try { const l = acParse($('#ac-in', w).value); if (!l.length) throw new Error('Không thấy Event ID (V7R…) nào. Copy đủ cột từ No. tới Start Date.');
-    checkpoint(); acSetRows(l); save(); closeModal(); render(); toast(`Đã nhận ${l.length} dòng.`, {action:'Hoàn tác', onAction:undo}); } catch (err) { toast(err.message, {kind:'err'}); } };
+    checkpoint(); acSetRows(l); ui.acTab = 0; save(); closeModal(); render(); toast(`Đã nhận ${l.length} dòng.`, {action:'Hoàn tác', onAction:undo}); } catch (err) { toast(err.message, {kind:'err'}); } };
 }
 function acEdit(id) {
   const r = acRow(id); if (!r) return;
@@ -4163,7 +4203,8 @@ function acBulk(files) {
   const left = []; let ok = 0; const fresh1 = new Set();
   const put = (r, f) => { if (!fresh1.has(r.id)) { acFiles.c[r.id] = []; fresh1.add(r.id); } acFiles.c[r.id].push(f); ok++; };
   for (const f of files) { const r = acMatch(f.name); r ? put(r, f) : left.push(f); }
-  acRender(); if (!left.length) { toast(`Đã gắn ${ok} hợp đồng.`); return; }
+  acRender(); const far = [...fresh1].filter(id => acRow(id).kind !== ui.acTab).length;
+  if (!left.length) { toast(`Đã gắn ${ok} hợp đồng.${far ? ` Trong đó ${far} BS ở loại ${3 - ui.acTab}.` : ''}`); return; }
   const w = openModal(`<div class="modal-h"><div><h2>${left.length} file chưa rõ của BS nào</h2><p>${ok ? `Đã tự gắn ${ok} file. ` : ''}Chọn BS cho các file còn lại.</p></div></div>
     <div class="modal-b stack">${left.map((f, i) => `<label class="field"><span style="overflow-wrap:anywhere">${esc(f.name)}</span><select class="input" data-i="${i}"><option value="">Bỏ qua</option>${acState().rows.map(r => `<option value="${r.id}">${esc(`${r.stt}. ${r.hcp} · ${fmtDate(r.date)}`)}</option>`).join('')}</select></label>`).join('')}</div>
     <div class="modal-f"><button class="btn" data-act="close">Bỏ qua</button><button class="btn primary" id="ac-as">Gắn</button></div>`, {size:'narrow'});
@@ -4206,6 +4247,7 @@ function acPut(ev, kind, f) {
   if (kind === 'ed') l.sort((a, b) => /eventname/.test(acFlat(acText.get(b) || '')) - /eventname/.test(acFlat(acText.get(a) || '')));
 }
 async function acVeeva(files) {
+  ui.acTab = 2;
   const items = []; let i = 0, fail = '';
   for (const f of files) {
     i++; busy(`Đang đọc trang Veeva ${i}/${files.length}…`); let text = acText.get(f) || '';
@@ -4277,11 +4319,11 @@ async function acBuild(r) {
 }
 async function acDownload(rows) {
   try {
-    if (rows.length === 1) { busy('Đang ghép PDF…'); const b = await acBuild(rows[0]); busy(false); if (await saveFile(acName(rows[0]), new Blob([b], {type:'application/pdf'}))) toast('Đã tải ' + acName(rows[0])); return; }
+    if (rows.length === 1) { busy('Đang ghép PDF…'); const b = await acBuild(rows[0]); busy(false); if (await saveFile(acName(rows[0]), new Blob([b], {type:'application/pdf'}))) { rows[0].done = acName(rows[0]); save(true); acRender(); toast('Đã tải ' + acName(rows[0])); } return; }
     const PizZip = await needZip(), z = new PizZip(); let i = 0;
     for (const r of rows) { busy(`Đang ghép PDF ${++i}/${rows.length}…`); z.file(acName(r), await acBuild(r)); }
     const blob = z.generate({type:'blob', mimeType:'application/zip'}); busy(false);
-    if (await saveFile(safeFile(`Accrual Speaker Fees - ${ascii(acMr())}`) + '.zip', blob)) toast(`Đã tải ${rows.length} PDF.`);
+    if (await saveFile(safeFile(`Accrual Speaker Fees - Loai ${rows[0].kind} - ${ascii(acMr())}`) + '.zip', blob)) { rows.forEach(r => { r.done = acName(r); }); save(true); acRender(); toast(`Đã tải ${rows.length} PDF.`); }
   } catch (err) { busy(false); toast(err.message || String(err), {kind:'err'}); }
 }
 $('#f-ac').addEventListener('change', e => {
@@ -4291,7 +4333,7 @@ $('#f-ac').addEventListener('change', e => {
   if (t.row) acFiles.c[t.row] = fs; else { const v = acFiles.v[t.ev] ||= {}; v[t.slot] = fs; if (t.slot === 'all') for (const [k] of AC_VO) delete v[k]; else delete v.all; }
   acRender();
 });
-document.addEventListener('change', e => { if (e.target.id === 'ac-mr') { acState().mr = clean(e.target.value); save(true); acRender(); } });
+document.addEventListener('change', e => { if (e.target.id === 'ac-mr') { acState().mr = clean(e.target.value); ui.acSet = true; save(true); acRender(); } });
 
 /* ================= toast & busy ================= */
 function toast(msg, {kind, action, onAction} = {}) {
@@ -4320,10 +4362,12 @@ const ACT = {
   'ac-bulk': () => acPick({bulk:true}),
   'ac-vbulk': () => acPick({veeva:true}),
   'ac-clear': t => { delete acFiles.v[t.dataset.k]?.[t.dataset.s]; acRender(); },
-  'ac-kind': t => { const r = acRow(t.dataset.id); r.kind = r.kind === 1 ? 2 : 1; save(true); acRender(); },
+  'ac-kind': t => { const r = acRow(t.dataset.id); r.kind = r.kind === 1 ? 2 : 1; r.done = ''; save(true); acRender(); toast(`${r.hcp} đã sang loại ${r.kind}.`); },
+  'ac-tab': t => { ui.acTab = +t.dataset.k; acRender(); },
+  'ac-keep': t => { acRow(t.dataset.id).keep = true; save(true); acRender(); },
   'ac-del': t => { checkpoint(); const a = acState(); a.rows = a.rows.filter(r => r.id !== t.dataset.id); a.rows.forEach((r, i) => { r.stt = i + 1; }); save(); acRender(); toast('Đã xoá và đánh lại STT. Xoá dòng này trong Sheet nữa.', {action:'Hoàn tác', onAction:undo}); },
   'ac-dl': t => acDownload([acRow(t.dataset.id)]),
-  'ac-zip': () => acDownload(acState().rows.filter(r => !acMissing(r).length)),
+  'ac-zip': () => acDownload(acZipRows(ui.acTab)),
   backup: () => backup(),
   'new-hcp': () => openHcpModal(null),
   'edit-hcp': t => openHcpModal(t.dataset.id),
