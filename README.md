@@ -129,3 +129,10 @@ Thư viện tải từ jsDelivr: pizzip 3.2.0, docxtemplater 3.67.0, exceljs 4.4
 
 ## Trang phụ: Lịch khám Tâm Anh
 Thư mục `lich-kham/` là trang tĩnh xem lịch khám BS Nội Thận, Nội tiết, Tim mạch (TTTM), Nội tổng quát và Điều trị béo phì tại BVĐK Tâm Anh TP.HCM và PKĐK Tâm Anh Quận 7 (12/11–31/12/2026, chọn theo tháng), độc lập với app hợp đồng: không dùng Supabase, không đụng dữ liệu HCP. Mở tại `<link GitHub Pages>/lich-kham/`. Giao diện theo `lich-kham/DESIGN.md`. Cập nhật tháng mới: thêm dữ liệu vào `lich-kham/index.html`.
+
+## Hồ sơ thanh toán (mỗi BS 1 PDF)
+- Trong trang sự kiện có khung **Hồ sơ thanh toán**. Thứ tự trong PDF: HĐ đã ký → Agenda → 2 ảnh báo cáo → 2 ảnh slide → Veeva (Event Detail, Description, Event Speaker, Expense Lines).
+- Agenda và Veeva dùng chung cả sự kiện. HĐ và ảnh theo từng BS. HĐ/Veeva đã chọn ở trang Accrual được dùng lại.
+- Chọn hoặc kéo thả hết file một lượt, hoặc Ctrl+V ảnh chụp Veeva: app tự xếp. PDF theo tên file và chữ trong file, ảnh chụp màn hình đọc chữ để nhận trang Veeva, ảnh chụp thường xếp 2 báo cáo rồi 2 slide.
+- Ảnh 2 tấm/trang A4, nén còn 1600px. File chỉ nằm trên máy (IndexedDB, 60 ngày), không lên Supabase.
+- Trang Thanh toán: nút **YCTT + hồ sơ PDF (.zip)** gom file YCTT (nhiều BS) và mỗi BS 1 PDF vào 1 file zip.

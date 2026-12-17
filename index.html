@@ -558,6 +558,15 @@ html.modal-open,html.modal-open body{overflow:hidden}
   .ac-steps{grid-auto-flow:row;grid-auto-columns:auto}.ac-v{grid-template-columns:repeat(2,minmax(0,1fr))}.ac-ev{padding-inline:14px}.ac-row{grid-template-columns:34px minmax(0,1fr);padding-inline:14px;align-items:start}.ac-row .actions{grid-column:2}.ac-row .dd{margin-left:auto}}
 
 /* ghép PDF */
+.hs-sub{margin:2px 0 0;font-size:13.5px;color:var(--muted)}
+.hs-b{padding:4px 18px 16px}.hs-tip{font-size:13.5px;color:var(--muted);background:var(--surface-2);border-radius:10px;padding:9px 12px;margin-top:4px}
+.hs-ve{grid-template-columns:repeat(5,minmax(0,1fr))}.hs-vb{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hs-bs{border-top:1px solid var(--line);margin-top:14px}.hs-bh{align-items:center;margin-top:12px}.hs-nm{color:var(--ink);font-size:14.5px}.hs-act{margin-left:auto;display:flex;gap:10px;align-items:center}.hs-act .linkbtn{font-size:13px}
+.hs-th{display:flex;gap:4px;margin-top:3px}.hs-th img{width:38px;height:38px;object-fit:cover;border-radius:5px;border:1px solid var(--line);background:#fff}.hs-th i{font-style:normal;font-size:10.5px;font-weight:700;width:38px;height:38px;border-radius:5px;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted);background:var(--surface)}
+.hs-c{font-weight:600;color:var(--ok)}.hs-c.w{color:var(--warn)}.hs-from{color:var(--accent)!important}
+.hs-over .ac-slot{border-style:solid;border-color:var(--accent);background:var(--accent-soft)}
+@media (max-width:720px){.hs-ve{grid-template-columns:repeat(2,minmax(0,1fr))}.hs-vb{grid-template-columns:repeat(3,minmax(0,1fr))}.hs-b{padding-inline:14px}.hs-act{width:100%;justify-content:space-between}}
+@media (max-width:420px){.hs-vb .ac-slot{padding-inline:8px}.hs-th img,.hs-th i{width:30px;height:30px}}
 .mg-drop{display:grid;justify-items:center;gap:6px;width:100%;border:1.5px dashed var(--line-strong);border-radius:14px;background:var(--surface);padding:44px 18px;cursor:pointer;text-align:center}
 .mg-drop:hover{background:var(--surface-2)}.mg-drop svg{width:26px;height:26px;color:var(--accent)}.mg-drop b{font-size:17px}.mg-drop span{font-size:14px;color:var(--muted)}
 .mg-row{display:grid;grid-template-columns:36px 46px minmax(0,1fr) 190px 40px;gap:4px 12px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);background:var(--surface)}
@@ -584,6 +593,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
 <input type="file" id="f-contracts" accept=".docx,.doc,.pdf,image/*" multiple hidden>
 <input type="file" id="f-ac" accept=".pdf,application/pdf,image/*" multiple hidden>
 <input type="file" id="f-mg" accept=".pdf,application/pdf,image/*" multiple hidden>
+<input type="file" id="f-hs" accept=".pdf,application/pdf,image/*" multiple hidden>
 <input type="file" id="f-template" accept=".docx" hidden>
 <input type="file" id="f-ag-fmv" accept=".xlsm" hidden>
 <input type="file" id="f-ag-gm" accept=".xlsx" hidden>
@@ -2132,6 +2142,7 @@ function viewEventDetail(ev) {
   ${(ev.extHcps || []).length ? `<div class="ext-h">BS team khác · chỉ ghi trong agenda, không làm hợp đồng</div>${ev.extHcps.map((p, i) => `<div class="ext-row"><div><b>${esc([p.title, p.name].filter(Boolean).join(' '))}</b><div class="t-sub">${esc([p.role, p.topic].filter(Boolean).join(' · '))}</div><div class="t-sub">${esc([p.khoa, p.hospital].filter(Boolean).join(' · '))}</div></div><button class="btn sm" data-act="ext-claim" data-id="${ev.id}" data-i="${i}" title="Tạo hồ sơ (nếu chưa có) và hợp đồng cho BS này">BS của tôi</button></div>`).join('')}` : ''}
   </section>`}
   ${reportPanelHtml(ev)}
+  ${hsPanelHtml(ev)}
   ${ev.note ? `<p class="muted" style="margin-top:14px">Ghi chú: ${esc(ev.note)}</p>` : ''}
   <div class="actions" style="margin-top:18px"><button class="btn danger sm" data-act="del-event" data-id="${ev.id}" data-confirm="Bấm lần nữa để xoá sự kiện" ${anySent ? 'disabled title="Đã có BS gửi thanh toán, không xoá được"' : ''}>Xoá sự kiện</button></div>`;
 }
@@ -2147,7 +2158,7 @@ function eventFlowHtml(ev) {
     {k:fee ? 'Agenda & FMV' : 'Agenda', done:!!ev.agendaAt, st:ev.agendaAt ? 'Xuất ' + fmtDate(new Date(ev.agendaAt).toISOString().slice(0, 10)) : 'Chưa xuất', btn:b('dl-agenda', `${I.down} ${ev.agendaAt ? 'Xuất lại' : 'Xuất'}`)},
     {k:'GM report', done:!!(ev.reportAt || ev.reportSkip), st:ev.reportAt ? 'Xuất ' + fmtDate(new Date(ev.reportAt).toISOString().slice(0, 10)) : ev.reportSkip ? 'Bỏ qua' : held ? 'Chưa làm' : 'Sau sự kiện', btn:held && !ev.reportAt ? b('open-report', 'Làm report') : ''},
     {k:'Thanh toán', na:!fee, done:fee && paidN.every(e => e.paidAt), st:!fee ? 'Không có phí' : paidN.every(e => e.paidAt) ? 'Đã chi' : cnt('sentAt') ? `${paidN.filter(e => e.sentAt).length}/${paidN.length} đã gửi admin` : held ? 'Chờ gửi admin' : 'Sau sự kiện',
-      btn:held && fee && paidN.some(e => !e.sentAt) ? `<button class="btn sm" data-act="nav" data-v="pay">Tạo YCTT</button>` : ''},
+      btn:held && fee && paidN.some(e => !e.sentAt) ? (paidN.every(hsReady) ? `<button class="btn sm" data-act="nav" data-v="pay">Tạo YCTT</button>` : `<button class="btn sm" data-act="hs-goto" data-id="${ev.id}">Hồ sơ ${paidN.filter(hsReady).length}/${paidN.length}</button>`) : ''},
   ];
   if ((ev.agFormat || agFormat(ev)) !== 'mod' && !n) steps.splice(0, steps.length, ...steps.filter(x => !['HĐ', 'Veeva', 'Thanh toán'].includes(x.k)));
   const cur = steps.findIndex(x => !x.done && !x.na && x.btn);
@@ -2180,13 +2191,14 @@ function viewPay() {
         <td><a href="#bac-si" class="t-main" data-act="edit-hcp" data-id="${e.hcpId}">${esc(h?.name)}</a><div class="t-sub">${esc(h?.tier || '')}</div></td>
         <td><div class="mono small">${fmtDate(ev.date)}</div><div class="t-sub">${esc(ev.name)}</div>${gm ? `<div class="t-sub">GM: ${esc(gm)}</div>` : ''}</td>
         <td>${esc(e.role)}</td><td class="num mono">${fmtVND(e.fee)}</td>
-        <td><div class="miss">${mp.map(x => `<span class="tag crit">${x}</span>`).join('')}${flags.join('')}${!mp.length && !flags.length ? '<span class="tag ok">Đủ</span>' : ''}</div></td>
+        <td><div class="miss">${mp.map(x => `<span class="tag crit">${x}</span>`).join('')}${flags.join('')}${!mp.length && !flags.length ? '<span class="tag ok">Đủ</span>' : ''}${hsPayTag(e)}</div></td>
         <td><input class="inline-note" data-note="${e.id}" value="${esc(e.payNote)}" placeholder="—"></td></tr>`; }).join('')}
     </tbody></table></div>` : `<div class="empty"><b>Không có khoản nào chờ gửi</b>BS sẽ hiện ở đây khi sự kiện của họ đã diễn ra.</div>`}
   </section>
   ${list.length ? `<div class="paybar"><div class="sum">Đã chọn <b>${sel.length}</b> BS · <b class="mono">${fmtVND(sum)}</b> VND</div>
     <div class="actions"><label class="field"><span>Ngày gửi YC</span><input type="date" class="input" id="req-date" value="${esc(ui.reqDate)}" style="width:auto"></label>
-    <button class="btn primary" data-act="export-pay" ${sel.length ? '' : 'disabled'}>${I.down} Xuất file YCTT (.xlsx)</button></div></div>` : ''}
+    <button class="btn" data-act="export-pay" ${sel.length ? '' : 'disabled'}>${I.down} Chỉ file YCTT</button>
+    <button class="btn primary" data-act="export-pay-zip" ${sel.length ? '' : 'disabled'} title="File YCTT + mỗi BS 1 PDF hồ sơ, gom 1 file .zip">${I.down} YCTT + hồ sơ PDF (.zip)</button></div></div>` : ''}
   <section class="panel" style="margin-top:22px">
     <div class="panel-h"><h2>Các đợt đã gửi</h2><span class="muted small">${batches.length} đợt</span></div>
     ${batches.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ngày gửi</th><th>Bác sĩ</th><th class="num">Tổng</th><th>Trạng thái</th><th></th></tr></thead><tbody>
@@ -3061,7 +3073,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.17.7';
+const APP_VER = '2026.12.18.1';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -4205,6 +4217,7 @@ async function acRestore() {
   try {
     const keys = await acTx('readonly', o => o.getAllKeys()); let n = 0;
     for (const k of keys) {
+      if (String(k).startsWith('h|')) continue;   // hồ sơ thanh toán: hsRestore lo
       const rec = await acTx('readonly', o => o.get(k)); if (!rec) continue;
       if (Date.now() - rec.at > AC_KEEP) { await acTx('readwrite', o => o.delete(k)); continue; }
       const l = rec.files.map(x => { const f = new File([x.buf], x.name, {type:x.type}); if (x.text) acText.set(f, x.text); return f; });
@@ -4666,6 +4679,245 @@ document.addEventListener('keydown', e => {
   const id = h.closest('.mg-row').dataset.mi; if (mgMove(id, mg.items.findIndex(x => x.id === id) + d)) { mgRender(); mgStore(); document.querySelector(`[data-mi="${id}"] .mg-h`)?.focus(); }
 });
 
+/* ================= hồ sơ thanh toán =================
+   Mỗi BS 1 PDF: HĐ đã ký → Agenda → ảnh báo cáo → ảnh slide → Veeva (Event Detail, Description, Event Speaker, Expense Lines).
+   Agenda và Veeva dùng chung cả sự kiện, HĐ và ảnh theo từng BS. Ảnh 2 tấm/trang A4.
+   File chỉ nằm trên máy: IndexedDB chung với Accrual, khoá 'h|e|<event>|<ô>' và 'h|b|<eng>|<ô>', giữ 60 ngày.
+   HĐ / Veeva đã chọn ở trang Accrual thì dùng lại, không phải chọn lần nữa. */
+const HS_EV = [['ag','Agenda'], ...AC_VO];
+const HS_BS = [['hd','HĐ đã ký'], ['bc','Ảnh báo cáo'], ['sl','Ảnh slide']];
+const HS_KEEP = 60 * 86400000, hsFiles = {e:{}, b:{}}, hsSaved = new Map(), hsUrl = new WeakMap();
+let hsQ = Promise.resolve(), hsErr = false, hsTarget = null;
+const hsPaid = ev => engsOf(ev.id).filter(e => !e.cancelled && +e.fee > 0).sort((a, b) => sortName(hcpById(a.hcpId)?.name || '', hcpById(b.hcpId)?.name || ''));
+const hsIsImg = f => f.type.startsWith('image/') || /\.(jpe?g|png|heic|webp)$/i.test(f.name);
+const hsThumb = f => { if (!hsUrl.has(f)) hsUrl.set(f, URL.createObjectURL(f)); return hsUrl.get(f); };
+const hsName = e => safeFile(`${yymmdd(evById(e.eventId)?.date)} - Hồ sơ TT - ${hcpById(e.hcpId)?.name || 'BS'}`) + '.pdf';
+const hsAcRow = e => (state.accrual?.rows || []).find(r => acEng(r)?.id === e.id);
+function hsGet(e, k) {
+  const own = hsFiles.b[e.id]?.[k]; if (own?.length) return {files:own};
+  if (k === 'hd') { const r = hsAcRow(e), l = r && acFiles.c[r.id]; if (l?.length) return {files:l, from:'ac'}; }
+  return {files:[]};
+}
+const hsHasV = v => !!v && (v.all?.length > 0 || AC_VO.some(([k]) => v[k]?.length));
+function hsV(ev) {
+  const own = hsFiles.e[ev.id] || {}; if (hsHasV(own)) return {v:own};
+  for (const e of engsOf(ev.id)) { const r = hsAcRow(e), v = r && acFiles.v[acEvKey(r)]; if (hsHasV(v)) return {v, from:'ac'}; }
+  return {v:own};
+}
+function hsEvMissing(ev) {
+  const out = [], {v} = hsV(ev); if (!hsFiles.e[ev.id]?.ag?.length) out.push('Agenda');
+  if (!v.all?.length) for (const [k, l] of AC_V) if (!v[k]?.length) out.push(l); return out;
+}
+function hsMissing(e) {
+  const ev = evById(e.eventId), out = []; if (!ev) return ['sự kiện'];
+  if (!hsGet(e, 'hd').files.length) out.push('HĐ đã ký'); if (!hsGet(e, 'bc').files.length) out.push('ảnh báo cáo'); if (!hsGet(e, 'sl').files.length) out.push('ảnh slide');
+  return [...out, ...hsEvMissing(ev)];
+}
+const hsReady = e => !hsMissing(e).length;
+function hsPayTag(e) {
+  if (!(+e.fee > 0)) return ''; const m = hsMissing(e);
+  return `<a href="#su-kien" class="tag ${m.length ? 'warn' : 'ok'}" data-act="hs-goto" data-id="${e.eventId}" title="${m.length ? esc('Thiếu: ' + m.join(', ')) : 'Đủ hồ sơ PDF'}">${m.length ? `Hồ sơ thiếu ${m.length}` : 'Hồ sơ đủ'}</a>`;
+}
+
+/* --- giao diện trong trang sự kiện --- */
+function hsSlot(sc, id, k, label, got, o = {}) {
+  const f = got.files, n = f.length, ims = f.filter(hsIsImg);
+  const body = n ? (ims.length ? `<span class="hs-th">${ims.slice(0, 4).map(x => `<img src="${hsThumb(x)}" alt="">`).join('')}${f.length > ims.length ? '<i>PDF</i>' : ''}</span>` : `<small>${esc(f.map(x => x.name).join(', '))}</small>`)
+    : `<small>${o.opt ? 'Chỉ khi mô tả dài' : 'Chưa có'}</small>`;
+  const cnt = o.two ? ` <span class="hs-c ${n === 1 ? 'w' : ''}">${n}/2</span>` : n > 1 ? ` <span class="hs-c">${n}</span>` : '';
+  return `<div class="ac-sw" data-hs-drop="${sc}|${id}|${k}"><button class="ac-slot hs-slot ${n ? 'on' : o.opt ? '' : 'need'}" data-act="hs-slot" data-sc="${sc}" data-id="${id}" data-s="${k}" title="${n ? 'Bấm để chọn lại' : 'Bấm để chọn file, hoặc kéo thả vào đây'}"><b>${label}${cnt}</b>${body}${got.from ? '<small class="hs-from">lấy từ Accrual</small>' : ''}</button>${n && !got.from ? `<button class="ac-x" data-act="hs-clear" data-sc="${sc}" data-id="${id}" data-s="${k}" aria-label="Bỏ ${label}">${I.x}</button>` : ''}</div>`;
+}
+function hsPanelHtml(ev) {
+  const es = hsPaid(ev); if (!es.length) return '';
+  const {v, from} = hsV(ev), ready = es.filter(hsReady), allV = v.all?.length;
+  const evSlots = [hsSlot('e', ev.id, 'ag', 'Agenda', {files:hsFiles.e[ev.id]?.ag || []}),
+    ...(allV ? [hsSlot('e', ev.id, 'all', 'Veeva (1 PDF đủ trang)', {files:v.all, from})] : AC_VO.map(([k, l]) => hsSlot('e', ev.id, k, k === 'ds' ? 'Description' : l, {files:v[k] || [], from}, {opt:k === 'ds'})))];
+  return `<section class="panel hs" id="hs-panel"><div class="panel-h"><div><h2>Hồ sơ thanh toán</h2><p class="hs-sub">Mỗi BS 1 file PDF: HĐ → Agenda → ảnh báo cáo → ảnh slide → Veeva. ${ready.length}/${es.length} BS đủ.</p></div>
+    <div class="actions"><button class="btn sm" data-act="hs-bulk" data-id="${ev.id}">${I.up} Chọn nhiều file</button>${es.length > 1 ? `<button class="btn sm ${ready.length ? 'primary' : ''}" data-act="hs-dl-ev" data-id="${ev.id}" ${ready.length ? '' : 'disabled'}>${I.down} Tải ${ready.length || ''} PDF</button>` : ''}</div></div>
+    <div class="hs-b"><div class="hs-tip">Chọn hoặc kéo thả hết file của sự kiện một lượt (HĐ, agenda, ảnh, ảnh chụp Veeva), app tự xếp vào đúng ô. Trên laptop chụp màn hình Veeva xong bấm Ctrl+V.</div>
+    <div class="ac-lb"><span>Dùng chung cả sự kiện</span>${hsEvMissing(ev).length ? `<em>Thiếu ${esc(hsEvMissing(ev).join(', '))}</em>` : '<em class="ok">✓ Đủ</em>'}</div>
+    <div class="ac-v hs-ve">${evSlots.join('')}</div>
+    ${!allV && !hsHasV(v) ? `<button class="linkbtn" style="margin-top:6px" data-act="hs-slot" data-sc="e" data-id="${ev.id}" data-s="all">Có sẵn 1 PDF Veeva gồm đủ các trang</button>` : ''}
+    ${es.map(e => { const h = hcpById(e.hcpId), m = hsMissing(e), done = e.hsAt && !m.length;
+      return `<div class="hs-bs"><div class="ac-lb hs-bh"><span class="hs-nm">${esc(h?.name || 'BS')}</span>${m.length ? `<em>Thiếu ${esc(m.join(', '))}</em>` : `<em class="ok">✓ ${done ? 'Đã tải' : 'Đủ'}</em>`}
+        <span class="hs-act">${hsGet(e, 'bc').files.length || hsGet(e, 'sl').files.length ? `<button class="linkbtn" data-act="hs-swap" data-id="${e.id}" title="Đổi chỗ ảnh báo cáo và ảnh slide">⇄ Đổi báo cáo ↔ slide</button>` : ''}<button class="btn sm ${m.length || done ? '' : 'primary'}" data-act="hs-dl" data-id="${e.id}" ${m.length ? 'disabled' : ''}>${I.down} ${done ? 'Tải lại' : 'Tải PDF'}</button></span></div>
+        <div class="ac-v hs-vb">${HS_BS.map(([k, l]) => hsSlot('b', e.id, k, l, hsGet(e, k), {two:k !== 'hd'})).join('')}</div></div>`; }).join('')}
+    <p class="hint" style="margin:10px 0 0">${hsErr ? 'Trình duyệt này không cho lưu file, tải lại trang là mất.' : 'File giữ 60 ngày trên máy này, không gửi lên server, không tự sang máy khác.'}</p></div></section>`;
+}
+function hsRender() { hsStore(); if (ui.view !== 'events' || !ui.eventId || modals.length) return; const y = scrollY; render(); scrollTo(0, y); }
+
+/* --- lưu trên máy --- */
+function hsEntries() {
+  const m = new Map();
+  for (const [sc, o] of Object.entries(hsFiles)) for (const [id, slots] of Object.entries(o)) for (const [k, l] of Object.entries(slots)) if (l?.length) m.set(`h|${sc}|${id}|${k}`, l);
+  return m;
+}
+function hsStore() { hsQ = hsQ.then(hsStoreNow).catch(() => { if (!hsErr) { hsErr = true; toast('Trình duyệt không cho lưu file. Tải PDF về trước khi đóng trang.', {kind:'err'}); } }); return hsQ; }
+async function hsStoreNow() {
+  const now = hsEntries();
+  for (const k of [...hsSaved.keys()]) if (!now.has(k)) { await acTx('readwrite', o => o.delete(k)); hsSaved.delete(k); }
+  for (const [k, l] of now) {
+    const old = hsSaved.get(k); if (old && old.length === l.length && l.every((f, i) => f === old[i])) continue;
+    const files = []; for (const f of l) files.push({name:f.name, type:f.type, buf:await f.arrayBuffer(), text:acText.get(f) || ''});
+    await acTx('readwrite', o => o.put({at:Date.now(), files}, k)); hsSaved.set(k, [...l]);
+  }
+  hsErr = false;
+}
+async function hsRestore() {
+  try {
+    const keys = (await acTx('readonly', o => o.getAllKeys())).filter(k => String(k).startsWith('h|')); let n = 0;
+    for (const k of keys) {
+      const rec = await acTx('readonly', o => o.get(k)); if (!rec) continue;
+      if (Date.now() - rec.at > HS_KEEP) { await acTx('readwrite', o => o.delete(k)); continue; }
+      const [, sc, id, s] = k.split('|'), box = (hsFiles[sc] ||= {})[id] ||= {}; if (box[s]?.length) continue;
+      box[s] = rec.files.map(x => { const f = new File([x.buf], x.name, {type:x.type}); if (x.text) acText.set(f, x.text); return f; }); hsSaved.set(k, [...box[s]]); n++;
+    }
+    if (n && ui.view === 'events' && ui.eventId && !modals.length) { const y = scrollY; render(); scrollTo(0, y); }
+  } catch (e) { hsErr = true; }
+}
+
+/* --- đưa file vào ô --- */
+function hsPut(sc, id, k, fs, add) {
+  const box = (hsFiles[sc] ||= {})[id] ||= {};
+  if (sc === 'e' && k === 'all') { for (const [x] of AC_VO) delete box[x]; box.all = fs.slice(-1); return; }
+  if (sc === 'e' && AC_VO.some(([x]) => x === k)) delete box.all;
+  const l = add ? (box[k] || []) : []; for (const f of fs) if (!l.some(x => x.name === f.name && x.size === f.size && x.lastModified === f.lastModified)) l.push(f);
+  box[k] = l;
+  if (k === 'ed') l.sort((a, b) => /eventname/.test(acFlat(acText.get(b) || '')) - /eventname/.test(acFlat(acText.get(a) || '')));
+}
+async function hsPdfText(f) {
+  try { const pdfjs = await needPdf(), d = await pdfjs.getDocument({data:new Uint8Array(await f.arrayBuffer()), isEvalSupported:false}).promise; let t = '';
+    for (let i = 1; i <= Math.min(2, d.numPages); i++) t += (await (await d.getPage(i)).getTextContent()).items.map(x => x.str).join(' ') + '\n';
+    d.destroy(); return t; } catch (e) { return ''; }
+}
+const hsShot = f => /png$/i.test(f.type) || /\.png$/i.test(f.name) || /screen ?shot|chụp màn hình|snip/i.test(f.name);
+// Thả cả loạt: PDF theo tên file / chữ trong file, ảnh chụp màn hình đọc chữ để nhận trang Veeva, ảnh chụp thường là ảnh báo cáo / slide
+async function hsBulk(ev, files) {
+  const es = hsPaid(ev); if (!es.length) return;
+  const nameOf = e => acFlat(hcpById(e.hcpId)?.name || '');
+  const byName = s => { const t = acFlat(s); const c = es.filter(e => nameOf(e) && t.includes(nameOf(e))); return c.length === 1 ? c[0] : null; };
+  const plan = [], bad = []; let i = 0, fail = '';
+  for (const f of files) {
+    i++; if (files.length > 2) busy(`Đang đọc file ${i}/${files.length}…`);
+    if (/\.(xlsx?|xlsm|docx?)$/i.test(f.name)) { bad.push(f.name); continue; }
+    if (mgIsPdf(f)) {
+      const t = acText.get(f) ?? await hsPdfText(f); acText.set(f, t); const kind = acPageKind(t);
+      const head = acFlat(t.slice(0, 2000)), ct = /speakeragreement|hopdong/.test(acFlat(f.name) + head), who = byName(f.name) || (ct ? byName(t) : null);
+      if (kind === 'skip') continue;
+      if (kind) plan.push({f, sc:'e', id:ev.id, k:kind});
+      else if (/agenda|chuongtrinh/.test(acFlat(f.name))) plan.push({f, sc:'e', id:ev.id, k:'ag'});
+      else if (ct && (who || es.length === 1)) plan.push({f, sc:'b', id:(who || es[0]).id, k:'hd'});
+      else if (/agenda|chuongtrinh/.test(head)) plan.push({f, sc:'e', id:ev.id, k:'ag'});
+      else if (who) plan.push({f, sc:'b', id:who.id, k:'hd'});
+      else plan.push({f, ask:true, guess:es.length === 1 ? `b|${es[0].id}|hd` : ''});
+      continue;
+    }
+    if (!hsIsImg(f)) { bad.push(f.name); continue; }
+    if (hsShot(f)) {
+      let t = acText.get(f) || '';
+      if (!t && !fail) try { t = await ocrImage(f, m => { if (/Lần đầu/.test(m)) busy(m); }); acText.set(f, t); } catch (e) { if (/thư viện|network|fetch/i.test(e.message || '')) fail = e.message; }
+      const kind = acPageKind(t); if (kind === 'skip') continue; if (kind) { plan.push({f, sc:'e', id:ev.id, k:kind}); continue; }
+    }
+    plan.push({f, photo:true});
+  }
+  busy(false);
+  // ảnh: lấp theo thứ tự từng BS, 2 ảnh báo cáo rồi 2 ảnh slide
+  const cnt = new Map(es.map(e => [e.id, {bc:hsGet(e, 'bc').files.length, sl:hsGet(e, 'sl').files.length}]));
+  for (const p of plan.filter(x => x.photo)) {
+    let g = ''; for (const e of es) { const c = cnt.get(e.id); if (c.bc < 2) { c.bc++; g = `b|${e.id}|bc`; break; } if (c.sl < 2) { c.sl++; g = `b|${e.id}|sl`; break; } }
+    if (es.length === 1 && g) { const [, id, k] = g.split('|'); Object.assign(p, {sc:'b', id, k}); } else Object.assign(p, {ask:true, guess:g});
+  }
+  const sure = plan.filter(p => !p.ask), ask = plan.filter(p => p.ask);
+  const put = l => { for (const p of l) hsPut(p.sc, p.id, p.k, [p.f], true); };
+  put(sure); hsRender();
+  const say = n => { const ph = plan.filter(p => p.photo && p.sc).length; toast(`Đã xếp ${n} file.${ph && es.length === 1 ? ' Ảnh xếp theo thứ tự: 2 báo cáo trước, 2 slide sau. Ngược thì bấm “Đổi báo cáo ↔ slide”.' : ''}`); };
+  if (fail) toast(fail, {kind:'err'});
+  if (bad.length) toast(`Bỏ qua ${bad.length} file Word/Excel: lưu thành PDF rồi thêm lại.`, {kind:'err'});
+  if (!ask.length) { if (sure.length) say(sure.length); return; }
+  const opts = [...HS_EV.map(([k, l]) => [`e|${ev.id}|${k}`, k === 'ag' ? 'Agenda (chung)' : `Veeva · ${k === 'ds' ? 'Description' : l}`]), [`e|${ev.id}|all`, 'Veeva · 1 PDF đủ trang'],
+    ...es.flatMap(e => HS_BS.map(([k, l]) => [`b|${e.id}|${k}`, `${hcpById(e.hcpId)?.name || 'BS'} · ${l}`]))];
+  const w = openModal(`<div class="modal-h"><div><h2>${ask.length} file cần bạn chọn chỗ</h2><p>${sure.length ? `Đã tự xếp ${sure.length} file. ` : ''}App đã đoán sẵn theo thứ tự, sửa chỗ nào sai rồi bấm Xếp vào.</p></div></div>
+    <div class="modal-b stack">${ask.map((p, j) => `<div class="ac-u">${hsIsImg(p.f) ? `<img src="${hsThumb(p.f)}" alt="">` : '<span class="tag">PDF</span>'}<div><span class="small" style="overflow-wrap:anywhere">${esc(p.f.name)}</span>
+      <select class="input" data-j="${j}" aria-label="Xếp vào"><option value="">Bỏ qua file này</option>${opts.map(([v, l]) => `<option value="${v}" ${p.guess === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div></div>`).join('')}</div>
+    <div class="modal-f"><button class="btn" data-act="close">Bỏ qua hết</button><button class="btn primary" id="hs-as">Xếp vào</button></div>`);
+  $('#hs-as', w).onclick = () => {
+    const use = ask.map((p, j) => { const v = $(`[data-j="${j}"]`, w).value; if (!v) return null; const [sc, id, k] = v.split('|'); return {...p, sc, id, k}; }).filter(Boolean);
+    closeModal(); put(use); hsRender(); say(sure.length + use.length);
+  };
+}
+
+/* --- ghép PDF --- */
+async function hsImg(f, max) {
+  const url = URL.createObjectURL(f);
+  try { const im = new Image(); im.src = url; try { await im.decode(); } catch (e) { throw new Error(`Không đọc được ảnh “${f.name}”. Chỉ nhận JPG, PNG.`); }
+    const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .82)); if (!b) throw new Error('Không xử lý được ảnh.'); return new Uint8Array(await b.arrayBuffer()); }
+  finally { URL.revokeObjectURL(url); }
+}
+async function hsPdfs(out, fs) { for (const f of fs) { const from = out.getPageCount(); await acAppend(out, f); for (const p of out.getPages().slice(from)) mgFit(p, 'a4'); } }
+// 2 ảnh / trang A4 dọc: ảnh ngang xếp trên dưới, 2 ảnh dọc đặt cạnh nhau
+async function hsPhotos(out, fs) {
+  await hsPdfs(out, fs.filter(mgIsPdf)); const ims = fs.filter(f => !mgIsPdf(f)), W = 595.28, H = 841.89, m = 28, g = 14;
+  for (let i = 0; i < ims.length; i += 2) {
+    const ps = []; for (const f of ims.slice(i, i + 2)) ps.push(await out.embedJpg(await hsImg(f, 1600)));
+    const side = ps.length === 2 && ps.every(p => p.height > p.width), one = ps.length === 1, pg = out.addPage([W, H]);
+    const cw = side ? (W - 2 * m - g) / 2 : W - 2 * m, ch = side || one ? H - 2 * m : (H - 2 * m - g) / 2;
+    ps.forEach((p, j) => { const k = Math.min(cw / p.width, ch / p.height), w = p.width * k, h = p.height * k;
+      const x = m + (side ? j * (cw + g) : 0) + (cw - w) / 2, y = side || one ? m + (ch - h) / 2 : H - m - (j + 1) * ch - j * g + (ch - h) / 2;
+      pg.drawImage(p, {x, y, width:w, height:h}); });
+  }
+}
+async function hsBuild(e) {
+  const ev = evById(e.eventId), {v} = hsV(ev); await loadScript(LIBS.pdfLib); const out = await window.PDFLib.PDFDocument.create();
+  await hsPdfs(out, hsGet(e, 'hd').files); await hsPdfs(out, hsFiles.e[ev.id]?.ag || []);
+  await hsPhotos(out, hsGet(e, 'bc').files); await hsPhotos(out, hsGet(e, 'sl').files);
+  await hsPdfs(out, v.all?.length ? v.all : AC_VO.flatMap(([k]) => v[k] || []));
+  return out.save();
+}
+async function hsDownload(list, zipName) {
+  try {
+    if (list.length === 1) { busy('Đang ghép PDF…'); const b = await hsBuild(list[0]); busy(false); const blob = new Blob([b], {type:'application/pdf'});
+      if (await saveFile(hsName(list[0]), blob)) { list[0].hsAt = Date.now(); save(true); hsRender(); toast(`Đã tải ${hsName(list[0])} (${mgSize(blob.size)})`); } return; }
+    const PizZip = await needZip(), z = new PizZip(); let i = 0;
+    for (const e of list) { busy(`Đang ghép PDF ${++i}/${list.length}…`); z.file(hsName(e), await hsBuild(e)); }
+    const blob = z.generate({type:'blob', mimeType:'application/zip'}); busy(false);
+    if (await saveFile(zipName, blob)) { list.forEach(e => { e.hsAt = Date.now(); }); save(true); hsRender(); toast(`Đã tải ${list.length} PDF (${mgSize(blob.size)}).`); }
+  } catch (err) { busy(false); toast(err.message || String(err), {kind:'err'}); }
+}
+// Thanh toán: 1 file .zip gồm file YCTT (nhiều BS) + mỗi BS 1 PDF hồ sơ
+async function payExportZip() {
+  const ids = sortEngs(payEligible().filter(e => ui.paySel.has(e.id))).map(e => e.id); if (!ids.length) return toast('Chưa chọn BS nào.');
+  const es = ids.map(engById), need = es.filter(e => +e.fee > 0), miss = need.filter(e => !hsReady(e));
+  if (miss.length) return toast(`Thiếu hồ sơ: ${miss.map(e => `${hcpById(e.hcpId)?.name} (${hsMissing(e).join(', ')})`).join('; ')}. Bổ sung ở trang sự kiện.`, {kind:'err'});
+  const reqDate = ui.reqDate || today(), fname = `Yêu cầu thanh toán hợp đồng HCP - ${dmyDot(reqDate)}.xlsx`;
+  try {
+    busy('Đang tạo file YCTT…'); const PizZip = await needZip(), z = new PizZip(); z.file(fname, await (await buildYCTT(es, reqDate)).arrayBuffer()); let i = 0;
+    for (const e of need) { busy(`Đang ghép hồ sơ ${++i}/${need.length}…`); z.file(hsName(e), await hsBuild(e)); }
+    const blob = z.generate({type:'blob', mimeType:'application/zip'}); busy(false);
+    if (!(await saveFile(safeFile(`YCTT và hồ sơ - ${dmyDot(reqDate)}`) + '.zip', blob))) return;
+    checkpoint(); const b = {id:uid(), date:reqDate, engIds:ids, createdAt:Date.now(), fileName:fname}; state.batches.push(b);
+    es.forEach(e => { e.sentAt = reqDate; e.batchId = b.id; }); need.forEach(e => { e.hsAt = Date.now(); });
+    ui.paySel.clear(); ui.payTouched = false; save(); render();
+    toast(`Đã tải file YCTT + ${need.length} hồ sơ PDF (${mgSize(blob.size)}), đánh dấu ${ids.length} BS “đã gửi admin”.`, {action:'Hoàn tác', onAction:undo});
+  } catch (err) { busy(false); toast(err.message || String(err), {kind:'err'}); }
+}
+$('#f-hs').addEventListener('change', e => {
+  const fs = [...e.target.files], t = hsTarget; if (!fs.length || !t) return;
+  if (t.bulk) { const ev = evById(t.bulk); if (ev) hsBulk(ev, fs); return; }
+  hsPut(t.sc, t.id, t.s, fs, false); hsRender();
+});
+const hsEv = () => ui.view === 'events' && ui.eventId && !modals.length && evById(ui.eventId) && hsPaid(evById(ui.eventId)).length ? evById(ui.eventId) : null;
+document.addEventListener('paste', e => { const ev = hsEv(); if (!ev || e.target.closest?.('input,textarea')) return; const fs = [...(e.clipboardData?.files || [])]; if (fs.length) { e.preventDefault(); hsBulk(ev, fs); } });
+const hsDropOk = e => hsEv() && [...(e.dataTransfer?.types || [])].includes('Files');
+document.addEventListener('dragover', e => { if (!hsDropOk(e)) return; e.preventDefault(); const s = e.target.closest?.('[data-hs-drop]'); $$('.hs-over').forEach(x => x !== s && x.classList.remove('hs-over')); s?.classList.add('hs-over'); });
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) $$('.hs-over').forEach(x => x.classList.remove('hs-over')); });
+document.addEventListener('drop', e => {
+  if (!hsDropOk(e)) return; e.preventDefault(); $$('.hs-over').forEach(x => x.classList.remove('hs-over'));
+  const fs = [...e.dataTransfer.files], s = e.target.closest?.('[data-hs-drop]'); if (!fs.length) return;
+  if (s) { const [sc, id, k] = s.dataset.hsDrop.split('|'); hsPut(sc, id, k, fs, true); hsRender(); } else hsBulk(hsEv(), fs);
+});
+
 /* ================= toast & busy ================= */
 function toast(msg, {kind, action, onAction} = {}) {
   const el = document.createElement('div'); el.className = 'toast' + (kind === 'err' ? ' err' : '');
@@ -4771,6 +5023,14 @@ const ACT = {
   'toggle-cancel': t => { const e = engById(t.dataset.id); e.cancelled = !e.cancelled; save(); render(); toast(e.cancelled ? 'Đã huỷ hợp đồng này (không tính vào thanh toán).' : 'Đã khôi phục.'); },
   'del-event': t => { checkpoint(); const id = t.dataset.id; state.engs = state.engs.filter(e => e.eventId !== id); state.events = state.events.filter(e => e.id !== id); save(); go('events'); toast('Đã xoá sự kiện.', {action:'Hoàn tác', onAction:undo}); },
   'ev-filter': t => { ui.evFilter = t.dataset.v; render(); },
+  'export-pay-zip': () => payExportZip(),
+  'hs-goto': t => { while (modals.length) closeModal(); go('events', {eventId:t.dataset.id}); requestAnimationFrame(() => $('#hs-panel')?.scrollIntoView({behavior:'smooth', block:'start'})); },
+  'hs-slot': t => { hsTarget = {sc:t.dataset.sc, id:t.dataset.id, s:t.dataset.s}; pickFile('f-hs'); },
+  'hs-bulk': t => { hsTarget = {bulk:t.dataset.id}; pickFile('f-hs'); },
+  'hs-clear': t => { delete hsFiles[t.dataset.sc]?.[t.dataset.id]?.[t.dataset.s]; hsRender(); },
+  'hs-swap': t => { const e = engById(t.dataset.id), bc = hsGet(e, 'bc').files, sl = hsGet(e, 'sl').files, box = hsFiles.b[e.id] ||= {}; box.bc = sl; box.sl = bc; hsRender(); },
+  'hs-dl': t => hsDownload([engById(t.dataset.id)]),
+  'hs-dl-ev': t => { const ev = evById(t.dataset.id), l = hsPaid(ev).filter(hsReady); if (l.length) hsDownload(l, safeFile(`${yymmdd(ev.date)} - Hồ sơ TT - ${l.length} BS`) + '.zip'); },
   'export-pay': async () => {
     const ids = sortEngs(payEligible().filter(e => ui.paySel.has(e.id))).map(e => e.id);
     if (!ids.length) return toast('Chưa chọn BS nào.');
@@ -4906,6 +5166,7 @@ window.addEventListener('storage', e => { if (e.key === STORE_KEY && e.newValue)
 render();
 acRestore();
 mgRestore();
+hsRestore();
 syncInit();
 </script>
 
