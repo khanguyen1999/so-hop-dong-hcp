@@ -136,3 +136,8 @@ Thư mục `lich-kham/` là trang tĩnh xem lịch khám BS Nội Thận, Nội 
 - Chọn hoặc kéo thả hết file một lượt, hoặc Ctrl+V ảnh chụp Veeva: app tự xếp. PDF theo tên file và chữ trong file, ảnh chụp màn hình đọc chữ để nhận trang Veeva, ảnh chụp thường xếp 2 báo cáo rồi 2 slide.
 - Ảnh 2 tấm/trang A4, nén còn 1600px. File chỉ nằm trên máy (IndexedDB, 60 ngày), không lên Supabase.
 - Trang Thanh toán: nút **YCTT + hồ sơ PDF (.zip)** gom file YCTT (nhiều BS) và mỗi BS 1 PDF vào 1 file zip.
+
+## Ghép PDF: chọn, xoay, sắp trang
+- Mỗi file hiện đủ trang dạng ảnh nhỏ. Bấm trang để bỏ / lấy lại, ↻ để xoay 90°, kéo trang để đổi chỗ (điện thoại: giữ 0,3 giây rồi kéo). Bàn phím: mũi tên trái phải, phím R.
+- "Bỏ hết / Lấy hết", "Xoay hết" theo từng file. Ảnh được xoay điểm ảnh trước khi đưa vào trang.
+- Dấu trang theo tên file (bật sẵn): mở PDF là thấy mục lục bên trái. File hồ sơ thanh toán cũng có dấu trang: Hợp đồng đã ký, Agenda, Ảnh báo cáo, Ảnh slide, Veeva.
