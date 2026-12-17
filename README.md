@@ -4,7 +4,7 @@ App web một trang để làm hợp đồng Speaker Agreement và file Yêu c�
 
 
 ## Ghép PDF (17/12/2026)
-- Menu "Ghép PDF" (hoặc mở thẳng `#ghep-pdf`): chọn, dán hoặc kéo thả nhiều PDF / ảnh, đổi thứ tự bằng nút ☰, chọn trang cần lấy (`1-3, 5`; `3-1` = đảo ngược), đặt tên rồi tải về 1 file. Ảnh được đặt vào trang A4.
+- Menu "Ghép PDF" (hoặc mở thẳng `#ghep-pdf`): chọn, dán hoặc kéo thả nhiều PDF / ảnh, đổi thứ tự bằng nút ☰, chọn trang cần lấy (`1-3, 5`; `3-1` = đảo ngược), đặt tên rồi tải về 1 file. Khổ trang mặc định: mọi trang về A4 dọc, nội dung phóng / thu cho vừa (kể cả chữ ký dạng chú thích); có lựa chọn để trang ngang nằm ngang hoặc giữ khổ gốc.
 - Chạy trên máy (pdf-lib, pdf.js), không gửi file đi đâu; file giữ chung kho IndexedDB với Accrual, 14 ngày, đăng xuất là xoá.
 
 ## Accrual cuối năm (17/12/2026)

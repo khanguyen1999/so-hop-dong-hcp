@@ -566,8 +566,8 @@ html.modal-open,html.modal-open body{overflow:hidden}
 .mg-t{width:46px;height:60px;border:1px solid var(--line);border-radius:5px;background:var(--surface-2);display:grid;place-items:center;overflow:hidden;font-size:11px;font-weight:700;color:var(--muted)}.mg-t img{width:100%;height:100%;object-fit:contain;background:#fff}
 .mg-nm{font-weight:600;overflow-wrap:anywhere;line-height:1.35}.mg-i{font-size:13.5px;color:var(--muted)}.mg-i .w{color:var(--crit)}
 .mg-x{width:40px;height:40px;border:0;background:none;border-radius:8px;color:var(--muted);cursor:pointer;display:grid;place-items:center}.mg-x:hover{background:var(--surface-2)}.mg-x svg{width:16px;height:16px}
-.mg-end{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:16px 18px;border-top:1px solid var(--line)}.mg-end .field{flex:1 1 300px}.mg-end .btn{min-height:42px}
-@media (max-width:720px){.mg-row{grid-template-columns:30px 46px minmax(0,1fr) 40px;gap:8px 10px;padding:10px 8px}.mg-h{width:30px}.mg-pg{grid-column:3/5;grid-row:2}.mg-end{padding:14px}.mg-end .btn{flex:1 1 100%}}
+.mg-end{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:16px 18px;border-top:1px solid var(--line)}.mg-end .field{flex:1 1 300px}.mg-end .mg-sz{flex:0 1 250px}.mg-end .btn{min-height:42px}
+@media (max-width:720px){.mg-row{grid-template-columns:30px 46px minmax(0,1fr) 40px;gap:8px 10px;padding:10px 8px}.mg-h{width:30px}.mg-pg{grid-column:3/5;grid-row:2}.mg-end{padding:14px}.mg-end .btn,.mg-end .field.mg-sz{flex:1 1 100%}}
 
 .busy{position:fixed;inset:0;z-index:250;display:grid;place-items:center;background:var(--scrim)}
 .busy div{background:var(--surface);border-radius:12px;padding:16px 20px;box-shadow:var(--shadow);font-weight:500}
@@ -3061,7 +3061,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.17.6';
+const APP_VER = '2026.12.17.7';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -4461,25 +4461,29 @@ async function acJpeg(src, w, h) {
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
   const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .86)); if (!b) throw new Error('Không xử lý được ảnh.'); return new Uint8Array(await b.arrayBuffer());
 }
-async function acAddJpeg(out, bytes) {
-  const im = await out.embedJpg(bytes), land = im.width > im.height, W = land ? 841.89 : 595.28, H = land ? 595.28 : 841.89, m = 14;
+async function acAddJpeg(out, bytes, m = 14) {   // m: lề trắng quanh ảnh
+  const im = await out.embedJpg(bytes), land = im.width > im.height, W = land ? 841.89 : 595.28, H = land ? 595.28 : 841.89;
   const k = Math.min((W - 2 * m) / im.width, (H - 2 * m) / im.height), w = im.width * k, h = im.height * k;
   out.addPage([W, H]).drawImage(im, {x:(W - w) / 2, y:(H - h) / 2, width:w, height:h});
 }
-async function acAppend(out, f, pages) {   // pages: số thứ tự trang (từ 0), bỏ trống = cả file
+async function acAppend(out, f, pages, m) {   // pages: số thứ tự trang (từ 0), bỏ trống = cả file
   const buf = await f.arrayBuffer(), L = window.PDFLib;
   if (String.fromCharCode(...new Uint8Array(buf, 0, Math.min(1024, buf.byteLength))).includes('%PDF-')) {
     let src = null; try { src = await L.PDFDocument.load(buf); } catch (e) {}
-    if (src) { for (const p of await out.copyPages(src, pages || src.getPageIndices())) out.addPage(p); return; }
+    if (src) {
+      const ix = pages || src.getPageIndices(), one = [...new Set(ix)], got = await out.copyPages(src, one), used = new Set();
+      for (const i of ix) { out.addPage(used.has(i) ? (await out.copyPages(src, [i]))[0] : got[one.indexOf(i)]); used.add(i); }   // trang lấy 2 lần thì chép riêng, đổi khổ không dính nhau
+      return;
+    }
     // PDF có khoá chỉnh sửa hoặc lỗi cấu trúc → chụp từng trang thành ảnh
     const pdfjs = await needPdf(); let doc;
     try { doc = await pdfjs.getDocument({data:new Uint8Array(buf), isEvalSupported:false}).promise; } catch (e) { throw new Error(`Không đọc được “${f.name}”. File lỗi hoặc có mật khẩu.`); }
     for (const i of pages || Array.from({length:doc.numPages}, (_, n) => n)) { const p = await doc.getPage(i + 1), vp = p.getViewport({scale:2}), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
-      await p.render({canvasContext:c.getContext('2d'), viewport:vp}).promise; await acAddJpeg(out, await acJpeg(c, c.width, c.height)); }
+      await p.render({canvasContext:c.getContext('2d'), viewport:vp}).promise; await acAddJpeg(out, await acJpeg(c, c.width, c.height), m); }
     return;
   }
   const url = URL.createObjectURL(f);
-  try { const im = new Image(); im.src = url; try { await im.decode(); } catch (e) { throw new Error(`Không đọc được “${f.name}”. Chỉ nhận PDF, JPG, PNG.`); } await acAddJpeg(out, await acJpeg(im, im.naturalWidth, im.naturalHeight)); }
+  try { const im = new Image(); im.src = url; try { await im.decode(); } catch (e) { throw new Error(`Không đọc được “${f.name}”. Chỉ nhận PDF, JPG, PNG.`); } await acAddJpeg(out, await acJpeg(im, im.naturalWidth, im.naturalHeight), m); }
   finally { URL.revokeObjectURL(url); }
 }
 async function acBuild(r) {
@@ -4510,7 +4514,7 @@ document.addEventListener('change', e => { if (e.target.id === 'ac-mr') { acStat
 /* ================= ghép PDF =================
    Ghép nhiều PDF / ảnh thành 1 PDF, chọn trang, đổi thứ tự. Chạy trên máy, không gửi file đi đâu.
    File giữ chung IndexedDB với Accrual: 'm|f|<id>' = 1 file, 'm|list' = thứ tự, trang và tên file. Quá 14 ngày thì acRestore xoá. */
-const mg = {items:[], name:''}, mgSaved = new Set();
+const mg = {items:[], name:'', size:'doc'}, mgSaved = new Set();
 let mgQ = Promise.resolve(), mgErr = false;
 const mgIsPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
 const mgSize = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
@@ -4544,8 +4548,31 @@ function viewMerge() {
       ${it.n === 1 || it.err ? '<span class="mg-pg"></span>' : `<input class="input mg-pg" data-mp="${it.id}" value="${esc(it.pages)}" placeholder="Tất cả trang (vd 1-3, 5)" autocomplete="off" aria-label="Trang cần lấy của ${esc(it.f.name)}">`}
       <button class="mg-x" data-act="mg-del" data-id="${it.id}" aria-label="Bỏ ${esc(it.f.name)}">${I.x}</button></div>`).join('')}</div>
       <div class="mg-end"><label class="field"><span>Tên file sau khi ghép</span><input class="input" id="mg-name" value="${esc(mg.name)}" placeholder="${esc(mgDef())}" autocomplete="off"></label>
+        <label class="field mg-sz"><span>Khổ trang</span><select class="input" id="mg-size">${MG_SIZE.map(([k, l]) => `<option value="${k}" ${mg.size === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <button class="btn primary" data-act="mg-go" ${mgReady() ? '' : 'disabled'}>${I.down}<span>${mgBtn()}</span></button></div></section>
     <p class="hint" style="margin:0">File ghép theo thứ tự từ trên xuống, giữ nút ☰ rồi kéo để đổi. ${mgErr ? 'Trình duyệt này không cho lưu file, tải lại trang là mất.' : 'File giữ 14 ngày trên máy này, không gửi đi đâu.'}</p></div>`;
+}
+const MG_SIZE = [['doc','A4 dọc, mọi trang bằng nhau'], ['a4','A4, trang ngang để ngang'], ['goc','Giữ khổ gốc từng file']];
+const mgNum = (p, k) => { const v = p.node.get(window.PDFLib.PDFName.of(k)); const o = v && p.doc.context.lookup(v); return typeof o?.asNumber === 'function' ? o.asNumber() : null; };
+/* Khung đang nhìn thấy của trang và khung đích, tính theo toạ độ chưa xoay */
+function mgBox(p, size) {
+  const m = p.getMediaBox(), c = p.getCropBox(), x = Math.max(m.x, c.x), y = Math.max(m.y, c.y), x2 = Math.min(m.x + m.width, c.x + c.width), y2 = Math.min(m.y + m.height, c.y + c.height);
+  const b = x2 > x && y2 > y ? {x, y, w:x2 - x, h:y2 - y} : {x:m.x, y:m.y, w:m.width, h:m.height};
+  const turn = Math.abs(p.getRotation().angle / 90) % 2 === 1, vw = turn ? b.h : b.w, vh = turn ? b.w : b.h, land = size === 'a4' && vw > vh * 1.02, W = land ? 841.89 : 595.28, H = land ? 595.28 : 841.89, unit = mgNum(p, 'UserUnit') || 1;
+  return {...b, W:turn ? H : W, H:turn ? W : H, same:unit === 1 && Math.abs(vw - W) < 2 && Math.abs(vh - H) < 2};
+}
+/* Đưa trang về A4: phóng / thu nội dung cho vừa rồi canh giữa. Chữ ký, con dấu dạng chú thích cũng phóng theo (embedPage thì mất) */
+function mgFit(p, size) {
+  const b = mgBox(p, size); if (b.same) return;
+  const L = window.PDFLib, k = Math.min(b.W / b.w, b.H / b.h), cx = p.doc.context, st = ops => cx.register(cx.contentStream(ops));
+  p.node.normalize(); if (!p.node.Contents()) p.node.set(L.PDFName.of('Contents'), cx.obj([]));
+  p.node.wrapContentStreams(st([L.pushGraphicsState(), L.scale(k, k), L.rectangle(b.x, b.y, b.w, b.h), L.clip(), L.endPath()]), st([L.popGraphicsState()]));
+  // chú thích nằm ngoài phần đã cắt của trang thì bỏ, không để lộ ra phần giấy thêm vào
+  const an = p.node.Annots(); if (an) for (let i = an.size() - 1; i >= 0; i--) { const r = an.lookup(i)?.lookup?.(L.PDFName.of('Rect')); if (!r?.asRectangle) continue; const q = r.asRectangle(); if (q.x >= b.x + b.w || q.y >= b.y + b.h || q.x + q.width <= b.x || q.y + q.height <= b.y) an.remove(i); }
+  p.scaleAnnotations(k, k);
+  const x = k * (b.x + b.w / 2) - b.W / 2, y = k * (b.y + b.h / 2) - b.H / 2;
+  for (const n of ['UserUnit','BleedBox','TrimBox','ArtBox']) p.node.delete(L.PDFName.of(n));
+  p.setMediaBox(x, y, b.W, b.H); p.setCropBox(x, y, b.W, b.H);
 }
 const mgById = id => mg.items.find(x => x.id === id);
 function mgRender() { if (ui.view !== 'merge') return; const y = scrollY; render(); scrollTo(0, y); }
@@ -4575,14 +4602,14 @@ async function mgStoreNow() {
   const L = [...mg.items];
   for (const id of [...mgSaved]) if (!L.some(it => it.id === id)) { await acTx('readwrite', o => o.delete('m|f|' + id)); mgSaved.delete(id); }
   for (const it of L) if (!mgSaved.has(it.id)) { const files = [{name:it.f.name, type:it.f.type, buf:await it.f.arrayBuffer()}]; await acTx('readwrite', o => o.put({at:Date.now(), files}, 'm|f|' + it.id)); mgSaved.add(it.id); }
-  await acTx('readwrite', o => L.length ? o.put({at:Date.now(), name:mg.name, items:L.map(it => ({id:it.id, pages:it.pages}))}, 'm|list') : o.delete('m|list')); mgErr = false;
+  await acTx('readwrite', o => L.length ? o.put({at:Date.now(), name:mg.name, size:mg.size, items:L.map(it => ({id:it.id, pages:it.pages}))}, 'm|list') : o.delete('m|list')); mgErr = false;
 }
 async function mgRestore() {
   try {
     const l = await acTx('readonly', o => o.get('m|list')); if (!l || Date.now() - l.at > AC_KEEP) return;
     const got = [];
     for (const x of l.items) { const r = await acTx('readonly', o => o.get('m|f|' + x.id)); if (!r) continue; const q = r.files[0]; mgSaved.add(x.id); got.push({id:x.id, pages:x.pages || '', f:new File([q.buf], q.name, {type:q.type})}); }
-    if (!got.length) return; mg.items.unshift(...got); mg.name ||= l.name || ''; mgRender(); if (ui.view === 'merge') mgReadAll();
+    if (!got.length) return; mg.items.unshift(...got); mg.name ||= l.name || ''; if (MG_SIZE.some(([k]) => k === l.size)) mg.size = l.size; mgRender(); if (ui.view === 'merge') mgReadAll();
   } catch (e) {}
 }
 function mgMove(id, to) { const i = mg.items.findIndex(x => x.id === id); if (i < 0 || to < 0 || to >= mg.items.length || to === i) return false; mg.items.splice(to, 0, mg.items.splice(i, 1)[0]); return true; }
@@ -4590,11 +4617,16 @@ async function mgGo() {
   if (!mgReady()) return;
   const L = mg.items, name = (safeFile(mg.name).replace(/\.pdf$/i, '') || safeFile(mgDef()) || 'Ghep PDF') + '.pdf';
   try {
-    busy('Đang ghép PDF…'); let data;
-    if (L.length === 1 && mgIsPdf(L[0].f) && !L[0].pages) data = await L[0].f.arrayBuffer();
-    else {
-      await loadScript(LIBS.pdfLib); const out = await window.PDFLib.PDFDocument.create(); let i = 0;
-      for (const it of L) { if (L.length > 1) busy(`Đang ghép file ${++i}/${L.length}…`); await new Promise(r => setTimeout(r)); await acAppend(out, it.f, mgIsPdf(it.f) ? mgPages(it) : null); }
+    busy('Đang ghép PDF…'); await loadScript(LIBS.pdfLib); const Doc = window.PDFLib.PDFDocument, size = mg.size; let data = null;
+    // 1 PDF lấy nguyên và đã đúng khổ: trả bản gốc
+    if (L.length === 1 && mgIsPdf(L[0].f) && !L[0].pages) { const raw = await L[0].f.arrayBuffer(); if (size === 'goc' || await Doc.load(raw).then(d => d.getPages().every(p => mgBox(p, size).same), () => false)) data = raw; }
+    if (!data) {
+      const out = await Doc.create(); let i = 0;
+      for (const it of L) {
+        if (L.length > 1) busy(`Đang ghép file ${++i}/${L.length}…`); await new Promise(r => setTimeout(r));
+        const from = out.getPageCount(); await acAppend(out, it.f, mgIsPdf(it.f) ? mgPages(it) : null, size === 'goc' ? 14 : 0);
+        if (size !== 'goc') for (const p of out.getPages().slice(from)) mgFit(p, size);
+      }
       data = await out.save();
     }
     busy(false); const blob = new Blob([data], {type:'application/pdf'}); if (await saveFile(name, blob)) toast(`Đã tải ${name} (${mgSize(blob.size)})`);
@@ -4605,7 +4637,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'mg-name') mg.name = e.target.value;
   else if (e.target.dataset?.mp) { const it = mgById(e.target.dataset.mp); if (it) { it.pages = e.target.value; mgPaint(); } }
 });
-document.addEventListener('change', e => { if (e.target.id === 'mg-name' || e.target.dataset?.mp) mgStore(); });
+document.addEventListener('change', e => { if (e.target.id === 'mg-size') mg.size = e.target.value; if (/^mg-(name|size)$/.test(e.target.id) || e.target.dataset?.mp) mgStore(); });
 document.addEventListener('paste', e => { if (ui.view !== 'merge' || modals.length) return; const fs = [...(e.clipboardData?.files || [])]; if (fs.length) { e.preventDefault(); mgAdd(fs); } });
 const mgDropOk = e => ui.view === 'merge' && !modals.length && [...(e.dataTransfer?.types || [])].includes('Files');
 document.addEventListener('dragover', e => { if (mgDropOk(e)) e.preventDefault(); });
