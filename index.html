@@ -426,7 +426,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
   .brand>div{display:none}
   .rail-title{display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .acct{order:3;padding:6px 10px;min-height:36px}
-  .nav{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(20,32,42,.06);padding:4px max(4px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));transition:transform .22s ease}
+  .nav{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(6,minmax(0,auto));gap:0;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(20,32,42,.06);padding:4px max(4px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));transition:transform .22s ease}
   .nav a{position:relative;flex-direction:column;justify-content:center;gap:3px;padding:6px 2px;min-height:54px;border-radius:10px;font-size:12px;font-weight:600;color:var(--muted);text-align:center}
   .nav a[aria-current="page"]{background:none;color:var(--accent)}
   .nav a[aria-current="page"] svg{background:var(--accent-soft);border-radius:99px;padding:3px 14px;box-sizing:content-box}
@@ -557,6 +557,18 @@ html.modal-open,html.modal-open body{overflow:hidden}
 @media (max-width:720px){.ac-type{grid-template-columns:minmax(0,1fr);padding:12px;align-content:start}.ac-type b{font-size:15.5px}.ac-pgs{order:-1}
   .ac-steps{grid-auto-flow:row;grid-auto-columns:auto}.ac-v{grid-template-columns:repeat(2,minmax(0,1fr))}.ac-ev{padding-inline:14px}.ac-row{grid-template-columns:34px minmax(0,1fr);padding-inline:14px;align-items:start}.ac-row .actions{grid-column:2}.ac-row .dd{margin-left:auto}}
 
+/* ghép PDF */
+.mg-drop{display:grid;justify-items:center;gap:6px;width:100%;border:1.5px dashed var(--line-strong);border-radius:14px;background:var(--surface);padding:44px 18px;cursor:pointer;text-align:center}
+.mg-drop:hover{background:var(--surface-2)}.mg-drop svg{width:26px;height:26px;color:var(--accent)}.mg-drop b{font-size:17px}.mg-drop span{font-size:14px;color:var(--muted)}
+.mg-row{display:grid;grid-template-columns:36px 46px minmax(0,1fr) 190px 40px;gap:4px 12px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);background:var(--surface)}
+.mg-row:first-child{border-top:0;border-radius:13px 13px 0 0}.mg-row.drag{position:relative;z-index:2;background:var(--accent-soft);box-shadow:var(--shadow);border-radius:10px;border-color:transparent}
+.mg-h{width:36px;height:44px;border:0;background:none;border-radius:8px;color:var(--muted);cursor:grab;touch-action:none;display:grid;place-items:center}.mg-h:hover{background:var(--surface-2)}.mg-h svg{width:18px;height:18px;pointer-events:none}
+.mg-t{width:46px;height:60px;border:1px solid var(--line);border-radius:5px;background:var(--surface-2);display:grid;place-items:center;overflow:hidden;font-size:11px;font-weight:700;color:var(--muted)}.mg-t img{width:100%;height:100%;object-fit:contain;background:#fff}
+.mg-nm{font-weight:600;overflow-wrap:anywhere;line-height:1.35}.mg-i{font-size:13.5px;color:var(--muted)}.mg-i .w{color:var(--crit)}
+.mg-x{width:40px;height:40px;border:0;background:none;border-radius:8px;color:var(--muted);cursor:pointer;display:grid;place-items:center}.mg-x:hover{background:var(--surface-2)}.mg-x svg{width:16px;height:16px}
+.mg-end{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:16px 18px;border-top:1px solid var(--line)}.mg-end .field{flex:1 1 300px}.mg-end .btn{min-height:42px}
+@media (max-width:720px){.mg-row{grid-template-columns:30px 46px minmax(0,1fr) 40px;gap:8px 10px;padding:10px 8px}.mg-h{width:30px}.mg-pg{grid-column:3/5;grid-row:2}.mg-end{padding:14px}.mg-end .btn{flex:1 1 100%}}
+
 .busy{position:fixed;inset:0;z-index:250;display:grid;place-items:center;background:var(--scrim)}
 .busy div{background:var(--surface);border-radius:12px;padding:16px 20px;box-shadow:var(--shadow);font-weight:500}
 </style>
@@ -571,6 +583,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
 <input type="file" id="f-agenda" accept=".xlsx,.xlsm" hidden>
 <input type="file" id="f-contracts" accept=".docx,.doc,.pdf,image/*" multiple hidden>
 <input type="file" id="f-ac" accept=".pdf,application/pdf,image/*" multiple hidden>
+<input type="file" id="f-mg" accept=".pdf,application/pdf,image/*" multiple hidden>
 <input type="file" id="f-template" accept=".docx" hidden>
 <input type="file" id="f-ag-fmv" accept=".xlsm" hidden>
 <input type="file" id="f-ag-gm" accept=".xlsx" hidden>
@@ -1896,16 +1909,16 @@ async function onRestoreFile(file) {
 let pendingRestore = null;
 
 /* ================= UI state ================= */
-const ROUTES = {'tong-quan':'home', 'su-kien':'events', 'thanh-toan':'pay', 'bac-si':'hcps', 'cai-dat':'settings', 'accrual':'accrual'};
+const ROUTES = {'tong-quan':'home', 'su-kien':'events', 'thanh-toan':'pay', 'bac-si':'hcps', 'cai-dat':'settings', 'accrual':'accrual', 'ghep-pdf':'merge'};
 const ROUTE_OF = Object.fromEntries(Object.entries(ROUTES).map(([k, v]) => [v, k]));
 const ui = {view:'home', eventId:null, hcpQ:'', hcpHosp:'', evQ:'', evFilter:'open', paySel:new Set(), payTouched:false, payFuture:false, reqDate:today(), openBatch:null};
 function go(view, extra = {}) {
   ui.view = view; Object.assign(ui, {eventId:null}, extra);
   setHash(ROUTE_OF[view]);
-  render(); window.scrollTo({top:0});
+  render(); if (view === 'merge') mgReadAll(); window.scrollTo({top:0});
 }
 function setHash(tok) { try { if (location.hash !== '#' + tok) history.replaceState(null, '', '#' + tok); } catch (e) {} }
-window.addEventListener('hashchange', () => { const v = ROUTES[location.hash.slice(1)]; if (v && v !== ui.view) { ui.view = v; ui.eventId = null; render(); } });
+window.addEventListener('hashchange', () => { const v = ROUTES[location.hash.slice(1)]; if (v && v !== ui.view) { ui.view = v; ui.eventId = null; render(); if (v === 'merge') mgReadAll(); } });
 { const v = ROUTES[location.hash.slice(1)]; if (v) ui.view = v; }
 
 /* ================= icons ================= */
@@ -1915,6 +1928,8 @@ const I = {
   pay:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
   hcps:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14a6.5 6.5 0 0 1 3 6"/></svg>',
   settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
+  merge:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V5a2 2 0 0 1 2-2h6l4 4v8a2 2 0 0 1-2 2h-2"/><rect x="4" y="7" width="12" height="14" rx="2"/><path d="M10 11v6M7 14h6"/></svg>',
+  grip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
   up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>',
@@ -1927,9 +1942,9 @@ const I = {
 function renderRail() {
   const held = state.engs.filter(e => stageOf(e) === 'held').length;
   const upcoming = state.events.filter(ev => ev.date >= today()).length;
-  const SHORT = {events:'Sự kiện', settings:'Cài đặt', home:'Tổng quan', pay:'Thanh toán', hcps:'Bác sĩ'};
+  const SHORT = {events:'Sự kiện', settings:'Cài đặt', home:'Tổng quan', pay:'Thanh toán', hcps:'Bác sĩ', merge:'Ghép PDF'};
   const nav = [['home','Tổng quan',''], ['events','Sự kiện & HĐ', upcoming ? `<span class="cnt">${upcoming}</span>` : ''], ['pay','Thanh toán', held ? `<span class="cnt hot">${held}</span>` : ''],
-    ['hcps','Bác sĩ', state.hcps.length ? `<span class="cnt quiet">${state.hcps.length}</span>` : ''], ['settings','Cài đặt','']];
+    ['hcps','Bác sĩ', state.hcps.length ? `<span class="cnt quiet">${state.hcps.length}</span>` : ''], ['merge','Ghép PDF',''], ['settings','Cài đặt','']];
   const days = state.lastBackupAt ? Math.floor((Date.now() - state.lastBackupAt) / 86400000) : null;
   const due = !sync.user && state.changes > 0 && (days === null || days >= 7) && state.hcps.length > 0;
   $('#rail').innerHTML = `
@@ -2266,7 +2281,7 @@ function viewSettings0() {
   </div>`;
 }
 
-const VIEWS = {home:viewHome, events:viewEvents, pay:viewPay, hcps:viewHcps, settings:viewSettings, accrual:viewAccrual};
+const VIEWS = {home:viewHome, events:viewEvents, pay:viewPay, hcps:viewHcps, settings:viewSettings, accrual:viewAccrual, merge:viewMerge};
 function render() { renderRail(); $('#main').innerHTML = VIEWS[ui.view](); document.title = 'Sổ hợp đồng HCP'; }
 
 /* ================= modals ================= */
@@ -3046,7 +3061,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.17.5';
+const APP_VER = '2026.12.17.6';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -4193,6 +4208,7 @@ async function acRestore() {
       const rec = await acTx('readonly', o => o.get(k)); if (!rec) continue;
       if (Date.now() - rec.at > AC_KEEP) { await acTx('readwrite', o => o.delete(k)); continue; }
       const l = rec.files.map(x => { const f = new File([x.buf], x.name, {type:x.type}); if (x.text) acText.set(f, x.text); return f; });
+      if (k.startsWith('m|')) continue;   // file của trang Ghép PDF
       const [t, a, ...b] = k.split('|');
       if (t === 'c') { if (acFiles.c[a]?.length) continue; acFiles.c[a] = l; } else { const v = acFiles.v[b.join('|')] ||= {}; if (v[a]?.length) continue; v[a] = l; }
       acSaved.set(k, [...l]); n++;
@@ -4200,7 +4216,7 @@ async function acRestore() {
     if (n && ui.view === 'accrual' && !modals.length) { const y = scrollY; render(); scrollTo(0, y); acScanSoon(); }
   } catch (e) { acStoreErr = true; if (ui.view === 'accrual') render(); }
 }
-function acForget() { acCrop.clear(); acFiles.c = {}; acFiles.v = {}; acText.clear(); return acStore(); }
+function acForget() { mg.items = []; mg.name = ''; mgStore(); acCrop.clear(); acFiles.c = {}; acFiles.v = {}; acText.clear(); return acStore(); }
 function acPick(target) { acTarget = target; pickFile('f-ac'); }
 // Dán từ Google Sheet: ô có xuống dòng được bọc trong ngoặc kép
 function acTsv(t) {
@@ -4450,15 +4466,15 @@ async function acAddJpeg(out, bytes) {
   const k = Math.min((W - 2 * m) / im.width, (H - 2 * m) / im.height), w = im.width * k, h = im.height * k;
   out.addPage([W, H]).drawImage(im, {x:(W - w) / 2, y:(H - h) / 2, width:w, height:h});
 }
-async function acAppend(out, f) {
+async function acAppend(out, f, pages) {   // pages: số thứ tự trang (từ 0), bỏ trống = cả file
   const buf = await f.arrayBuffer(), L = window.PDFLib;
   if (String.fromCharCode(...new Uint8Array(buf, 0, Math.min(1024, buf.byteLength))).includes('%PDF-')) {
     let src = null; try { src = await L.PDFDocument.load(buf); } catch (e) {}
-    if (src) { for (const p of await out.copyPages(src, src.getPageIndices())) out.addPage(p); return; }
+    if (src) { for (const p of await out.copyPages(src, pages || src.getPageIndices())) out.addPage(p); return; }
     // PDF có khoá chỉnh sửa hoặc lỗi cấu trúc → chụp từng trang thành ảnh
     const pdfjs = await needPdf(); let doc;
     try { doc = await pdfjs.getDocument({data:new Uint8Array(buf), isEvalSupported:false}).promise; } catch (e) { throw new Error(`Không đọc được “${f.name}”. File lỗi hoặc có mật khẩu.`); }
-    for (let i = 1; i <= doc.numPages; i++) { const p = await doc.getPage(i), vp = p.getViewport({scale:2}), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+    for (const i of pages || Array.from({length:doc.numPages}, (_, n) => n)) { const p = await doc.getPage(i + 1), vp = p.getViewport({scale:2}), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
       await p.render({canvasContext:c.getContext('2d'), viewport:vp}).promise; await acAddJpeg(out, await acJpeg(c, c.width, c.height)); }
     return;
   }
@@ -4491,6 +4507,133 @@ $('#f-ac').addEventListener('change', e => {
 });
 document.addEventListener('change', e => { if (e.target.id === 'ac-mr') { acState().mr = clean(e.target.value); ui.acSet = true; save(true); acRender(); } });
 
+/* ================= ghép PDF =================
+   Ghép nhiều PDF / ảnh thành 1 PDF, chọn trang, đổi thứ tự. Chạy trên máy, không gửi file đi đâu.
+   File giữ chung IndexedDB với Accrual: 'm|f|<id>' = 1 file, 'm|list' = thứ tự, trang và tên file. Quá 14 ngày thì acRestore xoá. */
+const mg = {items:[], name:''}, mgSaved = new Set();
+let mgQ = Promise.resolve(), mgErr = false;
+const mgIsPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+const mgSize = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+// "1-3, 5" → [0,1,2,4]; bỏ trống = tất cả; sai → null. "5-3" = đảo ngược
+function mgPages(it) {
+  const t = String(it.pages || '').replace(/\s*[-–]\s*/g, '-').trim(), all = Array.from({length:it.n || 0}, (_, i) => i); if (!t) return all;
+  const out = [];
+  for (const x of t.split(/[,;\s]+/).filter(Boolean)) {
+    const m = /^(\d+)(?:-(\d+))?$/.exec(x); if (!m) return null;
+    const a = +m[1], b = +(m[2] || m[1]); if (!a || !b || a > it.n || b > it.n) return null;
+    for (let i = a; a <= b ? i <= b : i >= b; i += a <= b ? 1 : -1) out.push(i - 1);
+  }
+  return out.length ? out : null;
+}
+const mgInfo = it => it.err ? `<span class="w">${esc(it.err)}</span>` : !it.n ? 'Đang đọc…'
+  : !mgPages(it) ? `<span class="w">File có ${it.n} trang. Ghi dạng 1-3, 5</span>` : `${it.pages ? `Lấy ${mgPages(it).length}/${it.n} trang` : `${it.n} trang`} · ${mgSize(it.f.size)}`;
+const mgThumb = it => it.thumb ? `<img src="${it.thumb}" alt="">` : mgIsPdf(it.f) ? 'PDF' : 'Ảnh';
+const mgDef = () => clean((mg.items[0]?.f.name || '').replace(/\.[^.]+$/, ''));
+const mgReady = () => mg.items.length > 0 && mg.items.every(it => !it.err && it.n && mgPages(it));
+function mgBtn() {
+  const n = mg.items.reduce((a, it) => a + (it.n && mgPages(it)?.length || 0), 0);
+  return mg.items.length > 1 ? `Ghép ${mg.items.length} file${n ? ` (${n} trang)` : ''}` : `Tải PDF${n ? ` (${n} trang)` : ''}`;
+}
+function viewMerge() {
+  const L = mg.items;
+  if (!L.length) return pageHead('Ghép PDF', '') + `<button class="mg-drop" data-act="mg-pick">${I.up}<b>Chọn file PDF hoặc ảnh</b><span>Chọn nhiều file một lượt. Trên laptop có thể kéo thả vào đây.</span></button>`;
+  return pageHead('Ghép PDF', '', `<button class="btn" data-act="mg-clear">Xoá hết</button><button class="btn" data-act="mg-pick">${I.plus} Thêm file</button>`) + `<div class="stack">
+    <section class="panel"><div id="mg-list">${L.map(it => `<div class="mg-row" data-mi="${it.id}">
+      <button class="mg-h" aria-label="Đổi thứ tự ${esc(it.f.name)}: kéo, hoặc phím mũi tên lên xuống">${I.grip}</button><div class="mg-t">${mgThumb(it)}</div>
+      <div><div class="mg-nm">${esc(it.f.name)}</div><div class="mg-i">${mgInfo(it)}</div></div>
+      ${it.n === 1 || it.err ? '<span class="mg-pg"></span>' : `<input class="input mg-pg" data-mp="${it.id}" value="${esc(it.pages)}" placeholder="Tất cả trang (vd 1-3, 5)" autocomplete="off" aria-label="Trang cần lấy của ${esc(it.f.name)}">`}
+      <button class="mg-x" data-act="mg-del" data-id="${it.id}" aria-label="Bỏ ${esc(it.f.name)}">${I.x}</button></div>`).join('')}</div>
+      <div class="mg-end"><label class="field"><span>Tên file sau khi ghép</span><input class="input" id="mg-name" value="${esc(mg.name)}" placeholder="${esc(mgDef())}" autocomplete="off"></label>
+        <button class="btn primary" data-act="mg-go" ${mgReady() ? '' : 'disabled'}>${I.down}<span>${mgBtn()}</span></button></div></section>
+    <p class="hint" style="margin:0">File ghép theo thứ tự từ trên xuống, giữ nút ☰ rồi kéo để đổi. ${mgErr ? 'Trình duyệt này không cho lưu file, tải lại trang là mất.' : 'File giữ 14 ngày trên máy này, không gửi đi đâu.'}</p></div>`;
+}
+const mgById = id => mg.items.find(x => x.id === id);
+function mgRender() { if (ui.view !== 'merge') return; const y = scrollY; render(); scrollTo(0, y); }
+// cập nhật tại chỗ, không vẽ lại ô đang gõ
+function mgPaint() {
+  if (ui.view !== 'merge') return;
+  for (const el of document.querySelectorAll('[data-mi]')) { const it = mgById(el.dataset.mi); if (!it) continue; $('.mg-i', el).innerHTML = mgInfo(it); const t = $('.mg-t', el); if (it.thumb && !t.firstElementChild) t.innerHTML = mgThumb(it); const p = $('input.mg-pg', el); if (p && (it.n === 1 || it.err)) p.outerHTML = '<span class="mg-pg"></span>'; }
+  const b = $('[data-act=mg-go]'); if (b) { b.disabled = !mgReady(); $('span', b).textContent = mgBtn(); }
+  const n = $('#mg-name'); if (n) n.placeholder = mgDef();
+}
+async function mgRead(it) {
+  let doc = null, url = '';
+  const c = document.createElement('canvas'), fit = (w, h) => { const k = 150 / Math.max(w, h); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k)); return k; };
+  try {
+    if (mgIsPdf(it.f)) {
+      const lib = await needPdf(); doc = await lib.getDocument({data:new Uint8Array(await it.f.arrayBuffer()), isEvalSupported:false}).promise; it.n = doc.numPages;
+      const p = await doc.getPage(1), v = p.getViewport({scale:1}), k = fit(v.width, v.height); await p.render({canvasContext:c.getContext('2d'), viewport:p.getViewport({scale:k})}).promise;
+    } else { url = URL.createObjectURL(it.f); const im = new Image(); im.src = url; await im.decode(); fit(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); it.n = 1; }
+    it.thumb = c.toDataURL('image/png');
+  } catch (e) { if (!it.n) it.err = e?.name === 'PasswordException' ? 'File có mật khẩu. Gỡ mật khẩu rồi thêm lại.' : /kết nối mạng/.test(e?.message) ? e.message : mgIsPdf(it.f) ? 'File lỗi, không mở được.' : 'Không đọc được. Chỉ nhận PDF, JPG, PNG.'; }
+  finally { doc?.destroy(); if (url) URL.revokeObjectURL(url); }
+}
+async function mgReadAll() { for (const it of [...mg.items]) if (!it.n && !it.err && !it.busy && mgById(it.id)) { it.busy = true; await mgRead(it); it.busy = false; mgPaint(); } }
+function mgAdd(files) { if (!files.length) return; mg.items.push(...files.map(f => ({id:uid(), f, pages:''}))); mgRender(); mgStore(); mgReadAll(); }
+function mgStore() { mgQ = mgQ.then(mgStoreNow).catch(() => { if (!mgErr) { mgErr = true; toast('Trình duyệt không cho lưu file. Tải PDF về trước khi đóng trang.', {kind:'err'}); } }); return mgQ; }
+async function mgStoreNow() {
+  const L = [...mg.items];
+  for (const id of [...mgSaved]) if (!L.some(it => it.id === id)) { await acTx('readwrite', o => o.delete('m|f|' + id)); mgSaved.delete(id); }
+  for (const it of L) if (!mgSaved.has(it.id)) { const files = [{name:it.f.name, type:it.f.type, buf:await it.f.arrayBuffer()}]; await acTx('readwrite', o => o.put({at:Date.now(), files}, 'm|f|' + it.id)); mgSaved.add(it.id); }
+  await acTx('readwrite', o => L.length ? o.put({at:Date.now(), name:mg.name, items:L.map(it => ({id:it.id, pages:it.pages}))}, 'm|list') : o.delete('m|list')); mgErr = false;
+}
+async function mgRestore() {
+  try {
+    const l = await acTx('readonly', o => o.get('m|list')); if (!l || Date.now() - l.at > AC_KEEP) return;
+    const got = [];
+    for (const x of l.items) { const r = await acTx('readonly', o => o.get('m|f|' + x.id)); if (!r) continue; const q = r.files[0]; mgSaved.add(x.id); got.push({id:x.id, pages:x.pages || '', f:new File([q.buf], q.name, {type:q.type})}); }
+    if (!got.length) return; mg.items.unshift(...got); mg.name ||= l.name || ''; mgRender(); if (ui.view === 'merge') mgReadAll();
+  } catch (e) {}
+}
+function mgMove(id, to) { const i = mg.items.findIndex(x => x.id === id); if (i < 0 || to < 0 || to >= mg.items.length || to === i) return false; mg.items.splice(to, 0, mg.items.splice(i, 1)[0]); return true; }
+async function mgGo() {
+  if (!mgReady()) return;
+  const L = mg.items, name = (safeFile(mg.name).replace(/\.pdf$/i, '') || safeFile(mgDef()) || 'Ghep PDF') + '.pdf';
+  try {
+    busy('Đang ghép PDF…'); let data;
+    if (L.length === 1 && mgIsPdf(L[0].f) && !L[0].pages) data = await L[0].f.arrayBuffer();
+    else {
+      await loadScript(LIBS.pdfLib); const out = await window.PDFLib.PDFDocument.create(); let i = 0;
+      for (const it of L) { if (L.length > 1) busy(`Đang ghép file ${++i}/${L.length}…`); await new Promise(r => setTimeout(r)); await acAppend(out, it.f, mgIsPdf(it.f) ? mgPages(it) : null); }
+      data = await out.save();
+    }
+    busy(false); const blob = new Blob([data], {type:'application/pdf'}); if (await saveFile(name, blob)) toast(`Đã tải ${name} (${mgSize(blob.size)})`);
+  } catch (err) { busy(false); toast(err.message || String(err), {kind:'err'}); }
+}
+$('#f-mg').addEventListener('change', e => mgAdd([...e.target.files]));
+document.addEventListener('input', e => {
+  if (e.target.id === 'mg-name') mg.name = e.target.value;
+  else if (e.target.dataset?.mp) { const it = mgById(e.target.dataset.mp); if (it) { it.pages = e.target.value; mgPaint(); } }
+});
+document.addEventListener('change', e => { if (e.target.id === 'mg-name' || e.target.dataset?.mp) mgStore(); });
+document.addEventListener('paste', e => { if (ui.view !== 'merge' || modals.length) return; const fs = [...(e.clipboardData?.files || [])]; if (fs.length) { e.preventDefault(); mgAdd(fs); } });
+const mgDropOk = e => ui.view === 'merge' && !modals.length && [...(e.dataTransfer?.types || [])].includes('Files');
+document.addEventListener('dragover', e => { if (mgDropOk(e)) e.preventDefault(); });
+document.addEventListener('drop', e => { if (mgDropOk(e)) { e.preventDefault(); mgAdd([...e.dataTransfer.files]); } });
+// kéo nút ☰: chuột và cảm ứng
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest?.('.mg-h'); if (!h || e.button) return; e.preventDefault(); h.focus({preventScroll:true});
+  const row = h.closest('.mg-row'), list = row.parentElement; row.classList.add('drag');
+  const move = ev => {
+    if (ev.pointerId !== e.pointerId) return;
+    const edge = ev.clientY < 90 ? -12 : ev.clientY > innerHeight - 110 ? 12 : 0; if (edge) scrollBy(0, edge);
+    const prev = row.previousElementSibling, next = row.nextElementSibling, mid = el => { const b = el.getBoundingClientRect(); return b.top + b.height / 2; };
+    if (prev && ev.clientY < mid(prev)) list.insertBefore(prev, row.nextSibling);   // chỉ dời dòng bên cạnh: dời dòng đang chạm thì iPhone ngắt thao tác kéo
+    else if (next && ev.clientY > mid(next)) list.insertBefore(next, row);
+  };
+  const end = ev => {
+    if (ev.pointerId !== e.pointerId) return;
+    removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); row.classList.remove('drag');
+    if (!row.isConnected) return;
+    const ids = [...list.children].map(x => x.dataset.mi); mg.items.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); mgPaint(); mgStore();
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+});
+document.addEventListener('keydown', e => {
+  const h = e.target.closest?.('.mg-h'), d = {ArrowUp:-1, ArrowDown:1}[e.key]; if (!h || !d) return; e.preventDefault();
+  const id = h.closest('.mg-row').dataset.mi; if (mgMove(id, mg.items.findIndex(x => x.id === id) + d)) { mgRender(); mgStore(); document.querySelector(`[data-mi="${id}"] .mg-h`)?.focus(); }
+});
+
 /* ================= toast & busy ================= */
 function toast(msg, {kind, action, onAction} = {}) {
   const el = document.createElement('div'); el.className = 'toast' + (kind === 'err' ? ' err' : '');
@@ -4511,6 +4654,10 @@ const ACT = {
   nav: t => go(t.dataset.v),
   close: () => closeModal(),
   pick: t => pickFile(t.dataset.f),
+  'mg-pick': () => pickFile('f-mg'),
+  'mg-go': () => mgGo(),
+  'mg-del': t => { mg.items = mg.items.filter(x => x.id !== t.dataset.id); if (!mg.items.length) mg.name = ''; mgRender(); mgStore(); },
+  'mg-clear': () => { const old = mg.items, nm = mg.name; mg.items = []; mg.name = ''; mgRender(); mgStore(); toast('Đã xoá hết file.', {action:'Hoàn tác', onAction:() => { mg.items = [...old, ...mg.items]; mg.name ||= nm; mgRender(); mgStore(); }}); },
   'ac-paste': () => acOpenPaste(),
   'ac-edit': t => acEdit(t.dataset.id),
   'ac-pick': t => acPick({row:t.dataset.id}),
@@ -4726,6 +4873,7 @@ window.addEventListener('storage', e => { if (e.key === STORE_KEY && e.newValue)
 
 render();
 acRestore();
+mgRestore();
 syncInit();
 </script>
 

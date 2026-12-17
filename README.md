@@ -3,6 +3,10 @@
 App web một trang để làm hợp đồng Speaker Agreement và file Yêu cầu thanh toán HCP.
 
 
+## Ghép PDF (17/12/2026)
+- Menu "Ghép PDF" (hoặc mở thẳng `#ghep-pdf`): chọn, dán hoặc kéo thả nhiều PDF / ảnh, đổi thứ tự bằng nút ☰, chọn trang cần lấy (`1-3, 5`; `3-1` = đảo ngược), đặt tên rồi tải về 1 file. Ảnh được đặt vào trang A4.
+- Chạy trên máy (pdf-lib, pdf.js), không gửi file đi đâu; file giữ chung kho IndexedDB với Accrual, 14 ngày, đăng xuất là xoá.
+
 ## Accrual cuối năm (17/12/2026)
 - Thanh toán → "Accrual cuối năm" (hoặc mở thẳng `#accrual`): dán các dòng Speaker Fees của mình từ Google Sheet, up hợp đồng và trang Veeva, tải PDF đã ghép, đặt tên `STT - Tên MR - dd.mm.yyyy Tên HCP.pdf`.
 - Loại 1 (ký đủ 2 bên): chỉ hợp đồng. Loại 2 (chưa ký đủ): hợp đồng, rồi Event Detail, Description mở rộng (nếu có), Event Speaker, Expense Lines. Chọn / dán / kéo thả nhiều ảnh Veeva cùng lúc: app đọc chữ trên máy, tự nhận loại trang và event, trang không chắc thì hỏi. Veeva up 1 lần cho mọi BS cùng event.
