@@ -550,6 +550,8 @@ html.modal-open,html.modal-open body{overflow:hidden}
 .ac-n{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-weight:700;background:color-mix(in srgb,var(--t) 13%,var(--surface));color:var(--t)}
 .ac-row.ok .ac-n{background:var(--ok-soft);color:var(--ok)}.ac-chk .ac-n{background:var(--warn-soft);color:var(--warn)}
 .ac-row .nm{font-weight:600}.ac-f{font-size:13.5px;color:var(--muted);overflow-wrap:anywhere}.ac-f .w{color:var(--warn)}.ac-f .g{color:var(--ok);font-weight:600}
+.ac-scan{display:flex;flex-wrap:wrap;gap:5px 6px;align-items:center;font-size:13px;margin-top:5px}.ac-scan:empty{display:none}.ac-scan .tag{white-space:normal}.ac-scan .tag.ok{background:none;padding-inline:0 4px}
+.ac-mv{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;font-size:14px}.ac-mv span{flex:1 1 280px}
 .ac-row .actions{flex-wrap:nowrap}.ac-row .dd>summary{min-width:38px;justify-content:center;font-weight:700}.ac-row .dd-m{left:auto;right:0}
 .ac-set>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--muted)}.ac-set>div{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:10px}.ac-set .field{flex:1 1 280px;max-width:440px}
 @media (max-width:720px){.ac-type{grid-template-columns:minmax(0,1fr);padding:12px;align-content:start}.ac-type b{font-size:15.5px}.ac-pgs{order:-1}
@@ -983,13 +985,17 @@ async function prepImage(file) {
   g.putImageData(px, 0, 0);
   return c;
 }
-async function ocrImage(file, onProgress) {
-  ocrProgress = onProgress;
+async function needOcr(onProgress) {
   await loadScript(LIBS.ocr);
   if (!ocrWorker) {
     onProgress?.('Lần đầu: đang tải bộ đọc chữ tiếng Việt (~5 MB)…');
     ocrWorker = await window.Tesseract.createWorker('vie', 1, {logger:m => { if (m.status === 'recognizing text') { const pct = Math.round((m.progress || 0) * 100); ocrProgress?.(`Đang đọc ảnh… ${pct}%`, pct); } }});
   }
+  return ocrWorker;
+}
+async function ocrImage(file, onProgress) {
+  ocrProgress = onProgress;
+  await needOcr(onProgress);
   const canvas = await prepImage(file);
   const {data} = await ocrWorker.recognize(canvas);
   return data.text || '';
@@ -3040,7 +3046,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.17.4';
+const APP_VER = '2026.12.17.5';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -4119,11 +4125,11 @@ function acRowHtml(r) {
     : !n && !done ? `<button class="btn sm" data-act="ac-pick" data-id="${r.id}">${I.up} Chọn hợp đồng</button>` : '';
   return `<div class="ac-row ${ready || done ? 'ok' : ''}"><span class="ac-n">${esc(r.stt)}</span>
     <div><span class="nm">${esc(r.hcp || 'Chưa có tên BS')}</span> ${acFlags(r)}
-      ${r.kind === 1 || chk ? `<div class="ac-f">${fmtDate(r.date)} · ${esc(acShort(r.evName))}</div>` : ''}${line ? `<div class="ac-f">${line}</div>` : ''}</div>
+      ${r.kind === 1 || chk ? `<div class="ac-f">${fmtDate(r.date)} · ${esc(acShort(r.evName))}</div>` : ''}${line ? `<div class="ac-f">${line}</div>` : ''}<div class="ac-scan" id="ac-s-${r.id}">${acScanHtml(r)}</div></div>
     <div class="actions">${main}${chk ? '' : `<details class="dd"><summary class="btn sm ghost" aria-label="Thêm thao tác cho ${esc(r.hcp)}">⋯</summary><div class="dd-m">
       ${n || done ? `<button class="btn sm" data-act="ac-pick" data-id="${r.id}">${n ? 'Đổi hợp đồng' : 'Chọn lại hợp đồng'}</button>` : ''}
       <button class="btn sm" data-act="ac-kind" data-id="${r.id}">${r.kind === 1 ? 'Chuyển sang loại 2 (chưa ký đủ)' : 'Chuyển sang loại 1 (đã ký đủ)'}</button>
-      <button class="btn sm" data-act="ac-edit" data-id="${r.id}">Sửa tên, ngày</button><button class="btn sm danger" data-act="ac-del" data-id="${r.id}">Xoá dòng</button></div></details>`}</div></div>`;
+      <button class="btn sm" data-act="ac-edit" data-id="${r.id}">Sửa tên, ngày</button>${n ? `<button class="btn sm" data-act="ac-rescan" data-id="${r.id}">Kiểm tra lại hợp đồng</button>` : ''}<button class="btn sm danger" data-act="ac-del" data-id="${r.id}">Xoá dòng</button></div></details>`}</div></div>`;
 }
 const acTodo = k => acState().rows.filter(r => r.kind === k && !acCheck(r));
 function acZipRows(k) { const ready = acTodo(k).filter(r => !acMissing(r).length), left = ready.filter(r => !acDone(r)); return left.length ? left : ready; }
@@ -4141,7 +4147,7 @@ function viewAccrual() {
   if (!rows.length) return pageHead('Accrual · Speaker Fees', '', '<button class="btn primary" data-act="ac-paste">Dán từ Google Sheet</button>') + `<section class="panel"><div class="empty"><b>Chưa có danh sách</b>Trong sheet “3. Speaker Fees”, chọn các dòng của bạn từ cột No. tới cột Start Date, copy rồi bấm “Dán từ Google Sheet”.</div></section>`;
   const t = ui.acTab ||= acTodo(2).some(r => !acDone(r)) ? 2 : 1, list = acTodo(t), check = rows.filter(r => r.kind === t && acCheck(r)), zip = acZipRows(t).length;
   const groups = new Map(); if (t === 2) for (const r of list) { const k = acEvKey(r); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
-  const hasC = list.filter(r => acFiles.c[r.id]?.length || acDone(r)).length, evOk = [...groups.values()].filter(g => g.every(acDone) || acV(g[0]).all?.length || AC_V.every(([k]) => acV(g[0])[k]?.length)).length;
+  const mv = list.filter(acMove), hasC = list.filter(r => acFiles.c[r.id]?.length || acDone(r)).length, evOk = [...groups.values()].filter(g => g.every(acDone) || acV(g[0]).all?.length || AC_V.every(([k]) => acV(g[0])[k]?.length)).length;
   const card = (k, b, d, pg) => { const l = acTodo(k), c = rows.filter(r => r.kind === k && acCheck(r)).length; return `<button class="ac-type ac${k}" role="tab" aria-selected="${t === k}" data-act="ac-tab" data-k="${k}"><div><span class="k">Loại ${k}</span><b>${b}</b><span class="d">${d}</span></div><span class="ac-pgs" aria-hidden="true">${pg.map(x => `<i>${x}</i>`).join('')}</span><span class="c">Đã tải ${l.filter(acDone).length}/${l.length}${c ? ` · ${c} dòng cần kiểm tra` : ''}</span></button>`; };
   const step = (n, act, b, sm, full, cls = '', dis = '') => `<button class="ac-step ${full ? 'full' : ''} ${cls}" data-act="${act}" ${dis}><i>${full ? '✓' : n}</i><b>${b}</b><small>${sm}</small></button>`;
   return pageHead('Accrual · Speaker Fees', '') + `<div class="stack ac${t}">
@@ -4149,11 +4155,12 @@ function viewAccrual() {
     ${list.length ? `<div class="ac-steps">${step(1, 'ac-bulk', 'Chọn hợp đồng', `${hasC}/${list.length} BS · nhiều file một lượt`, hasC === list.length)}${t === 2 ? step(2, 'ac-vbulk', 'Chọn ảnh Veeva', `${evOk}/${groups.size} event · app tự xếp trang`, evOk === groups.size) : ''}${step(t + 1, 'ac-zip', zip ? `${acZipRows(t).every(acDone) ? 'Tải lại' : 'Tải'} ${zip} PDF` : 'Tải PDF', zip ? (zip > 1 ? 'Gom 1 file .zip' : 'Đã đặt tên sẵn') : 'Chưa có BS nào đủ file', false, 'go', zip ? '' : 'disabled')}</div>
 ` : ''}
     ${check.length ? `<section class="panel ac-chk"><div class="panel-h"><div><h2>Kiểm tra trước: ${check.length} dòng có thể phải xoá</h2><p>Đã gửi hồ sơ trước 20/11 thì xoá. Xoá dòng nào thì STT phía sau lùi lại, nên chốt phần này rồi mới tải các BS có STT lớn hơn ${Math.min(...check.map(r => r.stt))}.</p></div></div>${check.map(acRowHtml).join('')}</section>` : ''}
+    ${mv.length ? `<div class="callout warn ac-mv"><span><b>${mv.length} BS có vẻ sai loại.</b> ${t === 1 ? 'Hợp đồng còn thiếu chữ ký, cần kèm trang Veeva' : 'Hợp đồng đã đủ chữ ký, không cần trang Veeva'}: ${esc(mv.map(r => r.hcp).join(', '))}.</span><button class="btn sm" data-act="ac-mvall">Chuyển sang loại ${3 - t}</button></div>` : ''}
     ${list.length ? `<section class="panel ac-panel"><div class="panel-h"><h2>${t === 1 ? 'Hợp đồng từng BS' : 'Theo từng event'}</h2><span class="muted small">${t === 1 ? `${list.length} BS` : `${groups.size} event · ${list.length} BS`}</span></div>${t === 1 ? list.map(acRowHtml).join('') : [...groups.values()].map(acEventHtml).join('')}</section>` : `<section class="panel ac-panel"><div class="empty"><b>Không có BS nào ở loại này</b>Chuyển loại bằng nút ⋯ ở từng BS.</div></section>`}
     <details class="ac-set" ${ui.acSet ? 'open' : ''}><summary>Tên MR trên file và danh sách</summary><div><label class="field"><span>Tên MR trên file</span><input class="input" id="ac-mr" value="${esc(acMr())}"></label><button class="btn" data-act="ac-paste">Dán lại từ Google Sheet</button></div></details>
     <p class="hint" style="margin:0">Trên laptop có thể kéo thả file, hoặc chụp màn hình Veeva rồi Ctrl+V. ${acStoreErr ? 'Trình duyệt này không cho lưu file, tải lại trang là mất.' : 'File bạn chọn được giữ 14 ngày trên máy này, không tự sang máy khác.'}</p></div>`;
 }
-function acRender() { acStore(); const y = scrollY; render(); scrollTo(0, y); }
+function acRender() { acStore(); const y = scrollY; render(); scrollTo(0, y); acScanSoon(); }
 /* Giữ file trên máy: mỗi ô 1 bản ghi 'c|<id dòng>' hoặc 'v|<ô>|<event>' = {at, files:[{name,type,buf,text}]} */
 const AC_KEEP = 14 * 86400000, acSaved = new Map();
 let acDbP = null, acStoreErr = false, acQ = Promise.resolve();
@@ -4190,10 +4197,10 @@ async function acRestore() {
       if (t === 'c') { if (acFiles.c[a]?.length) continue; acFiles.c[a] = l; } else { const v = acFiles.v[b.join('|')] ||= {}; if (v[a]?.length) continue; v[a] = l; }
       acSaved.set(k, [...l]); n++;
     }
-    if (n && ui.view === 'accrual' && !modals.length) { const y = scrollY; render(); scrollTo(0, y); }
+    if (n && ui.view === 'accrual' && !modals.length) { const y = scrollY; render(); scrollTo(0, y); acScanSoon(); }
   } catch (e) { acStoreErr = true; if (ui.view === 'accrual') render(); }
 }
-function acForget() { acFiles.c = {}; acFiles.v = {}; acText.clear(); return acStore(); }
+function acForget() { acCrop.clear(); acFiles.c = {}; acFiles.v = {}; acText.clear(); return acStore(); }
 function acPick(target) { acTarget = target; pickFile('f-ac'); }
 // Dán từ Google Sheet: ô có xuống dòng được bọc trong ngoặc kép
 function acTsv(t) {
@@ -4216,7 +4223,7 @@ function acParse(text) {
 function acSetRows(list) {
   const key = r => r.evId + '|' + norm(r.hcp), old = new Map(acState().rows.map(r => [key(r), r]));
   acState().rows = list.map((r, i) => { const o = old.get(key(r)); const row = {id:o?.id || uid(), stt:r.stt || i + 1, hcp:r.hcp, evId:r.evId, evName:r.evName, date:r.date};
-    if (o?.keep) row.keep = true; if (o?.done) row.done = o.done; row.kind = o?.kind || (r.date >= today() && !acEng(row)?.sentAt ? 2 : 1); return row; });
+    if (o?.keep) row.keep = true; if (o?.done) row.done = o.done; if (o?.scan) row.scan = o.scan; row.kind = o?.kind || (r.date >= today() && !acEng(row)?.sentAt ? 2 : 1); return row; });
 }
 function acOpenPaste() {
   const w = openModal(`<div class="modal-h"><div><h2>Dán từ Google Sheet</h2><p>Copy các dòng của bạn, từ cột No. tới cột Start Date.</p></div><button class="btn ghost sm" data-act="close" aria-label="Đóng">${I.x}</button></div>
@@ -4325,6 +4332,114 @@ document.addEventListener('paste', e => { if (ui.view !== 'accrual' || modals.le
 document.addEventListener('dragover', e => { if (acDropOk(e)) e.preventDefault(); });
 // kéo thả: ảnh = trang Veeva, PDF = hợp đồng
 document.addEventListener('drop', async e => { if (!acDropOk(e)) return; e.preventDefault(); const fs = [...e.dataTransfer.files], im = fs.filter(f => f.type.startsWith('image/')), pd = fs.filter(f => /\.pdf$/i.test(f.name)); if (im.length) await acVeeva(im); if (pd.length) acBulk(pd); });
+/* --- kiểm tra hợp đồng: tên BS, ngày, chữ ký ---
+   Ô ký = vùng ngay trên dòng kẻ phía trên chữ "Họ (và) tên:". Có nét mực trong vùng đó thì coi là đã ký (ký tay, dán ảnh hay ký điện tử). */
+const AC_W = 1400, acCrop = new Map(), acScanFail = new Set();
+let acScanning = null;
+const acSig = r => (acFiles.c[r.id] || []).map(f => f.name + f.size).join('|') + '#' + acFlat(r.hcp) + r.date;
+const acScanOf = r => r.scan && acFiles.c[r.id]?.length && r.scan.sig === acSig(r) ? r.scan : null;
+const acSigned = c => c?.boxes?.length >= 2 ? c.boxes.every(b => b.ok) : null;
+async function acPages(files) {
+  const L = [], close = [];
+  for (const f of files) {
+    if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
+      const pdfjs = await needPdf(), d = await pdfjs.getDocument({data:new Uint8Array(await f.arrayBuffer()), isEvalSupported:false}).promise; close.push(() => d.destroy());
+      for (let i = 1; i <= d.numPages; i++) L.push(async W => { const pg = await d.getPage(i), v0 = pg.getViewport({scale:1}), vp = pg.getViewport({scale:W / v0.width}), c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        const g = c.getContext('2d', {willReadFrequently:true}); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); await pg.render({canvasContext:g, viewport:vp}).promise; return c; });
+    } else L.push(async W => { const im = await createImageBitmap(f), c = document.createElement('canvas'); c.width = W; c.height = Math.round(im.height * W / im.width); c.getContext('2d', {willReadFrequently:true}).drawImage(im, 0, 0, c.width, c.height); return c; });
+  }
+  return {L, close:() => close.forEach(x => x())};
+}
+function acLum(c, x, y, w, h) {
+  x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y)); w = Math.min(c.width - x, Math.round(w)); h = Math.min(c.height - y, Math.round(h)); if (w < 4 || h < 4) return null;
+  const d = c.getContext('2d', {willReadFrequently:true}).getImageData(x, y, w, h).data, a = new Uint8Array(w * h), hist = new Uint32Array(256);
+  for (let i = 0; i < a.length; i++) { const v = (d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29) >> 8; a[i] = v; hist[v]++; }
+  let k = a.length / 2, m = 255; for (let v = 0; v < 256; v++) { k -= hist[v]; if (k <= 0) { m = v; break; } }
+  return {a, w, h, x, y, cut:m - 45};
+}
+async function acWords(c) {
+  const w = await needOcr(); const {data} = await w.recognize(c, {}, {text:true, blocks:true}), out = [];
+  for (const b of data.blocks || []) for (const p of b.paragraphs) for (const l of p.lines) l.words.forEach((x, i) => out.push({t:x.text, n:acFlat(x.text), ...x.bbox, line:l, i}));
+  return {text:data.text || '', words:out};
+}
+function acBoxes(c, words) {
+  const W = c.width, an = [];
+  words.forEach((w, i) => { const nx = words[i + 1]; if (!nx || nx.line !== w.line) return;
+    if (/^h[oeg0]$/.test(w.n) && /^(va|ten|vaten)/.test(nx.n)) an.push({x:w.x0, y:w.y0, i}); });
+  // mất chữ "Họ tên" vì chữ ký đè lên → suy từ dòng "Chức vụ"
+  words.forEach((w, i) => { const nx = words[i + 1]; if (nx && nx.line === w.line && /^chuc$/.test(w.n) && /^vu/.test(nx.n) && !an.some(a => Math.abs(a.x - w.x0) < .06 * W && w.y0 - a.y > 0 && w.y0 - a.y < .075 * W)) an.push({x:w.x0, y:w.y0 - .027 * W, i:-1}); });
+  return an.map(a => {
+    const right = Math.min(a.x + .28 * W, ...an.filter(b => b.x > a.x + .1 * W && Math.abs(b.y - a.y) < .12 * W).map(b => b.x - .02 * W)), bw = right - a.x;
+    const z = acLum(c, a.x, a.y - .046 * W, bw, .042 * W); let ly = a.y - .016 * W, best = z ? z.w * .35 : 0;
+    if (z) for (let y = 0; y < z.h; y++) { let n = 0; for (let x = 0; x < z.w; x++) if (z.a[y * z.w + x] < z.cut) n++; if (n > best) { best = n; ly = z.y + y; } }
+    const mask = words.filter(w => /[()]/.test(w.t) || /^(diadiem|dia|diem|ngay|ngayky)$/.test(w.n));
+    // mẫu có "(Địa điểm) (Ngày)" thì ô ký thấp, mẫu không có thì BS hay ký cao hơn
+    const hi = mask.some(m => m.x0 > a.x - .03 * W && m.x0 < right && m.y1 < ly && ly - m.y1 < .13 * W) ? .085 : .125, r = acLum(c, a.x - .01 * W, ly - hi * W, bw + .01 * W, (hi - .01) * W); let ink = 0;
+    if (r) {
+      for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) if (r.a[y * r.w + x] < r.cut && !mask.some(m => r.x + x >= m.x0 - 4 && r.x + x <= m.x1 + 4 && r.y + y >= m.y0 - 4 && r.y + y <= m.y1 + 4)) ink++; }
+    let nm = ''; if (a.i >= 0) for (let k = a.i + 1; k < words.length && words[k].line === words[a.i].line && words[k].x0 < right + .02 * W; k++) if (!/^(va|ten|vaten)$/.test(words[k].n)) nm += ' ' + words[k].t;
+    return {x:a.x, y:a.y, nm:clean(nm.replace(/^[\s:.]+/, '')), ink:Math.round(ink / (W * W) * 1e5), ok:ink / (W * W) * 1e5 > 11};
+  });
+}
+function acLev(a, b) { let p = Array.from({length:b.length + 1}, (_, i) => i); for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = q; } return p[b.length]; }
+function acHasName(text, name) { const t = acFlat(text), n = acFlat(name); if (!n) return false; if (t.includes(n)) return true; for (let i = 0; i + n.length <= t.length; i++) if (t[i] === n[0] && acLev(t.slice(i, i + n.length), n) <= 1) return true; return false; }
+function acDates(line) {
+  const t = norm(line), out = [], add = (d, m, y) => { if (+m >= 1 && +m <= 12 && +d >= 1 && +d <= 31) out.push(`${y}-${pad(m)}-${pad(d)}`); };
+  for (const m of t.matchAll(/(\d{1,2})\s*[.\/-]\s*(\d{1,2})\s*[.\/-]\s*(20\d{2})/g)) { add(m[1], m[2], m[3]); add(m[2], m[1], m[3]); }   // hệ thống Bayer ghi tháng.ngày.năm
+  for (const m of t.matchAll(/(\d{1,2})\s*thang\s*(\d{1,2})\D{0,8}(20\d{2})/g)) add(m[1], m[2], m[3]); return [...new Set(out)];
+}
+async function acScanRow(r) {
+  const sig = acSig(r), P = await acPages(acFiles.c[r.id]);
+  try {
+    const N = P.L.length; let text = '', boxes = [];
+    for (let i = 0; i < Math.min(2, N); i++) text += (await acWords(await P.L[i](AC_W))).text + '\n';
+    // trang ký gần như trống → thử các trang ít chữ trước
+    const rank = []; for (let i = N > 3 ? 3 : 0; i < N; i++) { const c = await P.L[i](240), z = acLum(c, 0, 0, c.width, c.height); let n = 0; for (const v of z.a) if (v < z.cut) n++; rank.push({i, n}); }
+    rank.sort((a, b) => a.n - b.n);
+    for (const {i} of rank.slice(0, 5)) {
+      const c = await P.L[i](AC_W), o = await acWords(c), b = acBoxes(c, o.words); if (b.length < 2) continue;
+      boxes = b; text += o.text; const y1 = Math.min(c.height, Math.max(...b.map(x => x.y)) + .08 * AC_W), y0 = Math.max(0, Math.min(...b.map(x => x.y)) - .24 * AC_W), k = document.createElement('canvas'); k.width = 1000; k.height = Math.round((y1 - y0) * 1000 / AC_W);
+      k.getContext('2d').drawImage(c, 0, y0, AC_W, y1 - y0, 0, 0, k.width, k.height); acCrop.set(r.id, k.toDataURL('image/jpeg', .8)); break;
+    }
+    if (boxes.length) { const top = Math.min(...boxes.map(b => b.y)); const me = boxes.find(b => b.nm && acHasName(b.nm, r.hcp)) || boxes.filter(b => b.y < top + .08 * AC_W).sort((a, b) => b.x - a.x)[0]; me.bs = true; }
+    const L = text.split('\n'), dl = L.filter(l => /ngay\s*(thuyet|thuc|dao|dien ra|to chuc|su kien|bao cao)/.test(norm(l)) && acDates(l).length).flatMap(acDates), all = acDates(text.replace(/\n/g, ' '));
+    const date = dl.includes(r.date) ? 'ok' : dl.length ? 'bad' : all.includes(r.date) ? 'ok' : '?';
+    return {sig, name:acHasName(text, r.hcp) ? 'ok' : 'bad', seen:boxes.find(b => b.bs)?.nm || '', date, dseen:date === 'bad' ? dl[0] : '', boxes:boxes.map(b => ({bs:!!b.bs, nm:b.nm, ok:b.ok, ink:b.ink}))};
+  } finally { P.close(); }
+}
+function acScanSoon() {
+  if (acScanning) return; const next = () => acState().rows.find(r => acFiles.c[r.id]?.length && r.hcp && r.date && !acScanOf(r) && !acScanFail.has(acSig(r)));
+  if (!next()) return;
+  acScanning = (async () => {
+    for (let r; (r = next());) { acScanId = r.id; acPaint(r); const sig = acSig(r);
+      try { const x = await acScanRow(r); if (acSig(r) === sig) { const live = acRow(r.id); if (live) { live.scan = x; save(true); } } } catch (e) { acScanFail.add(sig); }
+      acScanId = ''; acPaint(r); }
+  })().finally(() => { acScanning = null; acScanId = ''; if (ui.view === 'accrual' && !modals.length && !document.querySelector('.ac-row .dd[open]') && !isTyping(document.activeElement)) { const y = scrollY; render(); scrollTo(0, y); } });
+}
+let acScanId = '';
+function acPaint(r) { const el = document.getElementById('ac-s-' + r.id), live = acRow(r.id); if (el && live) el.innerHTML = acScanHtml(live); }
+const acBoxName = b => b.bs ? 'BS' : b.nm ? `Bayer (${titleCase(b.nm)})` : 'Bayer';
+const acMove = r => { const c = acScanOf(r), s = c?.name === 'ok' ? acSigned(c) : null; return s === true && r.kind === 2 ? 1 : s === false && r.kind === 1 ? 2 : 0; };
+function acScanHtml(r) {
+  if (!acFiles.c[r.id]?.length) return '';
+  if (acScanId === r.id) return '<span class="muted">Đang kiểm tra hợp đồng…</span>';
+  const c = acScanOf(r); if (!c) return acScanFail.has(acSig(r)) ? '<span class="tag warn">Không đọc được hợp đồng, tự kiểm tra</span>' : '<span class="muted">Chờ kiểm tra…</span>';
+  const full = acSigned(c), miss = c.boxes.filter(b => !b.ok).map(acBoxName), out = [];
+  out.push(c.name === 'ok' ? '<span class="tag ok">✓ Tên BS</span>' : `<span class="tag crit">Không khớp tên BS${c.seen ? `: hợp đồng ghi ${esc(c.seen)}` : ''}</span>`);
+  out.push(c.date === 'ok' ? '<span class="tag ok">✓ Ngày</span>' : c.date === 'bad' ? `<span class="tag crit">Ngày khác: hợp đồng ghi ${fmtDate(c.dseen)}</span>` : '<span class="tag warn">Không đọc được ngày</span>');
+  out.push(full === null ? '<span class="tag warn">Không tìm thấy trang ký</span>' : full ? `<span class="tag ok">✓ Đủ ${c.boxes.length} chữ ký</span>` : `<span class="tag ${r.kind === 1 ? 'crit' : ''}">Thiếu chữ ký: ${esc(miss.join(', '))}</span>`);
+  if (full !== null) out.push(`<button class="linkbtn" data-act="ac-sign" data-id="${r.id}">Xem trang ký</button>`);
+  return out.join(' ');
+}
+async function acShowSign(id) {
+  const r = acRow(id); if (!r) return;
+  if (!acCrop.has(id)) { busy('Đang mở trang ký…'); try { await acScanRow(r); } catch (e) {} busy(false); }
+  if (!acCrop.has(id)) { toast('Không mở được trang ký.', {kind:'err'}); return; }
+  const c = acScanOf(r), m = acMove(r);
+  openModal(`<div class="modal-h"><div><h2>Trang ký · ${esc(r.hcp)}</h2><p>${c ? c.boxes.map(b => `${esc(acBoxName(b))}: ${b.ok ? 'đã ký' : 'chưa ký'}`).join(' · ') : ''}</p></div><button class="btn ghost sm" data-act="close" aria-label="Đóng">${I.x}</button></div>
+    <div class="modal-b"><img src="${acCrop.get(id)}" alt="Trang ký hợp đồng" style="width:100%;border:1px solid var(--line);border-radius:8px"></div>
+    <div class="modal-f"><button class="btn" data-act="close">Đóng</button>${m ? `<button class="btn primary" data-act="ac-kind" data-id="${id}" data-close="1">Chuyển sang loại ${m}</button>` : ''}</div>`);
+}
 async function acJpeg(src, w, h) {
   const k = Math.min(1, 2200 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
@@ -4352,8 +4467,9 @@ async function acAppend(out, f) {
   finally { URL.revokeObjectURL(url); }
 }
 async function acBuild(r) {
-  await loadScript(LIBS.pdfLib); const out = await window.PDFLib.PDFDocument.create(), v = acV(r);
-  const fs = [...acFiles.c[r.id], ...(r.kind === 2 ? (v.all?.length ? v.all : AC_VO.flatMap(([k]) => v[k] || [])) : [])];
+  const v = acV(r), fs = [...acFiles.c[r.id], ...(r.kind === 2 ? (v.all?.length ? v.all : AC_VO.flatMap(([k]) => v[k] || [])) : [])];
+  if (fs.length === 1 && (fs[0].type === 'application/pdf' || /\.pdf$/i.test(fs[0].name))) return new Uint8Array(await fs[0].arrayBuffer());   // giữ nguyên bản gốc, chữ ký điện tử còn hiệu lực
+  await loadScript(LIBS.pdfLib); const out = await window.PDFLib.PDFDocument.create();
   for (const f of fs) await acAppend(out, f);
   return out.save();
 }
@@ -4402,8 +4518,11 @@ const ACT = {
   'ac-bulk': () => acPick({bulk:true}),
   'ac-vbulk': () => acPick({veeva:true}),
   'ac-clear': t => { delete acFiles.v[t.dataset.k]?.[t.dataset.s]; acRender(); },
-  'ac-kind': t => { const r = acRow(t.dataset.id); r.kind = r.kind === 1 ? 2 : 1; r.done = ''; save(true); acRender(); toast(`${r.hcp} đã sang loại ${r.kind}.`); },
+  'ac-kind': t => { if (t.dataset.close) closeModal(); const r = acRow(t.dataset.id); r.kind = r.kind === 1 ? 2 : 1; r.done = ''; save(true); acRender(); toast(`${r.hcp} đã sang loại ${r.kind}.`); },
   'ac-tab': t => { ui.acTab = +t.dataset.k; acRender(); },
+  'ac-sign': t => acShowSign(t.dataset.id),
+  'ac-rescan': t => { const r = acRow(t.dataset.id); acScanFail.delete(acSig(r)); delete r.scan; acRender(); },
+  'ac-mvall': () => { const l = acTodo(ui.acTab).filter(acMove), to = 3 - ui.acTab; l.forEach(r => { r.kind = to; r.done = ''; }); ui.acTab = to; save(); acRender(); toast(`Đã chuyển ${l.length} BS sang loại ${to}.`); },
   'ac-keep': t => { acRow(t.dataset.id).keep = true; save(true); acRender(); },
   'ac-del': t => { checkpoint(); const a = acState(); a.rows = a.rows.filter(r => r.id !== t.dataset.id); a.rows.forEach((r, i) => { r.stt = i + 1; }); save(); acRender(); toast('Đã xoá và đánh lại STT. Xoá dòng này trong Sheet nữa.', {action:'Hoàn tác', onAction:undo}); },
   'ac-dl': t => acDownload([acRow(t.dataset.id)]),
