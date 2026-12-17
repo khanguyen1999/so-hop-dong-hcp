@@ -5,7 +5,7 @@ App web một trang để làm hợp đồng Speaker Agreement và file Yêu c�
 
 ## Accrual cuối năm (17/12/2026)
 - Thanh toán → "Accrual cuối năm" (hoặc mở thẳng `#accrual`): dán các dòng Speaker Fees của mình từ Google Sheet, up hợp đồng và trang Veeva, tải PDF đã ghép, đặt tên `STT - Tên MR - dd.mm.yyyy Tên HCP.pdf`.
-- Loại 1 (ký đủ 2 bên): chỉ hợp đồng. Loại 2 (chưa ký đủ): hợp đồng, rồi Event Detail, Event Speaker, Expense Lines. Veeva up 1 lần cho mọi BS cùng event.
+- Loại 1 (ký đủ 2 bên): chỉ hợp đồng. Loại 2 (chưa ký đủ): hợp đồng, rồi Event Detail, Description mở rộng (nếu có), Event Speaker, Expense Lines. Chọn / dán / kéo thả nhiều ảnh Veeva cùng lúc: app đọc chữ trên máy, tự nhận loại trang và event, trang không chắc thì hỏi. Veeva up 1 lần cho mọi BS cùng event.
 - File up lên chỉ ở trong bộ nhớ trình duyệt, không gửi đi đâu. Danh sách dòng lưu cùng dữ liệu tài khoản (`state.accrual`).
 
 ## Phôi hợp đồng khoá (09/12/2026)

@@ -522,7 +522,10 @@ html.modal-open,html.modal-open body{overflow:hidden}
 /* accrual: ghép PDF chứng từ */
 .ac-ev{border-top:1px solid var(--line);padding:14px 18px}.panel-h+.ac-ev{border-top:0}
 .ac-ev>.t-main{font-weight:600;overflow-wrap:anywhere}
-.ac-v{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 4px}
+.ac-sw{position:relative;display:grid}.ac-x{position:absolute;right:2px;top:2px;width:32px;height:32px;border:0;background:none;cursor:pointer;color:var(--muted);display:grid;place-items:center}.ac-x svg{width:14px;height:14px}
+.ac-u{display:grid;grid-template-columns:132px minmax(0,1fr);gap:8px 12px;align-items:start}.ac-u img{width:100%;border:1px solid var(--line);border-radius:8px}.ac-u>div{display:grid;gap:8px}
+@media (max-width:520px){.ac-u{grid-template-columns:minmax(0,1fr)}}
+.ac-v{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 4px}
 .ac-slot{border:1.5px dashed var(--line-strong);border-radius:10px;background:none;padding:9px 10px;text-align:left;cursor:pointer;display:grid;gap:1px;min-height:54px}
 .ac-slot b{font-size:13.5px;font-weight:600}.ac-slot small{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ac-slot.on{border-style:solid;border-color:var(--ok);background:var(--ok-soft)}
@@ -3019,7 +3022,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.17.1';
+const APP_VER = '2026.12.17.2';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -4050,9 +4053,11 @@ async function exportReport(evId) {
 /* ================= accrual cuối năm: ghép PDF chứng từ Speaker Fees =================
    Loại 1 = hợp đồng ký đủ 2 bên → chỉ bản scan hợp đồng.
    Loại 2 = chưa ký đủ → hợp đồng + Veeva (Event Detail, Event Speaker, Expense Lines), hợp đồng nằm đầu.
+   Description mở rộng (nếu có) xếp ngay sau Event Detail. Ảnh Veeva chọn 1 lượt: OCR trên máy, tự nhận loại trang và event.
    File upload chỉ nằm trong bộ nhớ trình duyệt, không đồng bộ lên tài khoản. Danh sách dòng lưu ở state.accrual. */
 const AC_MONTH = '2026-12-01', AC_CUT = '2026-11-20';
-const AC_V = [['ed','Event Detail'],['es','Event Speaker'],['el','Expense Lines']];
+const AC_V = [['ed','Event Detail'],['es','Event Speaker'],['el','Expense Lines']];   // bắt buộc
+const AC_VO = [['ed','Event Detail'],['ds','Description (nếu có)'],['es','Event Speaker'],['el','Expense Lines']];   // thứ tự trong PDF
 const acFiles = {c:{}, v:{}};
 let acTarget = null;
 const ascii = s => clean(String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D'));
@@ -4079,6 +4084,8 @@ function acFlags(r) {
     else if (!e) out.push('<span class="tag warn">Kiểm tra ngày gửi hồ sơ</span>');
   }
   if (!e && near) out.push(`<span class="tag warn">App ghi ngày ${fmtDate(evById(near.eventId).date)}</span>`);
+  const es = acV(r).es?.map(f => acText.get(f)).filter(t => t && /vesp\d/.test(acFlat(t)));
+  if (r.kind === 2 && es?.length && clean(r.hcp) && !es.some(t => acFlat(t).includes(acFlat(r.hcp)))) out.push('<span class="tag warn">Không thấy tên trên Event Speaker</span>');
   return out.join(' ');
 }
 function acRowHtml(r) {
@@ -4095,13 +4102,13 @@ function acRowHtml(r) {
 function viewAccrual() {
   const rows = acState().rows, t1 = rows.filter(r => r.kind === 1), t2 = rows.filter(r => r.kind === 2), ready = rows.filter(r => !acMissing(r).length);
   const groups = new Map(); for (const r of t2) { const k = acEvKey(r); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
-  const head = pageHead('Accrual · Speaker Fees', '', `<button class="btn" data-act="ac-paste">Dán từ Google Sheet</button>${rows.length ? `<button class="btn" data-act="ac-bulk">${I.up} Nhiều hợp đồng</button><button class="btn primary" data-act="ac-zip" ${ready.length ? '' : 'disabled'}>${I.down} Tải ${ready.length}/${rows.length} PDF (.zip)</button>` : ''}`);
+  const head = pageHead('Accrual · Speaker Fees', '', `<button class="btn" data-act="ac-paste">Dán từ Google Sheet</button>${rows.length ? `<button class="btn" data-act="ac-bulk">${I.up} Nhiều hợp đồng</button><button class="btn" data-act="ac-vbulk">${I.up} Nhiều ảnh Veeva</button><button class="btn primary" data-act="ac-zip" ${ready.length ? '' : 'disabled'}>${I.down} Tải ${ready.length}/${rows.length} PDF (.zip)</button>` : ''}`);
   if (!rows.length) return head + `<section class="panel"><div class="empty"><b>Chưa có danh sách</b>Trong sheet “3. Speaker Fees”, chọn các dòng của bạn từ cột No. tới cột Start Date, copy rồi bấm “Dán từ Google Sheet”.</div></section>`;
   return head + `<div class="stack">
     <label class="field" style="max-width:420px"><span>Tên MR trên file</span><input class="input" id="ac-mr" value="${esc(acMr())}"></label>
-    ${t2.length ? `<section class="panel"><div class="panel-h"><h2>Loại 2 · Chưa ký đủ: hợp đồng + Veeva</h2><span class="muted small">${t2.length} BS · Veeva up 1 lần cho cả event</span></div>
+    ${t2.length ? `<section class="panel"><div class="panel-h"><h2>Loại 2 · Chưa ký đủ: hợp đồng + Veeva</h2><span class="muted small">Chọn mọi ảnh Veeva một lượt, kéo thả hoặc dán (Ctrl+V). App tự xếp trang và event.</span></div>
       ${[...groups].map(([k, rs]) => { const v = acFiles.v[k] || {}; return `<div class="ac-ev"><div class="t-main">${fmtDate(rs[0].date)} · ${esc(rs[0].evName.replace(/^\d{6,8}\s*[-–]\s*/, ''))}</div><div class="small muted">${esc(rs[0].evId || '')}</div>
-        <div class="ac-v">${[...AC_V, ['all', 'Hoặc 1 file đủ 3 trang']].map(([s, l]) => `<button class="ac-slot ${v[s]?.length ? 'on' : ''}" data-act="ac-veeva" data-k="${esc(k)}" data-s="${s}"><b>${l}</b><small>${v[s]?.length ? esc(v[s].map(f => f.name).join(', ')) : 'Chọn PDF hoặc ảnh'}</small></button>`).join('')}</div>
+        <div class="ac-v">${[...AC_VO, ['all', 'Hoặc 1 PDF đủ trang']].map(([s, l]) => `<div class="ac-sw"><button class="ac-slot ${v[s]?.length ? 'on' : ''}" data-act="ac-veeva" data-k="${esc(k)}" data-s="${s}"><b>${l}</b><small>${v[s]?.length ? esc((v[s].length > 1 ? v[s].length + ' ảnh: ' : '') + v[s].map(f => f.name).join(', ')) : 'Chọn file'}</small></button>${v[s]?.length ? `<button class="ac-x" data-act="ac-clear" data-k="${esc(k)}" data-s="${s}" aria-label="Bỏ ${l}">${I.x}</button>` : ''}</div>`).join('')}</div>
         ${rs.map(acRowHtml).join('')}</div>`; }).join('')}</section>` : ''}
     ${t1.length ? `<section class="panel"><div class="panel-h"><h2>Loại 1 · Đã ký đủ: chỉ hợp đồng</h2><span class="muted small">${t1.length} BS</span></div>${t1.map(acRowHtml).join('')}</section>` : ''}
     <p class="hint" style="margin:0">File bạn chọn chỉ nằm trên máy này và mất khi tải lại trang. Xoá dòng thì STT tự đánh lại, nhớ sửa giống vậy trong Sheet.</p></div>`;
@@ -4162,6 +4169,80 @@ function acBulk(files) {
     <div class="modal-f"><button class="btn" data-act="close">Bỏ qua</button><button class="btn primary" id="ac-as">Gắn</button></div>`, {size:'narrow'});
   $('#ac-as', w).onclick = () => { $$('select', w).forEach(s => { const r = acRow(s.value); if (r) put(r, left[+s.dataset.i]); }); closeModal(); acRender(); };
 }
+/* --- nhận trang Veeva từ ảnh chụp --- */
+const acText = new Map();   // File → chữ đọc được
+const acFlat = s => norm(s).replace(/[^a-z0-9]/g, '');
+const acCode = s => String(s).toUpperCase().replace(/[OQD]/g, '0').replace(/[IL]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2');
+function acPageKind(text) {
+  const n = acFlat(text), hit = [];
+  if (/vesp\d{4}|eventspeakerstatus|efpia/.test(n)) hit.push('es');
+  if (/vel\d{6}|splitamountperson/.test(n)) hit.push('el');
+  if (/vea\d{6}|attendeestatus|attendeename/.test(n)) hit.push('skip');
+  const side = /eventname|starttime|eventstatus|selfconfirmation|timezone/.test(n);
+  if (!hit.length && /^\W*description\W*$/im.test(text) && !side && !/meeting20\d{6}/.test(n)) return 'ds';
+  if (side || (!hit.length && /[lt]o[ce]ationinformation|parti[ce]ipantinformation|externalsystems|cventdetails|systeminformation/.test(n))) hit.unshift('ed');
+  if (['ed', 'es', 'el'].every(k => hit.includes(k))) return 'all';
+  return hit.length === 1 ? hit[0] : '';
+}
+function acGroups() { const m = new Map(); for (const r of acState().rows) { const k = acEvKey(r); if (!m.has(k)) m.set(k, {key:k, evId:r.evId, name:r.evName, date:r.date, rows:[]}); m.get(k).rows.push(r); } return [...m.values()]; }
+function acPageEvent(text) {
+  const gs = acGroups(), ids = (text.toUpperCase().match(/V7R[A-Z0-9]{9,13}/g) || []).map(acCode);
+  const byId = gs.filter(g => g.evId && ids.some(i => i.startsWith(acCode(g.evId)))); if (byId.length === 1) return byId[0].key;
+  const n = acFlat(text), words = g => [...new Set(norm(g.name).split(/[^a-z0-9]+/).filter(w => w.length > 1))];
+  const c = gs.filter(g => /^20\d{6}/.test(g.name) && n.includes(g.name.slice(0, 8))).map(g => { const w = words(g); return {g, s:w.filter(x => n.includes(x)).length / w.length}; }).sort((a, b) => b.s - a.s);
+  return c.length && c[0].s >= (ids.length ? .85 : .7) && (!c[1] || c[0].s - c[1].s > .12) ? c[0].g.key : '';
+}
+// Cửa sổ Description che mất tên event: so với mô tả trên ảnh Event Detail, rồi tới tên BS
+function acDescEvent(text, details) {
+  const body = text.slice(Math.max(0, text.search(/^\W*description\W*$/im))), w = norm(body).split(/[^a-z0-9]+/).filter(x => x.length > 2).slice(1, 22), n = acFlat(body), sc = new Map();
+  for (const {ev, text:t} of details) { const f = acFlat(t); sc.set(ev, Math.max(sc.get(ev) || 0, w.filter(x => f.includes(x)).length / (w.length || 1))); }
+  const c = acGroups().map(g => ({k:g.key, s:(sc.get(g.key) >= .6 ? sc.get(g.key) : 0) + g.rows.filter(r => clean(r.hcp) && n.includes(acFlat(r.hcp))).length / g.rows.length})).sort((a, b) => b.s - a.s);
+  return c[0]?.s >= .6 && (!c[1] || c[0].s - c[1].s > .15) ? c[0].k : '';
+}
+function acPut(ev, kind, f) {
+  const v = acFiles.v[ev] ||= {};
+  if (kind === 'all') { acFiles.v[ev] = {all:[f]}; return; }
+  delete v.all; const l = v[kind] ||= []; if (!l.some(x => x.name === f.name && x.size === f.size)) l.push(f);
+  if (kind === 'ed') l.sort((a, b) => /eventname/.test(acFlat(acText.get(b) || '')) - /eventname/.test(acFlat(acText.get(a) || '')));
+}
+async function acVeeva(files) {
+  const items = []; let i = 0, fail = '';
+  for (const f of files) {
+    i++; busy(`Đang đọc trang Veeva ${i}/${files.length}…`); let text = acText.get(f) || '';
+    if (!text && !fail) try {
+      text = /\.pdf$/i.test(f.name) || f.type === 'application/pdf' ? (await pdfLines(await f.arrayBuffer())).lines.join('\n') : await ocrImage(f, m => { if (/Lần đầu/.test(m)) busy(m); });
+      acText.set(f, text);
+    } catch (e) { if (/thư viện|network|fetch/i.test(e.message || '')) fail = e.message; }
+    items.push({f, text, kind:acPageKind(text), ev:acPageEvent(text)});
+  }
+  busy(false);
+  const details = items.filter(x => x.kind === 'ed' && x.ev).map(x => ({ev:x.ev, text:x.text}));
+  for (const [ev, v] of Object.entries(acFiles.v)) for (const f of v.ed || []) if (acText.get(f)) details.push({ev, text:acText.get(f)});
+  const evs = [...new Set(items.filter(x => x.kind !== 'ds' && x.ev).map(x => x.ev))];
+  for (const x of items) if (x.kind === 'ds' && !x.ev) x.ev = acDescEvent(x.text, details) || (evs.length === 1 && items.every(y => y.ev || y.kind === 'ds' || y.kind === 'skip') ? evs[0] : '');
+  const skip = items.filter(x => x.kind === 'skip').length, ok = items.filter(x => x.kind && x.kind !== 'skip' && x.ev), left = items.filter(x => x.kind !== 'skip' && !ok.includes(x));
+  ok.forEach(x => acPut(x.ev, x.kind, x.f)); acRender();
+  const one = new Set(ok.map(x => x.ev)); const t1 = acGroups().filter(g => one.has(g.key) && g.rows.every(r => r.kind === 1));
+  const say = n => toast(`Đã xếp ${n} trang Veeva.${skip ? ` Bỏ qua ${skip} trang Attendees.` : ''}${t1.length ? ` Event ${fmtDate(t1[0].date)} đang ở loại 1, chuyển sang loại 2 nếu cần kèm Veeva.` : ''}`);
+  if (fail) toast(fail, {kind:'err'});
+  if (!left.length) { say(ok.length); return; }
+  const urls = left.map(x => x.f.type.startsWith('image/') ? URL.createObjectURL(x.f) : '');
+  const w = openModal(`<div class="modal-h"><div><h2>${left.length} trang cần bạn chọn</h2><p>${ok.length ? `Đã tự xếp ${ok.length} trang. ` : ''}Các trang này app không đủ chắc.</p></div></div>
+    <div class="modal-b stack">${left.map((x, k) => `<div class="ac-u">${urls[k] ? `<img src="${urls[k]}" alt="">` : '<span class="tag">PDF</span>'}<div><span class="small" style="overflow-wrap:anywhere">${esc(x.f.name)}</span>
+      <select class="input" data-i="${k}" data-w="kind" aria-label="Loại trang"><option value="">Bỏ qua trang này</option>${[...AC_VO, ['all', '1 PDF đủ trang']].map(([v, l]) => `<option value="${v}" ${x.kind === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <select class="input" data-i="${k}" data-w="ev" aria-label="Event"><option value="">Chọn event…</option>${acGroups().map(g => `<option value="${esc(g.key)}" ${x.ev === g.key ? 'selected' : ''}>${esc(`${fmtDate(g.date)} · ${g.name.replace(/^\d{6,8}\s*[-–]\s*/, '')}`)}</option>`).join('')}</select></div></div>`).join('')}</div>
+    <div class="modal-f"><button class="btn" data-act="close">Bỏ qua hết</button><button class="btn primary" id="ac-vs">Xếp vào</button></div>`, {onClose:() => urls.forEach(u => u && URL.revokeObjectURL(u))});
+  $('#ac-vs', w).onclick = () => {
+    const pick = left.map((x, k) => ({x, kind:$(`[data-i="${k}"][data-w="kind"]`, w).value, ev:$(`[data-i="${k}"][data-w="ev"]`, w).value}));
+    if (pick.some(p => p.kind && !p.ev)) { toast('Còn trang chưa chọn event.', {kind:'err'}); return; }
+    const use = pick.filter(p => p.kind); use.forEach(p => acPut(p.ev, p.kind, p.x.f)); closeModal(); acRender(); say(ok.length + use.length);
+  };
+}
+const acDropOk = e => ui.view === 'accrual' && !modals.length && acState().rows.length && [...(e.dataTransfer?.types || [])].includes('Files');
+document.addEventListener('paste', e => { if (ui.view !== 'accrual' || modals.length || !acState().rows.length) return; const fs = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/')); if (fs.length) { e.preventDefault(); acVeeva(fs); } });
+document.addEventListener('dragover', e => { if (acDropOk(e)) e.preventDefault(); });
+// kéo thả: ảnh = trang Veeva, PDF = hợp đồng
+document.addEventListener('drop', async e => { if (!acDropOk(e)) return; e.preventDefault(); const fs = [...e.dataTransfer.files], im = fs.filter(f => f.type.startsWith('image/')), pd = fs.filter(f => /\.pdf$/i.test(f.name)); if (im.length) await acVeeva(im); if (pd.length) acBulk(pd); });
 async function acJpeg(src, w, h) {
   const k = Math.min(1, 2200 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
@@ -4190,7 +4271,7 @@ async function acAppend(out, f) {
 }
 async function acBuild(r) {
   await loadScript(LIBS.pdfLib); const out = await window.PDFLib.PDFDocument.create(), v = acV(r);
-  const fs = [...acFiles.c[r.id], ...(r.kind === 2 ? (v.all?.length ? v.all : AC_V.flatMap(([k]) => v[k])) : [])];
+  const fs = [...acFiles.c[r.id], ...(r.kind === 2 ? (v.all?.length ? v.all : AC_VO.flatMap(([k]) => v[k] || [])) : [])];
   for (const f of fs) await acAppend(out, f);
   return out.save();
 }
@@ -4206,7 +4287,8 @@ async function acDownload(rows) {
 $('#f-ac').addEventListener('change', e => {
   const fs = [...e.target.files], t = acTarget; if (!fs.length || !t) return;
   if (t.bulk) { acBulk(fs); return; }
-  if (t.row) acFiles.c[t.row] = fs; else { const v = acFiles.v[t.ev] ||= {}; v[t.slot] = fs; if (t.slot === 'all') for (const [k] of AC_V) delete v[k]; else delete v.all; }
+  if (t.veeva) { acVeeva(fs); return; }
+  if (t.row) acFiles.c[t.row] = fs; else { const v = acFiles.v[t.ev] ||= {}; v[t.slot] = fs; if (t.slot === 'all') for (const [k] of AC_VO) delete v[k]; else delete v.all; }
   acRender();
 });
 document.addEventListener('change', e => { if (e.target.id === 'ac-mr') { acState().mr = clean(e.target.value); save(true); acRender(); } });
@@ -4236,6 +4318,8 @@ const ACT = {
   'ac-pick': t => acPick({row:t.dataset.id}),
   'ac-veeva': t => acPick({ev:t.dataset.k, slot:t.dataset.s}),
   'ac-bulk': () => acPick({bulk:true}),
+  'ac-vbulk': () => acPick({veeva:true}),
+  'ac-clear': t => { delete acFiles.v[t.dataset.k]?.[t.dataset.s]; acRender(); },
   'ac-kind': t => { const r = acRow(t.dataset.id); r.kind = r.kind === 1 ? 2 : 1; save(true); acRender(); },
   'ac-del': t => { checkpoint(); const a = acState(); a.rows = a.rows.filter(r => r.id !== t.dataset.id); a.rows.forEach((r, i) => { r.stt = i + 1; }); save(); acRender(); toast('Đã xoá và đánh lại STT. Xoá dòng này trong Sheet nữa.', {action:'Hoàn tác', onAction:undo}); },
   'ac-dl': t => acDownload([acRow(t.dataset.id)]),
