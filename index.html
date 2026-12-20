@@ -3250,7 +3250,7 @@ async function syncInit() {
   });
 }
 let pulling = null;
-function pull() { return pulling ||= doPull().then(() => sharedPull()).then(() => rulesPull()).finally(() => { pulling = null; }); }
+function pull() { return pulling ||= doPull().then(() => sharedPull()).then(() => rulesPull()).then(() => { hsCloudAfterPull(); }).finally(() => { pulling = null; }); }
 async function doPull() {
   if (!sync.user) return;
   const uid = sync.user.id; sync.lastPull = Date.now();
@@ -3383,7 +3383,7 @@ async function authSubmit() {
 async function signOut() {
   if (state.pending) { await push(); if (state.pending) { toast('Còn thay đổi chưa lưu lên tài khoản. Kiểm tra mạng rồi thử lại.', {kind:'err'}); return; } }
   try { await sync.client.auth.signOut(); } catch (e) {}
-  acForget(); RULES = null; saveRulesLocal(); teamList = null; sync.user = null; state = fresh(); template = null; persistLocal(); persistTemplate(); undoSnap = null; shared = {at:null, by:'', has:false, err:''}; persistShared();
+  acForget(); hsForget(); RULES = null; saveRulesLocal(); teamList = null; sync.user = null; state = fresh(); template = null; persistLocal(); persistTemplate(); undoSnap = null; shared = {at:null, by:'', has:false, err:''}; persistShared();
   while (modals.length) closeModal(); setSync('signedout'); go('home'); toast('Đã đăng xuất và xoá dữ liệu khỏi máy này.');
 }
 function syncRefresh() {
@@ -3420,7 +3420,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.21.5';
+const APP_VER = '2026.12.21.6';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -5765,7 +5765,7 @@ function rulesAdminHtml() {
    HĐ / trang hệ thống đã chọn ở trang Accrual thì dùng lại. */
 const HS_EV = [['ag','Agenda'], ['ag2','Agenda nhà hàng (GM w/o pres)'], ...AC_VO, ['em','Email thay đổi / giải trình'], ['inv','Hóa đơn điện tử'], ['bill','Bill chi tiết món'], ['bank','Sao kê (trả bằng TK cá nhân)']];
 const HS_BS = [['hd','HĐ đã ký'], ['sl','2 slide đầu'], ['bc','Ảnh sự kiện'], ['emb','Email BS xác nhận']];
-const HS_KEEP = 60 * 86400000, hsFiles = {e:{}, b:{}}, hsSaved = new Map(), hsUrl = new WeakMap();
+const HS_KEEP = 60 * 86400000, hsFiles = {e:{}, b:{}}, hsSaved = new Map(), hsUrl = new WeakMap(), hsLocalAt = new Map();
 let hsQ = Promise.resolve(), hsErr = false, hsTarget = null, HS_Q = {max:1600, q:.82};
 const hsPaid = ev => engsOf(ev.id).filter(e => !e.cancelled && +e.fee > 0).sort((a, b) => sortName(hcpById(a.hcpId)?.name || '', hcpById(b.hcpId)?.name || ''));
 const hsIsImg = f => f.type.startsWith('image/') || /\.(jpe?g|png|heic|webp)$/i.test(f.name);
@@ -5822,6 +5822,7 @@ function hsSlot(sc, id, k, label, got, o = {}) {
 }
 function hsPanelHtml(ev) {
   const es = hsPaid(ev), meal = hasMeal(ev); if (!es.length && !meal) return '';
+  if (hsCloudOn() && !hsCloudSeen.has(ev.id)) { hsCloudSeen.add(ev.id); setTimeout(() => hsCloudEnsure([ev.id]), 0); }
   const {v, from} = hsV(ev), ready = es.filter(hsReady), allV = v.all?.length, f = evFmt(ev), chg = hsChg(ev);
   const vSlots = allV ? [hsSlot('e', ev.id, 'all', 'Veeva (1 PDF đủ trang)', {files:v.all, from})]
     : AC_VO.filter(([k]) => es.length || k !== 'es').map(([k, l]) => hsSlot('e', ev.id, k, k === 'ds' ? 'Description' : l, {files:v[k] || [], from}, {opt:k === 'ds' || (k === 'es' && !es.length), hint:hsHint(k)}));
@@ -5846,7 +5847,7 @@ function hsPanelHtml(ev) {
         <span class="hs-act"><button class="btn sm ${cm.length || ev.concurAt ? '' : 'primary'}" data-act="cc-dl" data-id="${ev.id}" ${cm.length ? 'disabled' : ''}>${I.down} ${ev.concurAt ? 'Tải lại' : 'Tải PDF Concur'}</button></span></div>
         <div class="ac-v hs-vb">${hsSlot('e', ev.id, 'inv', 'Hóa đơn điện tử', {files:hsEvF(ev, 'inv')}, {hint:hsHint('inv')})}${hsSlot('e', ev.id, 'bill', 'Bill chi tiết món', {files:hsEvF(ev, 'bill')}, {opt:true, hint:hsHint('bill')})}${hsSlot('e', ev.id, 'bank', 'Sao kê', {files:hsEvF(ev, 'bank')}, {opt:true, hint:hsHint('bank')})}</div>
         ${R().hs?.concurOrder ? `<p class="hint" style="margin:6px 0 0">${esc(R().hs.concurOrder)}</p>` : ''}</div>` : ''}
-    <p class="hint" style="margin:10px 0 0">${hsErr ? 'Trình duyệt này không cho lưu file, tải lại trang là mất.' : 'File chỉ nằm trên máy này 60 ngày.'}</p></div></details>`;
+    <p class="hint" style="margin:10px 0 0">${hsErr ? 'Trình duyệt này không cho lưu file, tải lại trang là mất.' : hsCloudOn() ? 'File lưu theo tài khoản 90 ngày, máy nào đăng nhập cũng thấy.' : 'File chỉ nằm trên máy này 60 ngày. Đăng nhập để dùng chung trên mọi máy.'}</p></div></details>`;
 }
 function hsRender() { hsStore(); if (ui.view !== 'events' || !ui.eventId || modals.length) return; const y = scrollY; render(); scrollTo(0, y); }
 
@@ -5859,13 +5860,18 @@ function hsEntries() {
 function hsStore() { hsQ = hsQ.then(hsStoreNow).catch(() => { if (!hsErr) { hsErr = true; toast('Trình duyệt không cho lưu file. Tải PDF về trước khi đóng trang.', {kind:'err'}); } }); return hsQ; }
 async function hsStoreNow() {
   const now = hsEntries();
-  for (const k of [...hsSaved.keys()]) if (!now.has(k)) { await acTx('readwrite', o => o.delete(k)); hsSaved.delete(k); }
+  const del = [], put = [];
+  for (const k of [...hsSaved.keys()]) if (!now.has(k)) { await acTx('readwrite', o => o.delete(k)); hsSaved.delete(k); hsLocalAt.delete(k); del.push(k); }
   for (const [k, l] of now) {
     const old = hsSaved.get(k); if (old && old.length === l.length && l.every((f, i) => f === old[i])) continue;
     const files = []; for (const f of l) files.push({name:f.name, type:f.type, buf:await f.arrayBuffer(), text:acText.get(f) || ''});
-    await acTx('readwrite', o => o.put({at:Date.now(), files}, k)); hsSaved.set(k, [...l]);
+    await acTx('readwrite', o => o.put({at:Date.now(), files}, k)); hsSaved.set(k, [...l]); hsLocalAt.set(k, Date.now()); put.push([k, [...l]]);
   }
   hsErr = false;
+  if (hsCloudOn() && (del.length || put.length)) hsCloudQueue(async () => {
+    try { for (const k of del) await hsCloudDel(k); for (const [k, l] of put) await hsCloudPut(k, l); }
+    catch (e) { toast('Chưa lưu được file lên tài khoản (' + (e.message || e) + '). File vẫn còn trên máy này.', {kind:'err'}); }
+  });
 }
 async function hsRestore() {
   try {
@@ -5874,10 +5880,83 @@ async function hsRestore() {
       const rec = await acTx('readonly', o => o.get(k)); if (!rec) continue;
       if (Date.now() - rec.at > HS_KEEP) { await acTx('readwrite', o => o.delete(k)); continue; }
       const [, sc, id, s] = k.split('|'), box = (hsFiles[sc] ||= {})[id] ||= {}; if (box[s]?.length) continue;
-      box[s] = rec.files.map(x => { const f = new File([x.buf], x.name, {type:x.type}); if (x.text) acText.set(f, x.text); return f; }); hsSaved.set(k, [...box[s]]); n++;
+      box[s] = rec.files.map(x => { const f = new File([x.buf], x.name, {type:x.type}); if (x.text) acText.set(f, x.text); return f; }); hsSaved.set(k, [...box[s]]); hsLocalAt.set(k, rec.at); n++;
     }
     if (n && ui.view === 'events' && ui.eventId && !modals.length) { const y = scrollY; render(); scrollTo(0, y); }
   } catch (e) { hsErr = true; }
+}
+
+/* --- đồng bộ file hồ sơ theo tài khoản: Supabase Storage, kho riêng 'hoso', mỗi tài khoản 1 thư mục (chỉ chủ đọc được), giữ 90 ngày từ lúc tải lên.
+   Danh sách file nằm trong state.hsCloud (đồng bộ cùng dữ liệu): { 'h|sc|id|ô': {at, sig, files:[{p, n, t, s}]} }.
+   Máy khác chỉ tải file về khi cần: sự kiện đang mở, hoặc sự kiện còn BS chưa gửi thanh toán. */
+const HS_CLOUD_KEEP = 90 * 86400000, HS_BUCKET = 'hoso', hsCloudSeen = new Set();
+const hsCloudOn = () => !!(SYNC_ON && sync.user && sync.client);
+const hsSig = l => l.map(f => `${f.name}:${f.size}`).join('|');
+let hsCloudBusy = new Set(), hsCloudChain = Promise.resolve(), hsCloudMigrating = false;
+async function hsShrink(f) {   // ảnh chụp lớn: thu về 2000px trước khi lưu lên tài khoản (ghép PDF vẫn dùng 1600px)
+  if (!hsIsImg(f) || f.size < 1.5e6) return f;
+  try { const im = await createImageBitmap(f), k = Math.min(1, 2000 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+    c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .85)); return b && b.size < f.size ? new File([b], f.name.replace(/\.\w+$/, '') + '.jpg', {type:'image/jpeg'}) : f; } catch (e) { return f; }
+}
+function hsCloudQueue(fn) { hsCloudChain = hsCloudChain.then(fn).catch(e => console.warn('hs cloud', e)); return hsCloudChain; }
+async function hsCloudPut(k, l) {
+  const st = sync.client.storage.from(HS_BUCKET), uid = sync.user.id, [, sc, id, slot] = k.split('|'), old = state.hsCloud?.[k], sig = hsSig(l);
+  if (old?.sig === sig) return;
+  const files = [], stamp = Date.now().toString(36);
+  for (const [i, f0] of l.entries()) {
+    const f = await hsShrink(f0), ext = (f.name.match(/\.(\w{1,5})$/)?.[1] || (f.type.includes('pdf') ? 'pdf' : 'jpg')).toLowerCase(), p = `${uid}/${sc}/${id}/${slot}/${stamp}-${i}.${ext}`;
+    const {error} = await st.upload(p, f, {contentType:f.type || 'application/octet-stream', upsert:true}); if (error) throw error;
+    files.push({p, n:f0.name, t:f.type, s:f.size});
+  }
+  if (old?.files?.length) await st.remove(old.files.map(x => x.p).filter(p => !files.some(y => y.p === p)));
+  (state.hsCloud ||= {})[k] = {at:Date.now(), sig, files}; if (state.hsCloudGone) delete state.hsCloudGone[k]; save(true);
+}
+async function hsCloudDel(k) {
+  const old = state.hsCloud?.[k]; if (!old) return;
+  if (old.files?.length) await sync.client.storage.from(HS_BUCKET).remove(old.files.map(x => x.p));
+  delete state.hsCloud[k]; (state.hsCloudGone ||= {})[k] = Date.now(); save(true);
+}
+// tải về máy những ô còn thiếu của các sự kiện cần làm
+async function hsCloudEnsure(evIds) {
+  if (!hsCloudOn()) return 0; await hsRestored;
+  const ids = new Set(); for (const id of evIds) { ids.add('e|' + id); for (const e of engsOf(id)) ids.add('b|' + e.id); }
+  const st = sync.client.storage.from(HS_BUCKET); let n = 0;
+  // máy khác đã xoá ô này sau lần sửa cuối trên máy này → xoá theo
+  for (const [k, at] of Object.entries(state.hsCloudGone || {})) {
+    const [, sc, id, slot] = k.split('|'); if (!ids.has(sc + '|' + id) || !hsFiles[sc]?.[id]?.[slot]?.length || (hsLocalAt.get(k) || 0) > at) continue;
+    delete hsFiles[sc][id][slot]; hsSaved.delete(k); hsLocalAt.delete(k); await acTx('readwrite', o => o.delete(k)); n++;
+  }
+  for (const [k, c] of Object.entries(state.hsCloud || {})) {
+    const [, sc, id, slot] = k.split('|'); if (!ids.has(sc + '|' + id) || hsCloudBusy.has(k)) continue;
+    const box = (hsFiles[sc] ||= {})[id] ||= {}, cur = box[slot] || [];
+    if (cur.length && (hsSig(cur) === c.sig || (hsLocalAt.get(k) || 0) >= c.at)) continue;   // giống nhau, hoặc bản trên máy mới hơn (đang chờ tải lên)
+    hsCloudBusy.add(k);
+    try {
+      const l = []; for (const x of c.files) { const {data, error} = await st.download(x.p); if (error) throw error; l.push(new File([data], x.n, {type:x.t || data.type})); }
+      box[slot] = l; hsSaved.set(k, [...l]); hsLocalAt.set(k, c.at); n++;
+      const rec = []; for (const f of l) rec.push({name:f.name, type:f.type, buf:await f.arrayBuffer(), text:''});
+      await acTx('readwrite', o => o.put({at:c.at, files:rec}, k));
+    } catch (e) { console.warn('hs download', k, e); } finally { hsCloudBusy.delete(k); }
+  }
+  if (n && ui.view === 'events' && ui.eventId && !modals.length) { const y = scrollY; render(); scrollTo(0, y); }
+  return n;
+}
+// sau mỗi lần đồng bộ: xoá file quá 90 ngày, tải trước hồ sơ của sự kiện còn BS chưa gửi thanh toán
+async function hsCloudAfterPull() {
+  if (!hsCloudOn()) return;
+  const old = Object.entries(state.hsCloud || {}).filter(([, c]) => Date.now() - c.at > HS_CLOUD_KEEP).map(([k]) => k);
+  if (old.length) await hsCloudQueue(async () => { for (const k of old) await hsCloudDel(k); });
+  for (const [k, at] of Object.entries(state.hsCloudGone || {})) if (Date.now() - at > HS_CLOUD_KEEP) delete state.hsCloudGone[k];
+  await hsRestored;
+  const up = [...hsSaved.entries()].filter(([k, l]) => l.length && !state.hsCloud?.[k] && !hsCloudBusy.has(k) && (hsLocalAt.get(k) || 0) > (state.hsCloudGone?.[k] || 0) && Date.now() - (hsLocalAt.get(k) || 0) < HS_CLOUD_KEEP);
+  if (up.length && !hsCloudMigrating) { hsCloudMigrating = true; hsCloudQueue(async () => { try { for (const [k, l] of up) if (!state.hsCloud?.[k]) await hsCloudPut(k, l); } finally { hsCloudMigrating = false; } }); }
+  const work = state.events.filter(ev => !evDone(ev) && (engsOf(ev.id).some(e => !e.cancelled && !e.sentAt) || (ev.date && daysFrom(ev.date, today()) <= 30))).map(ev => ev.id);
+  if (work.length) hsCloudEnsure(work);
+}
+async function hsForget() {
+  for (const sc of Object.keys(hsFiles)) hsFiles[sc] = {}; hsSaved.clear(); hsLocalAt.clear(); hsCloudSeen.clear();
+  try { const keys = (await acTx('readonly', o => o.getAllKeys())).filter(k => String(k).startsWith('h|')); for (const k of keys) await acTx('readwrite', o => o.delete(k)); } catch (e) {}
 }
 
 /* --- đưa file vào ô --- */
@@ -6016,12 +6095,12 @@ async function concurBuild(ev) {
   }
 }
 async function concurDownload(ev) {
-  try { busy('Đang ghép PDF Concur…'); const b = await concurBuild(ev); busy(false); const blob = new Blob([b], {type:'application/pdf'});
+  try { await hsCloudEnsure([ev.id]); busy('Đang ghép PDF Concur…'); const b = await concurBuild(ev); busy(false); const blob = new Blob([b], {type:'application/pdf'});
     if (await saveFile(concurName(ev), blob)) { ev.concurAt = Date.now(); save(true); hsRender(); toast(`Đã tải ${concurName(ev)} (${mgSize(blob.size)})${blob.size > concurMax() ? ` — vẫn quá ${R().hs?.concurMB || 5}MB, bớt trang hoặc ảnh` : ''}.`, blob.size > concurMax() ? {kind:'err'} : {}); }
   } catch (err) { HS_Q = {max:1600, q:.82}; busy(false); toast(err.message || String(err), {kind:'err'}); }
 }
 async function hsDownload(list, zipName) {
-  try {
+  try { await hsCloudEnsure([...new Set(list.map(e => e.eventId))]);
     if (list.length === 1) { busy('Đang ghép PDF…'); const b = await hsBuild(list[0]); busy(false); const blob = new Blob([b], {type:'application/pdf'});
       if (await saveFile(hsName(list[0]), blob)) { list[0].hsAt = Date.now(); save(true); hsRender(); toast(`Đã tải ${hsName(list[0])} (${mgSize(blob.size)})`); } return; }
     const PizZip = await needZip(), z = new PizZip(); let i = 0;
@@ -6033,6 +6112,7 @@ async function hsDownload(list, zipName) {
 // Thanh toán: 1 file .zip gồm file YCTT (nhiều BS) + mỗi BS 1 PDF hồ sơ
 async function payExportZip() {
   const ids = sortEngs(payEligible().filter(e => ui.paySel.has(e.id))).map(e => e.id); if (!ids.length) return toast('Chưa chọn BS nào.');
+  await hsCloudEnsure([...new Set(ids.map(id => engById(id)?.eventId).filter(Boolean))]);
   const es = ids.map(engById), need = es.filter(e => +e.fee > 0), miss = need.filter(e => !hsReady(e));
   if (miss.length) return toast(`Thiếu hồ sơ: ${miss.map(e => `${hcpById(e.hcpId)?.name} (${hsMissing(e).join(', ')})`).join('; ')}. Bổ sung ở trang sự kiện.`, {kind:'err'});
   const reqDate = ui.reqDate || today(), fname = `Yêu cầu thanh toán hợp đồng HCP - ${dmyDot(reqDate)}.xlsx`;
@@ -6357,7 +6437,7 @@ window.addEventListener('storage', e => { if (e.key === STORE_KEY && e.newValue)
 render();
 acRestore();
 mgRestore();
-hsRestore();
+const hsRestored = hsRestore();
 syncInit();
 </script>
 
