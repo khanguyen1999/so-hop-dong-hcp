@@ -868,6 +868,11 @@ body{font-size:14.5px;font-feature-settings:normal;font-variant-numeric:tabular-
   .tbl-evlist td.c-fee::before{content:"Tổng phí "!important;display:inline!important;width:auto!important;font-weight:400;font-size:13px;color:var(--muted)}
   .hs-bh .hs-nm{flex:1 1 auto;min-width:0}
 }
+
+.wk-i .t-title{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:15px}
+.wk-i .t-title .sev{margin:0;font-size:12px;min-width:0;text-transform:none}
+.wk-i .t-ev{font-size:13.5px;margin-top:2px}.wk-i .t-ev a{color:var(--ink);text-decoration:none}.wk-i .t-ev a:hover{color:var(--accent);text-decoration:underline}
+@media (max-width:640px){.wk-i .t-act{padding-left:0}}
 </style>
 </head>
 <body>
@@ -3416,7 +3421,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.21.3';
+const APP_VER = '2026.12.21.4';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -5721,10 +5726,14 @@ function weekHtml() {
   }
   rows.sort((a, b) => a.key.localeCompare(b.key) || a.ev.date.localeCompare(b.ev.date));
   const groups = [['Quá hạn', r => r.n.due && r.n.due < t], ['Tuần này', r => !(r.n.due && r.n.due < t) && r.key <= eow], ['Tuần sau', r => !(r.n.due && r.n.due < t) && r.key > eow]];
-  const row = ({ev, n}) => { const sev = n.due ? dueSev(n.due, t) : 'info';
-    return `<div class="wk-i"><span class="sev ${sev}">${fmtDate(n.due || ev.date).slice(0, 5)}</span>
-      <div class="t-body"><div class="t-title"><a href="#su-kien" data-act="open-event" data-id="${ev.id}">${esc(ev.name.replace(/^\d{8}\s*[-–]\s*/, ''))}</a></div>
-        <div class="t-sub"><b>${esc(n.l)}</b>${n.due ? ` · ${dlWhen(n.due, t)}` : ''} · event ${weekday(ev.date)} ${fmtDate(ev.date).slice(0, 5)}</div></div>
+  // Nhãn trái nói thẳng mức gấp (trễ / còn mấy ngày), ngày cụ thể ghi ở dòng dưới
+  const urg = (ev, n) => { if (n.due) { const d = daysFrom(t, n.due); return [d < 0 ? `Trễ ${-d} ngày` : d === 0 ? 'Hạn hôm nay' : `Còn ${d} ngày`, dueSev(n.due, t)]; }
+    const d = daysFrom(t, ev.date); return d < 0 ? [`Event qua ${-d} ngày`, -d > 7 ? 'warn' : 'info'] : d === 0 ? ['Event hôm nay', 'warn'] : [`Event còn ${d} ngày`, 'info']; };
+  const row = ({ev, n}) => { const [lbl, sev] = urg(ev, n);
+    return `<div class="wk-i">
+      <div class="t-body"><div class="t-title"><span class="sev ${sev}">${lbl}</span><span>${esc(n.l)}</span></div>
+        <div class="t-ev"><a href="#su-kien" data-act="open-event" data-id="${ev.id}">${esc(evTitle(ev))}</a></div>
+        <div class="t-sub">Event ${weekday(ev.date)} ${fmtDate(ev.date).slice(0, 5)}${n.due ? ` · Hạn ${weekday(n.due)} ${fmtDate(n.due).slice(0, 5)}` : ''}</div></div>
       <div class="t-act">${n.btns.split('</button>')[0] ? n.btns.split('</button>')[0] + '</button>' : ''}</div></div>`; };
   const body = groups.map(([l, fn]) => { const g = rows.filter(fn); return g.length ? `<div class="wk-h">${l} · ${g.length}</div>${g.map(row).join('')}` : ''; }).join('');
   return `<section class="panel"><div class="panel-h"><h2>Việc theo tuần</h2><div class="actions">${rulesOn() ? `<button class="btn sm" data-act="ics-all" title="Mỗi hạn 1 sự kiện cả ngày, nhắc 9h sáng hôm trước">${I.down} Lịch .ics</button>` : ''}</div></div>
