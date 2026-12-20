@@ -7,8 +7,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
-<meta name="theme-color" content="#eef2f8">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
+<meta name="theme-color" content="#eef4f1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sổ HĐ HCP">
@@ -801,6 +801,72 @@ body{font-size:14.5px;font-feature-settings:normal;font-variant-numeric:tabular-
   .cx{padding:0 12px 12px}
   .wk-i{margin:0 6px}.wk-h{padding-inline:16px}
   .modal,.modal.wide,.modal.narrow{border-radius:24px 24px 0 0}
+}
+/* Danh sách BS: chữ tắt tên trong vòng tròn màu theo bệnh viện */
+.hn{display:flex;gap:12px;align-items:center;min-width:0}.hn-b{min-width:0}
+.av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:13.5px;font-weight:700;letter-spacing:.3px;background:var(--av-bg,#e8ecf2);color:var(--av-fg,#3e4a5f)}
+.hn-t{font-size:12.5px;font-weight:500;color:var(--muted-2)}
+.hosp-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--av-fg);margin-right:6px;vertical-align:1px}
+:root[data-theme="dark"] .av{background:color-mix(in srgb,var(--av-fg) 35%,#161e2d);color:#fff}
+@media (max-width:640px){
+  /* bảng thành danh sách thẻ tách rời, không kẻ dòng trong thẻ */
+  .panel>.tbl-wrap,.panel>div>.tbl-wrap{margin:0;border:0;border-radius:0;overflow:visible}
+  .tbl td{border:0}
+  .panel .tbl tbody{display:grid;gap:8px;padding:4px 10px 12px}
+  .panel .tbl tbody tr{background:var(--surface-2);border:0;border-radius:16px;padding:12px 14px}
+  .panel .tbl tbody tr.clickable:active{background:var(--accent-soft)}
+  .tbl-hcp tbody tr{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}
+  .tbl-hcp .t-main{font-size:15.5px;line-height:1.3}
+  .tbl-hcp .hn-t{display:block;font-size:12px}
+  .tbl-hcp td:nth-child(2),.tbl-hcp td.c-year{padding-left:52px!important}
+  .tbl-hcp td:nth-child(2){font-size:13px}
+  .tbl-hcp td:nth-child(2) .cv>div,.tbl-hcp td:nth-child(2) .t-sub{display:block!important;margin-top:2px}.tbl-hcp td:nth-child(2) .cv>div:first-child::after{content:none!important}
+  .tbl-hcp td.c-year .mono{font-weight:600}
+  .tbl-hcp td:last-child{align-self:center}
+}
+/* ================= Màu riêng cho app HCP: xanh lá (không trùng navy của FC) ================= */
+:root{
+  --bg:#eef4f1; --surface:#ffffff; --surface-2:#f3f7f5; --ink:#15261f; --muted:#4a6358; --muted-2:#5e7169; --line:#e1eae5; --line-strong:#c4d6cc;
+  --accent:#1e6b4c; --accent-hover:#155139; --accent-ink:#ffffff; --accent-soft:#e3f2ea; --hdr-ink:#2a4a3c; --hdr-line:#cde2d6;
+  --ok:#1f7a45; --ok-soft:#e1f2e7; --s-sent:#2f5fa8; --s-ready:#6f93cf; --s-paid:#1f7a45;
+  --scrim:rgba(16,38,28,.38); --shadow:0 16px 48px rgba(20,60,42,.18);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1714; --surface:#15211c; --surface-2:#1b2a24; --ink:#e3efe9; --muted:#a2bbb0; --muted-2:#8aa197; --line:#24362e; --line-strong:#37503f;
+  --accent:#7fd0a8; --accent-hover:#9ddcbc; --accent-ink:#0b2419; --accent-soft:#1c3a2d; --hdr-ink:#c4e2d3; --hdr-line:#2a4a3c; --s-sent:#7fa6e0; --s-paid:#5fbf85;
+}}
+:root[data-theme="dark"]{
+  --bg:#0e1714; --surface:#15211c; --surface-2:#1b2a24; --ink:#e3efe9; --muted:#a2bbb0; --muted-2:#8aa197; --line:#24362e; --line-strong:#37503f;
+  --accent:#7fd0a8; --accent-hover:#9ddcbc; --accent-ink:#0b2419; --accent-soft:#1c3a2d; --hdr-ink:#c4e2d3; --hdr-line:#2a4a3c; --s-sent:#7fa6e0; --s-paid:#5fbf85;
+}
+.input,select.input,textarea.input{border-color:#d3e0d8}
+.input:focus,select.input:focus,textarea.input:focus{box-shadow:0 0 0 3px #d6eadf}
+.tbl tbody tr.clickable:hover td{background:#f6faf8}
+.cx-i{color:#0f3b2b}.cx-i .btn{background:#a6d8bf;color:#0f3b2b}
+/* tách thông tin cho dễ phân biệt */
+.ev-head h1{font-size:24px;line-height:1.25;letter-spacing:-.3px}
+.tbl-ev .hn{align-items:flex-start}.tbl-ev .hn .av,.tbl-pay .hn .av{margin-top:2px}
+.tbl-ev .t-main{font-size:15px}
+.tbl td:has(> .hn){min-width:240px}.tbl-ev td:first-child{min-width:300px}.tbl-ev td:nth-child(2){min-width:220px}.tbl-ev .hn .t-sub{line-height:1.4}
+.hs-bh{flex-wrap:wrap;align-items:center;gap:6px 10px}.hs-bh .av{width:30px;height:30px;font-size:11px}
+.hs-bh .hs-act{order:3}.hs-bh em{order:4;flex-basis:100%;padding-left:40px;font-weight:500}
+.hs-bs{padding-bottom:4px}
+@media (max-width:640px){
+  .ev-tabs button{white-space:nowrap;font-size:13.5px;padding:8px 4px 10px}.ev-tabs .tab-i{display:none}
+  .ev-head{gap:12px}.ev-head h1{font-size:19px}
+  .ev-head .big-date{padding:8px 10px}.ev-head .big-date b{font-size:22px}
+  .tbl-ev tbody tr>td:not(:first-child),.tbl-pay tbody tr>td:not(:first-child):not(.c-check){padding-left:52px!important}
+  .tbl-ev td.num{font-weight:600;color:var(--ink)}
+  .pay-gm{display:none}
+  .tbl-evlist .t-main{font-size:14.5px;line-height:1.35}
+  .tbl-evlist td.c-fee{font-weight:600}
+  .hs-bh em{padding-left:0}
+  .tbl-evlist tbody tr{grid-template-columns:58px minmax(0,1fr)!important}
+  .tbl-evlist .ev-date small{display:block;white-space:nowrap;font-size:11px}
+  .tbl-evlist .ev-venue{display:block;margin-top:3px}
+  .tbl-evlist td.c-bs,.tbl-evlist td.c-fee,.tbl-evlist td:nth-child(5){grid-column:2/-1!important;text-align:left!important}
+  .tbl-evlist td.c-fee::before{content:"Tổng phí "!important;display:inline!important;width:auto!important;font-weight:400;font-size:13px;color:var(--muted)}
+  .hs-bh .hs-nm{flex:1 1 auto;min-width:0}
 }
 </style>
 </head>
@@ -2183,7 +2249,7 @@ function renderRail() {
   const due = !sync.user && state.changes > 0 && (days === null || days >= 7) && state.hcps.length > 0;
   $('#rail').innerHTML = `
     <div class="brand">
-      <svg width="34" height="34" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#284A84"/><path d="M150 104h160l66 66v226a22 22 0 0 1-22 22H150a22 22 0 0 1-22-22V126a22 22 0 0 1 22-22z" fill="#fff"/><path d="M310 104v44a22 22 0 0 0 22 22h44z" fill="#C9D8EE"/><path d="M160 300h46l20-52 34 104 26-74 14 22h50" fill="none" stroke="#284A84" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle cx="350" cy="300" r="18" fill="#F2A93B"/></svg>
+      <svg width="34" height="34" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#1E6B4C"/><path d="M150 104h160l66 66v226a22 22 0 0 1-22 22H150a22 22 0 0 1-22-22V126a22 22 0 0 1 22-22z" fill="#fff"/><path d="M310 104v44a22 22 0 0 0 22 22h44z" fill="#CDE8DA"/><path d="M160 300h46l20-52 34 104 26-74 14 22h50" fill="none" stroke="#1E6B4C" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle cx="350" cy="300" r="18" fill="#F2A93B"/></svg>
       <div><b>Sổ hợp đồng HCP</b><span>Speaker Agreement · YCTT</span></div>
       <strong class="rail-title">${esc(ui.view === 'accrual' ? 'Accrual' : (nav.find(n => n[0] === ui.view) || nav[0])[1])}</strong>
     </div>
@@ -2250,6 +2316,7 @@ function eventIssues(ev, t = today()) {
   return out;
 }
 const shortName = n => clean(n).split(' ').slice(-2).join(' ');
+const evTitle = ev => (ev.name || '').replace(/^\d{8}\s*[-–]\s*/, '') || ev.name || '';
 function buildTodos() {
   const t = today(); const out = [], rank = {crit:0, warn:1, info:2};
   const evs = state.events.filter(ev => ev.date && !evDone(ev) && ((ev.date >= t && daysFrom(t, ev.date) <= 21) || needsReport(ev) || evDeadlines(ev).some(x => !x.done && daysFrom(t, x.date) <= 7))).sort((a, b) => a.date.localeCompare(b.date));
@@ -2290,6 +2357,18 @@ function viewHcps() {
     <div id="hcp-table">${hcpTable()}</div>
   </section>`;
 }
+// Màu theo bệnh viện + chữ tắt tên: nhìn lướt là phân biệt BS, cùng BV thì cùng màu
+const AV_TONES = [['#e3ebf8', '#284a84'], ['#dcf1ee', '#0e6f65'], ['#efe7fa', '#6b45a8'], ['#fbefd9', '#8a5a00'], ['#fbe6ee', '#a3305f'], ['#e2f1e6', '#1f6b3c'], ['#e8ecf2', '#3e4a5f'], ['#fde8df', '#a4441c']];
+const hospKey = s => norm(s || '').replace(/^(benh vien|bv)\s*(da khoa)?\s*/, '').replace(/\s*(tp\.?\s*hcm|tphcm|ha noi|co so \d+)\s*$/, '').split(/\s+/).slice(0, 3).join(' ');
+// BV nhiều BS nhất lấy màu trước, để các BV hay gặp không trùng màu nhau
+let toneMap = null, toneSig = '';
+function hospTone(hosp) {
+  const sig = state.hcps.length + '|' + (state.hcps[0]?.id || '');
+  if (!toneMap || toneSig !== sig) { const c = new Map(); for (const h of state.hcps) { const k = hospKey(h.hospital); if (k) c.set(k, (c.get(k) || 0) + 1); }
+    toneMap = new Map([...c].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k], i) => [k, i % AV_TONES.length])); toneSig = sig; }
+  const k = hospKey(hosp), i = k && toneMap.has(k) ? toneMap.get(k) : 6; const [bg, fg] = AV_TONES[i]; return `--av-bg:${bg};--av-fg:${fg}`; }
+const avInitials = name => { const w = clean(name).split(' ').filter(Boolean); return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : (w[0] || '?').slice(0, 2)).toUpperCase(); };   // chữ đầu họ + chữ đầu tên: Ngô Đồng Dũng → ND
+const avatarHtml = h => `<span class="av" style="${hospTone(h.hospital)}" title="${esc(h.hospital || '')}">${esc(avInitials(h.name))}</span>`;
 function hcpTable() {
   if (!state.hcps.length) return `<div class="empty"><b>Chưa có bác sĩ nào</b>Nhập từ file Excel YCTT / hợp đồng cũ, hoặc thêm tay.</div>`;
   const q = norm(ui.hcpQ); const year = today().slice(0, 4); const tot = yearTotals(year), cap = +state.settings.annualCap || 0;
@@ -2299,8 +2378,8 @@ function hcpTable() {
   return `<div class="tbl-wrap"><table class="tbl tbl-hcp"><thead><tr><th>Bác sĩ</th><th>Khoa · Bệnh viện</th><th>Liên hệ</th><th class="num">Năm ${year}</th><th>Hồ sơ</th></tr></thead><tbody>
   ${list.map(h => { const ess = hcpMissing(h, 'essential'); const forHd = [...new Set([...hcpMissing(h), ...hcpMissing(h, 'pay')])].filter(x => !ess.includes(x) && x !== 'Địa chỉ'); const t = tot.get(h.id);
     return `<tr class="clickable" data-act="edit-hcp" data-id="${h.id}">
-      <td><div class="t-main">${esc(h.title ? h.title + ' ' : '')}${esc(h.name)}</div><div class="t-sub">${[h.tier, h.specialty].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</div></td>
-      <td><div>${esc(h.position || h.khoa) || '<span class="muted">—</span>'}</div><div class="t-sub">${esc(h.hospital)}</div></td>
+      <td><div class="hn">${avatarHtml(h)}<div class="hn-b"><div class="t-main">${h.title ? `<span class="hn-t">${esc(h.title)}</span> ` : ''}${esc(h.name)}</div><div class="t-sub">${[h.tier, h.specialty].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</div></div></div></td>
+      <td><div>${esc(h.position || h.khoa) || '<span class="muted">—</span>'}</div><div class="t-sub">${h.hospital ? `<span class="hosp-dot" style="${hospTone(h.hospital)}"></span>` : ''}${esc(h.hospital)}</div></td>
       <td><div class="mono">${esc(h.phone)}</div><div class="t-sub">${esc(h.email)}</div></td>
       <td class="num c-year">${t ? `<div class="mono ${cap && t.sum >= cap * 0.8 ? 'over-cap' : ''}" ${cap && t.sum >= cap * 0.8 ? `title="Gần / vượt trần ${fmtVND(cap)}/năm"` : ''}><span class="m-only">${year}: </span>${fmtVND(t.sum)}</div><div class="t-sub">${t.n} lượt</div>` : '<span class="muted">—</span>'}</td>
       <td>${ess.length ? `<div class="miss">${ess.map(m => `<span class="tag crit">${m}</span>`).join('')}</div>` : forHd.length ? `<span class="tag" title="Khi làm hợp đồng / thanh toán cần thêm: ${esc(forHd.join(', '))}">Chưa đủ cho HĐ · ${forHd.length}</span>` : '<span class="tag ok">Đủ</span>'}</td></tr>`; }).join('')}
@@ -2321,7 +2400,7 @@ function viewEvents() {
     const {d, m, y} = ev.date ? isoParts(ev.date) : {};
     return `<tr class="clickable ${evDone(ev) && ui.evFilter !== 'done' ? 'ev-done' : ''}" data-act="open-event" data-id="${ev.id}">
       <td class="nowrap"><div class="ev-date">${ev.date ? `${pad(d)}/${pad(m)}<small>${weekday(ev.date)} · ${y}</small>` : '—'}</div></td>
-      <td><div class="t-main">${esc(ev.name)}</div><div class="t-sub">${productFor(ev) ? `<span class="tag acc">${esc(prodLabel(productFor(ev)))}</span> ` : '<span class="tag crit">Chưa chọn SP</span> '}${esc(ev.venue || '')}${ev.imported === 'yctt' ? ' <span class="tag">nhập từ YCTT</span>' : ''}${evDone(ev) ? ' <span class="tag ok">Đã xong</span>' : ''}</div></td>
+      <td><div class="t-main" title="${esc(ev.name)}">${esc(evTitle(ev))}</div><div class="t-sub">${productFor(ev) ? `<span class="tag acc">${esc(prodLabel(productFor(ev)))}</span> ` : '<span class="tag crit">Chưa chọn SP</span> '}<span class="ev-venue">${esc(ev.venue || '')}</span>${ev.imported === 'yctt' ? ' <span class="tag">nhập từ YCTT</span>' : ''}${evDone(ev) ? ' <span class="tag ok">Đã xong</span>' : ''}</div></td>
       <td class="c-bs"><div>${live.map(e => esc(hcpById(e.hcpId)?.name || '?')).join(', ') || `<span class="muted">${(ev.agFormat || agFormat(ev)) === 'mod' ? 'Chưa có BS' : esc(AG_FORMATS.find(x => x[0] === (ev.agFormat || agFormat(ev)))?.[1] || '')}</span>`}</div><div class="t-sub">${live.length ? live.length + ' BS' : ''}</div></td>
       <td class="num mono c-fee">${sum ? fmtVND(sum) : '—'}</td>
       <td><div class="mini" title="${Object.entries(counts).map(([s, n]) => `${STAGE[s].label}: ${n}`).join(' · ')}">${['prep','ready','held','sent','paid'].map(s => counts[s] ? `<span class="${STAGE[s].cls}" style="flex:${counts[s]}"></span>` : '').join('')}</div>
@@ -2362,7 +2441,7 @@ function viewEventDetail(ev) {
   return `<button class="back" data-act="nav" data-v="events">${I.back} Sự kiện</button>
   <div class="page-h"><div class="ev-head">
       <div class="big-date">${ev.date ? `<b>${pad(d)}/${pad(m)}</b><span>${weekday(ev.date)} · ${y}</span>` : '<b>—</b>'}</div>
-      <div><h1>${esc(ev.name)}</h1>
+      <div><h1 title="${esc(ev.name)}">${esc(evTitle(ev))}</h1>
         <div class="ev-meta"><span>${esc(ev.venue || 'Chưa có địa điểm')}</span>${ev.date ? `<span>${relDays(ev.date)}</span>` : ''}</div>
         <div class="ev-meta">${p ? `<span class="tag acc">${esc(p.brand || prodLabel(p))}</span>` : `<span class="tag crit">Chưa chọn sản phẩm</span>`}
         <span class="tag">${esc(kindRow(ev)[1])}</span>${mealOf(ev)[0] ? `<span class="tag">${esc(mealOf(ev)[1])}${+ev.mealBudget ? ' · ' + fmtVND(ev.mealBudget) : ''}</span>` : ''}${evDone(ev) ? '<span class="tag ok">Đã xong</span>' : ''}${live.length ? `<span class="mono">${live.length} BS · ${fmtVND(sum)} VND</span>` : clean(ev.agTopic) ? `<span>${esc(ev.agTopic)}</span>` : ''}</div></div></div>
@@ -2373,7 +2452,7 @@ function viewEventDetail(ev) {
     ${es.length ? `<div class="tbl-wrap"><table class="tbl tbl-ev"><thead><tr><th>Bác sĩ</th><th>Vai trò · Chủ đề</th><th class="num">Phí</th><th>Tiến độ</th><th></th></tr></thead><tbody>
     ${es.map(e => { const h = hcpById(e.hcpId); const miss = hcpMissing(h); const st = stageOf(e);
       return `<tr>
-        <td><a href="#bac-si" class="t-main" data-act="edit-hcp" data-id="${e.hcpId}">${esc(h?.name || 'BS đã xoá')}</a><div class="t-sub">${esc(h?.position || h?.khoa || '')}${h?.hospital ? ' · ' + esc(h.hospital) : ''}</div>${miss.length ? `<div class="miss">${miss.map(x => `<span class="tag crit">${x}</span>`).join('')}</div>` : ''}</td>
+        <td><div class="hn">${h ? avatarHtml(h) : ''}<div class="hn-b"><a href="#bac-si" class="t-main" data-act="edit-hcp" data-id="${e.hcpId}">${esc(h?.name || 'BS đã xoá')}</a><div class="t-sub">${esc(h?.position || h?.khoa || '')}</div><div class="t-sub">${h?.hospital ? `<span class="hosp-dot" style="${hospTone(h.hospital)}"></span>${esc(h.hospital)}` : ''}</div>${miss.length ? `<div class="miss">${miss.map(x => `<span class="tag crit">${x}</span>`).join('')}</div>` : ''}</div></div></td>
         <td style="max-width:340px"><div>${esc(e.role)}${e.duration ? ` · ${esc(e.duration)} phút` : ''}</div><div class="t-sub">${esc(e.topic) || '<span class="tag warn">Chưa có chủ đề</span>'}</div></td>
         <td class="num mono"><span class="m-only">Phí </span>${fmtVND(e.fee)}</td>
         <td title="${esc(stageLabel(e))}">${stepper(e)}</td>
@@ -2431,8 +2510,8 @@ function viewPay() {
         if (!e.veevaAt) flags.push('<span class="tag warn">Chưa Veeva</span>'); if (ev.date > today()) flags.push('<span class="tag">Chưa diễn ra</span>');
         const gm = gmLocation(e, h, ev); if (!gm) flags.push(`<a href="#su-kien" class="tag crit" data-act="edit-event" data-id="${ev.id}">Thiếu nơi tổ chức</a>`);
         return `<tr><td class="c-check"><input type="checkbox" data-pay="${e.id}" ${ui.paySel.has(e.id) ? 'checked' : ''} aria-label="Chọn ${esc(h?.name)}"></td>
-        <td><a href="#bac-si" class="t-main" data-act="edit-hcp" data-id="${e.hcpId}">${esc(h?.name)}</a><div class="t-sub">${esc(h?.tier || '')}</div></td>
-        <td><div class="mono small">${fmtDate(ev.date)}</div><div class="t-sub">${esc(ev.name)}</div>${gm ? `<div class="t-sub">GM: ${esc(gm)}</div>` : ''}</td>
+        <td><div class="hn">${h ? avatarHtml(h) : ''}<div class="hn-b"><a href="#bac-si" class="t-main" data-act="edit-hcp" data-id="${e.hcpId}">${esc(h?.name)}</a><div class="t-sub">${esc([h?.tier, shortHosp(h?.hospital || '')].filter(Boolean).join(' · '))}</div></div></div></td>
+        <td><div class="small"><b class="mono">${fmtDate(ev.date)}</b></div><div class="t-sub" title="${esc(ev.name)}">${esc(evTitle(ev))}</div>${gm ? `<div class="t-sub pay-gm">GM: ${esc(gm)}</div>` : ''}</td>
         <td>${esc(e.role)}</td><td class="num mono">${fmtVND(e.fee)}</td>
         <td><div class="miss">${mp.map(x => `<span class="tag crit">${x}</span>`).join('')}${flags.join('')}${!mp.length && !flags.length ? '<span class="tag ok">Đủ</span>' : ''}${hsPayTag(e)}</div></td>
         <td><input class="inline-note" data-note="${e.id}" value="${esc(e.payNote)}" placeholder="—"></td></tr>`; }).join('')}
@@ -3333,7 +3412,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.20.6';
+const APP_VER = '2026.12.21.2';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -5747,7 +5826,7 @@ function hsPanelHtml(ev) {
     <div class="ac-v hs-ve">${evSlots.join('')}</div>
     ${f !== 'bd' && !allV && !hsHasV(v) ? `<button class="linkbtn" style="margin-top:6px" data-act="hs-slot" data-sc="e" data-id="${ev.id}" data-s="all">Có sẵn 1 PDF Veeva gồm đủ các trang</button>` : ''}
     ${es.map(e => { const h = hcpById(e.hcpId), mAll = hsMissing(e), m = mAll.filter(x => !shared.includes(x)), done = e.hsAt && !mAll.length;
-      return `<div class="hs-bs"><div class="ac-lb hs-bh"><span class="hs-nm">${esc(h?.name || 'BS')}</span>${m.length ? `<em>Thiếu ${esc(m.join(', '))}</em>` : mAll.length ? '<em>Đủ phần riêng, chờ file chung</em>' : `<em class="ok">✓ ${done ? 'Đã tải' : 'Đủ'}</em>`}
+      return `<div class="hs-bs"><div class="ac-lb hs-bh">${h ? avatarHtml(h) : ''}<span class="hs-nm">${esc(h?.name || 'BS')}</span>${m.length ? `<em>Thiếu ${esc(m.join(', '))}</em>` : mAll.length ? '<em>Đủ phần riêng, chờ file chung</em>' : `<em class="ok">✓ ${done ? 'Đã tải' : 'Đủ'}</em>`}
         <span class="hs-act">${hsGet(e, 'bc').files.length || hsGet(e, 'sl').files.length ? `<button class="linkbtn" data-act="hs-swap" data-id="${e.id}" title="Đổi chỗ ảnh slide và ảnh sự kiện">⇄ Đổi slide ↔ ảnh</button>` : ''}<button class="btn sm ${mAll.length || done ? '' : 'primary'}" data-act="hs-dl" data-id="${e.id}" ${m.length ? 'disabled' : ''}>${I.down} ${done ? 'Tải lại' : 'Tải PDF'}</button></span></div>
         <div class="ac-v hs-vb">${HS_BS.filter(([k]) => k !== 'emb' || chg).map(([k, l]) => hsSlot('b', e.id, k, l, hsGet(e, k), {two:k === 'sl' || k === 'bc', opt:k === 'emb', hint:k === 'bc' ? hsHint(isOnlineVenue(ev.venue) ? 'bcOnline' : 'bc') : hsHint(k)})).join('')}</div></div>`; }).join('')}
     ${meal ? `<div class="hs-bs"><div class="ac-lb hs-bh"><span class="hs-nm">Concur · bữa ăn ${esc(mealOf(ev)[1].toLowerCase())}</span>${cm.filter(x => !shared.includes(x)).length ? `<em>Thiếu ${esc(cm.filter(x => !shared.includes(x)).join(', '))}</em>` : cm.length ? '<em>Đủ phần riêng, chờ file chung</em>' : `<em class="ok">✓ ${ev.concurAt ? 'Đã tải' : 'Đủ'}</em>`}
