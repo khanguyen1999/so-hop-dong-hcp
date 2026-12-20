@@ -7,8 +7,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
-<meta name="theme-color" content="#0B6B6B">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
+<meta name="theme-color" content="#eef2f8">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sổ HĐ HCP">
@@ -18,7 +18,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: floating left rail (nav + storage status) beside a ledger-style work surface; pipeline stage = colored dot + label everywhere */
 :root{
@@ -665,6 +665,143 @@ details.hs[open]>summary{border-bottom:1px solid var(--line)}
 
 .busy{position:fixed;inset:0;z-index:250;display:grid;place-items:center;background:var(--scrim)}
 .busy div{background:var(--surface);border-radius:12px;padding:16px 20px;box-shadow:var(--shadow);font-weight:500}
+
+/* ================= Giao diện theo app FC Sale (DESIGN.md của FC): nền xám xanh, card trắng bo lớn, 1 màu nhấn navy, nút viên thuốc ================= */
+:root{
+  --bg:#eef2f8; --surface:#ffffff; --surface-2:#f4f6fa; --ink:#16223a; --muted:#4a5f86; --muted-2:#5f6b84; --line:#e6eaf1; --line-strong:#c9d3e3;
+  --accent:#284a84; --accent-hover:#1b3157; --accent-ink:#ffffff; --accent-soft:#e9f0fb; --hdr-ink:#34476b; --hdr-line:#d5e0f2;
+  --warn:#8a4b0c; --warn-soft:#fdf1e4; --crit:#b3261e; --crit-soft:#fdecea; --ok:#1f7a45; --ok-soft:#e3f3ea;
+  --s-prep:#9aa6bd; --s-ready:#6f93cf; --s-held:#c98a12; --s-sent:#284a84; --s-paid:#1f7a45; --s-cancel:#b8c0cf;
+  --scrim:rgba(22,34,58,.38); --shadow:0 16px 48px rgba(27,49,87,.18);
+  --f-display:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --f-body:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --f-mono:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1420; --surface:#161e2d; --surface-2:#1c2638; --ink:#e4eaf5; --muted:#a3b1cc; --muted-2:#8e9bb5; --line:#26324a; --line-strong:#3a4966;
+  --accent:#8fb0e3; --accent-hover:#a9c3ec; --accent-ink:#0e1a33; --accent-soft:#1f2d4a; --hdr-ink:#c3d2ee; --hdr-line:#2c3b5a;
+  --warn:#f0b56a; --warn-soft:#3a2a16; --crit:#f08a80; --crit-soft:#3d1c1a; --ok:#6cc58f; --ok-soft:#17321f;
+  --s-prep:#6f7c96; --s-ready:#7f9fd8; --s-held:#d9a23c; --s-sent:#8fb0e3; --s-paid:#5fbf85; --s-cancel:#4d5870; --scrim:rgba(0,0,0,.6); --shadow:0 16px 48px rgba(0,0,0,.5);
+}}
+:root[data-theme="dark"]{
+  --bg:#0e1420; --surface:#161e2d; --surface-2:#1c2638; --ink:#e4eaf5; --muted:#a3b1cc; --muted-2:#8e9bb5; --line:#26324a; --line-strong:#3a4966;
+  --accent:#8fb0e3; --accent-hover:#a9c3ec; --accent-ink:#0e1a33; --accent-soft:#1f2d4a; --hdr-ink:#c3d2ee; --hdr-line:#2c3b5a;
+  --warn:#f0b56a; --warn-soft:#3a2a16; --crit:#f08a80; --crit-soft:#3d1c1a; --ok:#6cc58f; --ok-soft:#17321f;
+  --s-prep:#6f7c96; --s-ready:#7f9fd8; --s-held:#d9a23c; --s-sent:#8fb0e3; --s-paid:#5fbf85; --s-cancel:#4d5870; --scrim:rgba(0,0,0,.6); --shadow:0 16px 48px rgba(0,0,0,.5);
+}
+body{font-size:14.5px;font-feature-settings:normal;font-variant-numeric:tabular-nums}
+/* khung + thanh trái: không card, icon trong vòng tròn */
+.shell{grid-template-columns:232px minmax(0,1fr);gap:24px}
+.rail{background:transparent;border:0;box-shadow:none;padding:12px 6px;gap:22px}
+.brand b{font-size:18px;font-weight:700;color:var(--accent);letter-spacing:-.2px}
+.brand span{color:var(--muted-2)}
+.nav{gap:6px}
+.nav a{gap:12px;padding:4px 6px;border-radius:999px;color:var(--muted);font-size:15px;font-weight:500}
+.nav a:hover{background:rgba(255,255,255,.55)}
+.nav a svg{width:42px;height:42px;padding:12px;box-sizing:border-box;border-radius:50%;background:var(--surface);border:1px solid var(--line);color:var(--ink);flex:none}
+.nav a[aria-current="page"]{background:none;color:var(--accent);font-weight:600}
+.nav a[aria-current="page"] svg{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.nav a .cnt{background:var(--surface);color:var(--muted)}
+.nav a .cnt.hot{background:var(--crit);color:#fff}
+.nav a[aria-current="page"] .cnt{background:var(--accent-soft);color:var(--accent)}
+.acct{border:0;border-radius:18px;padding:12px 14px}
+.store{border-top:0;background:var(--surface);border-radius:18px;padding:14px}
+.store.with-acct{margin-top:0}
+/* tiêu đề trang */
+.page-h h1{font-size:26px;font-weight:600;letter-spacing:-.4px}
+/* card */
+.panel{border:0;border-radius:24px}
+.panel-h{border-bottom:0;padding:20px 22px 12px}
+.panel-h h2{font-size:18px;font-weight:600;letter-spacing:-.2px}
+.panel-b{padding:12px 22px 20px}
+.panel>.tbl-wrap,.panel>div>.tbl-wrap{margin:0 14px 14px;border:1px solid var(--line);border-radius:16px;overflow:auto}
+.panel>.toolbar+.tbl-wrap,.panel>.toolbar+div>.tbl-wrap{margin-top:0}
+.group-h{background:none;border:0;padding:16px 22px 8px;font-size:12px;color:var(--muted-2)}
+/* bảng: header lavender */
+.tbl th{background:var(--accent-soft);color:var(--hdr-ink);font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;border-bottom:1px solid var(--hdr-line)}
+.tbl td{border-bottom:1px solid var(--line)}
+.tbl tbody tr.clickable:hover td{background:#f7f9fc}
+:root[data-theme="dark"] .tbl tbody tr.clickable:hover td{background:var(--surface-2)}
+/* nút, ô nhập, nhãn: viên thuốc */
+.btn{border-radius:999px;border-color:var(--line-strong);min-height:36px;padding:7px 15px;font-weight:500}
+.btn.sm{border-radius:999px;min-height:30px;padding:4px 12px}
+.btn.primary{font-weight:600}
+.btn.danger{border-color:var(--line-strong)}
+.btn.ghost{border-color:transparent}
+.input,select.input,textarea.input{border-radius:12px;border-color:#d5dceb}
+:root[data-theme="dark"] .input{border-color:var(--line-strong)}
+.input:focus,select.input:focus,textarea.input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px #dbe5f5}
+.tag{border-radius:999px;padding:2px 9px}
+.chip{border-radius:999px}
+.sev{border-radius:999px;padding:3px 9px;letter-spacing:0}
+.seg{border:0;gap:6px;overflow:visible;flex-wrap:wrap}
+.seg button{border:1px solid transparent;border-radius:999px;background:var(--surface-2);color:var(--muted);padding:6px 14px}
+.seg button[aria-pressed="true"]{background:var(--surface);border:1.5px solid var(--accent);color:var(--accent);font-weight:600}
+.callout{border:0;border-radius:16px;background:var(--accent-soft)}
+.callout.warn{background:var(--warn-soft)}
+.kpis{gap:12px}
+.kpi{border:0;border-radius:18px;background:var(--surface-2)}
+/* hộp thoại */
+.modal{border:0;border-radius:24px}
+.ev-fmt button{border-radius:16px}
+.ev-tabs button[aria-selected="true"]{border-bottom-width:2.5px}
+.toast{border-radius:14px}
+/* trang sự kiện */
+.ev-head .big-date{border:0;border-radius:18px}
+.ev-head .big-date b{font-weight:600;letter-spacing:-.6px}
+.nx-vs{background:var(--surface-2)}
+.nx-vs .seg{border-color:var(--line-strong)}
+.nx-crit{background:var(--crit-soft)}
+.ac-slot{border-radius:14px}
+.step .dot{border-color:var(--line-strong)}
+/* Tổng quan */
+.hm{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.hm-main,.hm-side{display:grid;gap:20px;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 22px 22px}
+.tile{background:var(--surface-2);border-radius:18px;padding:16px 18px;display:grid;gap:4px;text-align:left;border:0;cursor:pointer;color:inherit;font:inherit}
+.tile:hover{background:var(--accent-soft)}
+.tile .t-l{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
+.tile .t-n{font-size:30px;font-weight:600;letter-spacing:-.6px;line-height:1.15}
+.tile .t-n small{font-size:14px;font-weight:500;color:var(--muted);letter-spacing:0;margin-left:4px}
+.tile .t-s{font-size:12.5px;color:var(--muted-2)}
+.tile .t-s b{color:var(--ink);font-weight:600}
+.cx{display:grid;gap:12px;padding:0 18px 18px}
+.cx-i{border-radius:20px;padding:16px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 12px;background:var(--accent-soft);color:#10284f}
+.cx-i.warn{background:var(--warn-soft);color:#4a2e0b}
+.cx-i .cx-ic{grid-row:1/span 3;width:40px;height:40px;border-radius:50%;background:var(--surface);display:grid;place-items:center}
+.cx-i .cx-ic svg{width:18px;height:18px}
+.cx-i b{font-size:15px;font-weight:600}
+.cx-i p{margin:0;font-size:13px;opacity:.85}
+.cx-i .btn{grid-column:2;justify-self:start;margin-top:6px;border:0;background:#8fb0e3;color:#10284f;font-weight:600}
+.cx-i.warn .btn{background:#f6c58f;color:#4a2e0b}
+:root[data-theme="dark"] .cx-i,:root[data-theme="dark"] .cx-i.warn{color:var(--ink)}
+.wk-h{background:none;border-top:0;padding:14px 22px 6px;color:var(--muted-2)}
+.wk-i{margin:0 14px;padding:12px 10px;border-top:1px solid var(--line)}
+.wk-h+.wk-i{border-top:0}
+.wk-i .sev{min-width:52px;text-align:center}
+.panel>.wk-i:last-child{margin-bottom:12px}
+@media (max-width:1180px){.hm{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){
+  .shell{grid-template-columns:minmax(0,1fr);gap:14px}
+  .rail{background:var(--bg);border:0;padding-inline:max(16px,env(safe-area-inset-left,0px));gap:10px}
+  .nav{background:var(--surface);border-top:1px solid var(--line)}
+  .nav a{font-size:11.5px;font-weight:500;gap:2px;padding:4px 2px}
+  .nav a svg{width:30px;height:30px;padding:6px;border:0;background:none;color:var(--muted)}
+  .nav a[aria-current="page"]{color:var(--accent);font-weight:600}
+  .nav a[aria-current="page"] svg{background:var(--accent);color:var(--accent-ink);padding:6px;border-radius:50%;box-sizing:border-box}
+  .acct{border:1px solid var(--line);border-radius:999px}
+}
+@media (max-width:640px){
+  .btn{min-height:40px}.btn.sm{min-height:34px}
+  .panel{border-radius:20px}
+  .panel-h{padding:16px 16px 10px}
+  .panel>.tbl-wrap,.panel>div>.tbl-wrap{margin:0 8px 8px;border-radius:14px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 14px 14px}
+  .tile{padding:12px 14px}.tile .t-n{font-size:20px}.tile .t-l{font-size:12.5px}
+  .cx{padding:0 12px 12px}
+  .wk-i{margin:0 6px}.wk-h{padding-inline:16px}
+  .modal,.modal.wide,.modal.narrow{border-radius:24px 24px 0 0}
+}
 </style>
 </head>
 <body>
@@ -2046,7 +2183,7 @@ function renderRail() {
   const due = !sync.user && state.changes > 0 && (days === null || days >= 7) && state.hcps.length > 0;
   $('#rail').innerHTML = `
     <div class="brand">
-      <svg width="34" height="34" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#0B6B6B"/><path d="M150 104h160l66 66v226a22 22 0 0 1-22 22H150a22 22 0 0 1-22-22V126a22 22 0 0 1 22-22z" fill="#fff"/><path d="M310 104v44a22 22 0 0 0 22 22h44z" fill="#CFE6E3"/><path d="M160 300h46l20-52 34 104 26-74 14 22h50" fill="none" stroke="#0B6B6B" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle cx="350" cy="300" r="18" fill="#F2A93B"/></svg>
+      <svg width="34" height="34" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#284A84"/><path d="M150 104h160l66 66v226a22 22 0 0 1-22 22H150a22 22 0 0 1-22-22V126a22 22 0 0 1 22-22z" fill="#fff"/><path d="M310 104v44a22 22 0 0 0 22 22h44z" fill="#C9D8EE"/><path d="M160 300h46l20-52 34 104 26-74 14 22h50" fill="none" stroke="#284A84" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle cx="350" cy="300" r="18" fill="#F2A93B"/></svg>
       <div><b>Sổ hợp đồng HCP</b><span>Speaker Agreement · YCTT</span></div>
       <strong class="rail-title">${esc(ui.view === 'accrual' ? 'Accrual' : (nav.find(n => n[0] === ui.view) || nav[0])[1])}</strong>
     </div>
@@ -2068,9 +2205,25 @@ function viewHome() {
   <div class="stack">
     ${SYNC_ON && !sync.user && sync.status !== 'loading' ? `<div class="callout" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span><b>Đăng nhập để dùng chung dữ liệu</b> trên laptop, iPad và điện thoại.</span><button class="btn primary sm" data-act="account">Đăng nhập</button></div>` : ''}
     ${!state.hcps.length ? onboardHtml() : !template ? `<div class="callout warn" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span><b>Chưa có phôi hợp đồng.</b> Tải “Phoi_Speaker_Agreement.docx” lên để xuất hợp đồng.</span><button class="btn sm primary" data-act="pick" data-f="f-template">${I.up} Chọn file phôi</button></div>` : ''}
-    ${weekHtml()}
-    ${todos.length ? `<section class="panel"><div class="panel-h"><h2>Khác</h2></div><div class="todo">${todos.map(td => `<div class="todo-i"><span class="sev ${td.sev}">${td.sevL}</span><div class="t-body"><div class="t-title">${td.title}</div>${td.sub ? `<div class="t-sub">${td.sub}</div>` : ''}</div><div class="t-act">${td.btn || ''}</div></div>`).join('')}</div></section>` : ''}
+    <div class="hm"><div class="hm-main">${tilesHtml()}${weekHtml()}</div>
+      <div class="hm-side"><section class="panel"><div class="panel-h"><h2>Cần xử lý</h2><span class="muted small">${todos.length ? todos.length + ' việc' : ''}</span></div>
+        ${todos.length ? `<div class="cx">${todos.map(td => `<div class="cx-i ${td.sev === 'info' ? '' : 'warn'}"><span class="cx-ic">${td.sevL === 'Chi trả' || td.sevL === 'Nhắc' ? I.pay : td.sevL === 'Sao lưu' ? I.down : I.events}</span><b>${td.title}</b>${td.sub ? `<p>${td.sub}</p>` : ''}${(td.btn || '').replace(/class="btn sm[^"]*"/, 'class="btn sm"')}</div>`).join('')}</div>`
+          : '<div class="empty" style="padding:8px 22px 26px">Không có việc tồn đọng ngoài lịch tuần.</div>'}</section></div></div>
   </div>`;
+}
+/* Ô số ở Tổng quan (kiểu FC: số lớn, đơn vị nhỏ, 1 dòng ngữ cảnh) */
+const trU = v => { const t = (+v || 0) / 1e6; return `${t >= 1000 ? (t / 1000).toFixed(1) : t >= 100 ? Math.round(t) : (Math.round(t * 10) / 10)}<small>${t >= 1000 ? 'tỷ' : 'tr'}</small>`; };
+function tilesHtml() {
+  const t = today(), y = t.slice(0, 4), soon = state.events.filter(e => e.date >= t && daysFrom(t, e.date) <= 30 && !evDone(e)).sort((a, b) => a.date.localeCompare(b.date));
+  const live = state.engs.filter(e => !e.cancelled), held = live.filter(e => stageOf(e) === 'held' && !engDone(e)), sent = live.filter(e => stageOf(e) === 'sent'), paid = live.filter(e => e.paidAt && String(e.paidAt).startsWith(y));
+  const sum = l => l.reduce((a, e) => a + (+e.fee || 0), 0);
+  const tile = (v, l, n, sub) => `<button class="tile" data-act="nav" data-v="${v}"><span class="t-l">${l}<span>↗</span></span><span class="t-n">${n}</span><span class="t-s">${sub}</span></button>`;
+  return `<section class="panel"><div class="panel-h"><h2>Tổng quan</h2><span class="muted small">${fmtDate(t)}</span></div><div class="tiles">
+    ${tile('events', 'Sự kiện 30 ngày tới', `${soon.length}<small>sự kiện</small>`, soon[0] ? `Gần nhất <b>${weekday(soon[0].date)} ${fmtDate(soon[0].date).slice(0, 5)}</b>` : 'Chưa có lịch')}
+    ${tile('pay', 'Chờ gửi thanh toán', trU(sum(held)), held.length ? `<b>${held.length} BS</b> đã xong event` : 'Không có')}
+    ${tile('pay', 'Đã gửi, chờ admin chi', trU(sum(sent)), sent.length ? `<b>${sent.length} BS</b>` : 'Không có')}
+    ${tile('pay', `Đã chi ${y}`, trU(sum(paid)), `<b>${paid.length} lượt</b>`)}
+  </div></section>`;
 }
 function onboardHtml() {
   const s1 = !!template, s2 = state.hcps.length > 0, s3 = state.engs.some(e => e.contractAt);
@@ -3180,7 +3333,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.20.4';
+const APP_VER = '2026.12.20.5';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
