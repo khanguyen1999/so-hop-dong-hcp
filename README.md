@@ -3,6 +3,13 @@
 App web một trang để làm hợp đồng Speaker Agreement và file Yêu cầu thanh toán HCP.
 
 
+## Trợ lý event (20/12/2026)
+- Trang sự kiện có **hành trình theo chặng** (kế hoạch → duyệt → hợp đồng → ngày diễn ra → đóng sự kiện → thanh toán), mỗi chặng 1 checklist; việc app tự biết thì tự đánh dấu.
+- Form sự kiện thêm loại hoạt động, bữa ăn, ngân sách bữa ăn, "2 GM", hybrid, Business Discussion, Tài trợ bệnh viện; app kiểm tra qui định ngay khi nhập.
+- Phiếu nhập hệ thống (bấm từng ô để copy), hạn chót từng việc (tự nhắc trên Tổng quan, thêm vào Google Calendar hoặc tải file .ics), email soạn sẵn, kế hoạch tháng (.xlsx), file thông tin tài trợ (.xlsx), hồ sơ chi phí bữa ăn 1 PDF.
+- **Qui định nội bộ không nằm trong code.** Hạn mức, hạn chót, câu chữ checklist, mẫu email, thông tin xuất hóa đơn… nằm trong 1 file qui định (.json) lưu ở Supabase (`shared_config`, id `rules`). Chỉ email trong bảng `app_team` (và admin) đọc được qui định và mẫu Agenda / FMV. Chưa có qui định thì phần trợ lý chỉ hiện lời nhắc đăng nhập.
+- Admin: Cài đặt → **Qui định & team**: nạp / tải file qui định, thêm / bỏ email trong team.
+
 ## Ghép PDF (17/12/2026)
 - Menu "Ghép PDF" (hoặc mở thẳng `#ghep-pdf`): chọn, dán hoặc kéo thả nhiều PDF / ảnh, đổi thứ tự bằng nút ☰, chọn trang cần lấy (`1-3, 5`; `3-1` = đảo ngược), đặt tên rồi tải về 1 file. Khổ trang mặc định: mọi trang về A4 dọc, nội dung phóng / thu cho vừa (kể cả chữ ký dạng chú thích); có lựa chọn để trang ngang nằm ngang hoặc giữ khổ gốc.
 - Chạy trên máy (pdf-lib, pdf.js), không gửi file đi đâu; file giữ chung kho IndexedDB với Accrual, 14 ngày, đăng xuất là xoá.
@@ -118,6 +125,21 @@ create policy "chi admin sua" on public.shared_config for update to authenticate
   with check (exists (select 1 from public.app_admins a where a.email = lower(auth.jwt() ->> 'email')));
 ```
    Thêm admin: `insert into public.app_admins (email) values ('email@...');` và thêm email đó vào `ADMIN_EMAILS` trong `index.html`.
+   Danh sách team (được đọc qui định và mẫu Agenda / FMV):
+```sql
+create table public.app_team (email text primary key check (email = lower(email)), added_at timestamptz not null default now(), added_by text);
+alter table public.app_team enable row level security;
+create or replace function public.is_app_admin() returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from app_admins a where a.email = lower(auth.jwt() ->> 'email')); $$;
+create or replace function public.is_app_team() returns boolean language sql stable security definer set search_path = public as $$
+  select public.is_app_admin() or exists (select 1 from app_team t where t.email = lower(auth.jwt() ->> 'email')); $$;
+create policy "team doc ban than, admin doc het" on public.app_team for select to authenticated using (email = lower(auth.jwt() ->> 'email') or public.is_app_admin());
+create policy "admin them team" on public.app_team for insert to authenticated with check (public.is_app_admin());
+create policy "admin bo team" on public.app_team for delete to authenticated using (public.is_app_admin());
+drop policy "ai dang nhap cung doc" on public.shared_config;
+create policy "doc cau hinh chung, rieng qui dinh chi team" on public.shared_config for select to authenticated
+  using (id not in ('rules', 'tpl-agenda') or public.is_app_team());
+```
 4. Authentication → URL Configuration → Site URL = link GitHub Pages của app.
 5. Điền `SUPABASE_URL` và `SUPABASE_KEY` trong `index.html`.
 - `.gitignore` chặn mọi file .docx/.xlsx/.json để không lỡ đẩy dữ liệu lên GitHub.
