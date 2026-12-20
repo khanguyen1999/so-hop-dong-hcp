@@ -847,7 +847,7 @@ body{font-size:14.5px;font-feature-settings:normal;font-variant-numeric:tabular-
 .ev-head h1{font-size:24px;line-height:1.25;letter-spacing:-.3px}
 .tbl-ev .hn{align-items:flex-start}.tbl-ev .hn .av,.tbl-pay .hn .av{margin-top:2px}
 .tbl-ev .t-main{font-size:15px}
-.tbl td:has(> .hn){min-width:240px}.tbl-ev td:first-child{min-width:300px}.tbl-ev td:nth-child(2){min-width:220px}.tbl-ev .hn .t-sub{line-height:1.4}
+.tbl td:has(> .hn){min-width:240px}.tbl-ev td:first-child{min-width:250px}.tbl-ev .step{min-width:44px}.row-dd{display:inline-block}.row-dd>summary{min-width:34px;justify-content:center;font-weight:700}.tbl-ev td:nth-child(2){min-width:190px}.tbl-ev .hn .t-sub{line-height:1.4}
 .hs-bh{flex-wrap:wrap;align-items:center;gap:6px 10px}.hs-bh .av{width:30px;height:30px;font-size:11px}
 .hs-bh .hs-act{order:3}.hs-bh em{order:4;flex-basis:100%;padding-left:40px;font-weight:500}
 .hs-bs{padding-bottom:4px}
@@ -2267,7 +2267,7 @@ function pageHead(title, sub, actions = '') { return `<div class="page-h"><div><
 
 function viewHome() {
   const todos = buildTodos().filter(x => !x.ev);
-  return pageHead('Tổng quan', '', `<button class="btn" data-act="pick" data-f="f-agenda" title="Agenda team đã làm (.xlsx / .xlsm): app ghi nhận sự kiện, nhận BS của bạn và tạo hợp đồng">${I.up} Nhập agenda</button><button class="btn primary" data-act="new-event">${I.plus} Sự kiện mới</button>`) + `
+  return pageHead('Tổng quan', '', `<button class="btn primary" data-act="new-event">${I.plus} Sự kiện mới</button>`) + `
   <div class="stack">
     ${SYNC_ON && !sync.user && sync.status !== 'loading' ? `<div class="callout" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span><b>Đăng nhập để dùng chung dữ liệu</b> trên laptop, iPad và điện thoại.</span><button class="btn primary sm" data-act="account">Đăng nhập</button></div>` : ''}
     ${!state.hcps.length ? onboardHtml() : !template ? `<div class="callout warn" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span><b>Chưa có phôi hợp đồng.</b> Tải “Phoi_Speaker_Agreement.docx” lên để xuất hợp đồng.</span><button class="btn sm primary" data-act="pick" data-f="f-template">${I.up} Chọn file phôi</button></div>` : ''}
@@ -2284,7 +2284,7 @@ function tilesHtml() {
   const live = state.engs.filter(e => !e.cancelled), held = live.filter(e => stageOf(e) === 'held' && !engDone(e)), sent = live.filter(e => stageOf(e) === 'sent'), paid = live.filter(e => e.paidAt && String(e.paidAt).startsWith(y));
   const sum = l => l.reduce((a, e) => a + (+e.fee || 0), 0);
   const tile = (v, l, n, sub) => `<button class="tile" data-act="nav" data-v="${v}"><span class="t-l">${l}<span>↗</span></span><span class="t-n">${n}</span><span class="t-s">${sub}</span></button>`;
-  return `<section class="panel"><div class="panel-h"><h2>Tổng quan</h2><span class="muted small">${fmtDate(t)}</span></div><div class="tiles">
+  return `<section class="panel"><div class="panel-h"><h2>Số liệu</h2><span class="muted small">${fmtDate(t)}</span></div><div class="tiles">
     ${tile('events', 'Sự kiện 30 ngày tới', `${soon.length}<small>sự kiện</small>`, soon[0] ? `Gần nhất <b>${weekday(soon[0].date)} ${fmtDate(soon[0].date).slice(0, 5)}</b>` : 'Chưa có lịch')}
     ${tile('pay', 'Chờ gửi thanh toán', trU(sum(held)), held.length ? `<b>${held.length} BS</b> đã xong event` : 'Không có')}
     ${tile('pay', 'Đã gửi, chờ admin chi', trU(sum(sent)), sent.length ? `<b>${sent.length} BS</b>` : 'Không có')}
@@ -2407,11 +2407,14 @@ function viewEvents() {
         <div class="t-sub" style="margin-top:4px">${Object.entries(counts).map(([s, n]) => `${n} ${STAGE[s].label.toLowerCase()}`).join(' · ') || '&nbsp;'}</div></td></tr>`; };
   const table = (title, rows) => rows.length ? `<div class="group-h">${title} · ${rows.length}</div><div class="tbl-wrap"><table class="tbl tbl-evlist"><thead><tr><th>Ngày</th><th>Sự kiện</th><th>Bác sĩ</th><th class="num">Tổng phí</th><th>Tiến độ</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div>` : '';
   return pageHead('Sự kiện & hợp đồng', 'Mỗi sự kiện gồm nhiều BS. Xuất hợp đồng, đánh dấu Veeva, theo dõi đến khi admin chi.',
-    `<button class="btn" data-act="ej-mplan" title="Kế hoạch GM / IST / HM trong tháng để RFFM / CE duyệt">${I.down} Monthly plan</button><button class="btn" data-act="pick" data-f="f-agenda" title="Agenda team đã làm (.xlsx / .xlsm): app ghi nhận sự kiện, nhận BS của bạn và tạo hợp đồng">${I.up} Nhập agenda</button><button class="btn primary" data-act="new-event">${I.plus} Sự kiện mới</button>`) + `
+    `<details class="dd"><summary class="btn" aria-label="Thêm">⋯</summary><div class="dd-m">
+      <button class="btn" data-act="pick" data-f="f-agenda" title="Agenda team đã làm (.xlsx / .xlsm): app ghi nhận sự kiện, nhận BS của bạn và tạo hợp đồng">${I.up} Nhập agenda có sẵn</button>
+      <button class="btn" data-act="ej-mplan" title="Kế hoạch GM / IST / HM trong tháng để RFFM / CE duyệt">${I.down} Monthly plan</button>
+      <button class="btn" data-act="ev-hide-old">Ẩn event cũ đã xong…</button></div></details><button class="btn primary" data-act="new-event">${I.plus} Sự kiện mới</button>`) + `
   <section class="panel">
     <div class="toolbar"><input class="input search" id="ev-q" placeholder="Tìm sự kiện hoặc tên BS…" value="${esc(ui.evQ)}" autocomplete="off">
       <div class="seg" role="group"><button data-act="ev-filter" data-v="open" aria-pressed="${ui.evFilter === 'open'}">Còn việc</button><button data-act="ev-filter" data-v="all" aria-pressed="${ui.evFilter === 'all'}">Tất cả</button>${nDone ? `<button data-act="ev-filter" data-v="done" aria-pressed="${ui.evFilter === 'done'}">Đã xong · ${nDone}</button>` : ''}</div>
-      <button class="btn sm ghost" data-act="ev-hide-old" title="Đánh dấu xong và ẩn các sự kiện đã qua đến hết 1 tháng">Ẩn event cũ…</button></div>
+</div>
     ${up.length || past.length ? table('Sắp diễn ra', up) + table(ui.evFilter === 'open' ? 'Đã diễn ra, còn việc' : ui.evFilter === 'done' ? 'Đã xong' : 'Đã diễn ra', past)
       : `<div class="empty"><b>${state.events.length ? 'Không còn việc tồn đọng' : 'Chưa có sự kiện'}</b>${state.events.length ? 'Chọn “Tất cả” để xem lịch sử.' : 'Tạo sự kiện, thêm BS, rồi xuất hợp đồng.'}</div>`}
   </section>`;
@@ -2457,8 +2460,9 @@ function viewEventDetail(ev) {
         <td class="num mono"><span class="m-only">Phí </span>${fmtVND(e.fee)}</td>
         <td title="${esc(stageLabel(e))}">${stepper(e)}</td>
         <td class="nowrap"><button class="btn sm" data-act="dl-one" data-id="${e.id}" ${e.cancelled ? 'disabled' : ''} title="Tải hợp đồng .docx">${I.down} HĐ</button>
-          <button class="btn sm ghost" data-act="copy-veeva" data-id="${e.id}" title="Copy thông tin để nhập Veeva">${I.copy}</button>
-          ${e.sentAt ? '' : `<button class="btn sm ghost" data-act="toggle-cancel" data-id="${e.id}">${e.cancelled ? 'Khôi phục' : 'Huỷ'}</button>`}</td></tr>`; }).join('')}
+          <details class="dd row-dd"><summary class="btn sm ghost" aria-label="Thêm cho ${esc(h?.name || 'BS')}">⋯</summary><div class="dd-m">
+            <button class="btn" data-act="copy-veeva" data-id="${e.id}">${I.copy} Copy thông tin nhập Veeva</button>
+            ${e.sentAt ? '' : `<button class="btn ${e.cancelled ? '' : 'danger'}" data-act="toggle-cancel" data-id="${e.id}">${e.cancelled ? 'Khôi phục hợp đồng' : 'Huỷ hợp đồng này'}</button>`}</div></details></td></tr>`; }).join('')}
     </tbody></table></div>` : (ev.extHcps || []).length ? '' : `<div class="empty"><b>Chưa có bác sĩ</b>GM with moderator cần ít nhất 1 BS báo bài.<button class="btn sm" data-act="edit-event" data-id="${ev.id}" data-tab="hcp">Thêm bác sĩ</button></div>`}
   ${(ev.extHcps || []).length ? `<div class="ext-h">BS team khác · chỉ ghi trong agenda, không làm hợp đồng</div>${ev.extHcps.map((p, i) => `<div class="ext-row"><div><b>${esc([p.title, p.name].filter(Boolean).join(' '))}</b><div class="t-sub">${esc([p.role, p.topic].filter(Boolean).join(' · '))}</div><div class="t-sub">${esc([p.khoa, p.hospital].filter(Boolean).join(' · '))}</div></div><button class="btn sm" data-act="ext-claim" data-id="${ev.id}" data-i="${i}" title="Tạo hồ sơ (nếu chưa có) và hợp đồng cho BS này">BS của tôi</button></div>`).join('')}` : ''}
   </section>`}
@@ -2513,7 +2517,7 @@ function viewPay() {
         <td><div class="hn">${h ? avatarHtml(h) : ''}<div class="hn-b"><a href="#bac-si" class="t-main" data-act="edit-hcp" data-id="${e.hcpId}">${esc(h?.name)}</a><div class="t-sub">${esc([h?.tier, shortHosp(h?.hospital || '')].filter(Boolean).join(' · '))}</div></div></div></td>
         <td><div class="small"><b class="mono">${fmtDate(ev.date)}</b></div><div class="t-sub" title="${esc(ev.name)}">${esc(evTitle(ev))}</div>${gm ? `<div class="t-sub pay-gm">GM: ${esc(gm)}</div>` : ''}</td>
         <td>${esc(e.role)}</td><td class="num mono">${fmtVND(e.fee)}</td>
-        <td><div class="miss">${mp.map(x => `<span class="tag crit">${x}</span>`).join('')}${flags.join('')}${!mp.length && !flags.length ? '<span class="tag ok">Đủ</span>' : ''}${hsPayTag(e)}</div></td>
+        <td><div class="miss">${mp.map(x => `<span class="tag crit">${x}</span>`).join('')}${flags.join('')}${!mp.length && !flags.length ? '<span class="tag ok">Thông tin đủ</span>' : ''}${hsPayTag(e)}</div></td>
         <td><input class="inline-note" data-note="${e.id}" value="${esc(e.payNote)}" placeholder="—"></td></tr>`; }).join('')}
     </tbody></table></div>` : `<div class="empty"><b>Không có khoản nào chờ gửi</b>BS sẽ hiện ở đây khi sự kiện của họ đã diễn ra.</div>`}
   </section>
@@ -3412,7 +3416,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.21.2';
+const APP_VER = '2026.12.21.3';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -5821,7 +5825,7 @@ function hsPanelHtml(ev) {
   return `<details class="panel hs" id="hs-panel" data-id="${ev.id}" ${open ? 'open' : ''}><summary class="hs-sum"><span class="hs-caret">▸</span><b>Hồ sơ thanh toán</b><span class="muted small">${sumBits}</span>${!isHeld(ev) ? '<span class="tag">làm sau ngày event</span>' : ''}</summary>
   <div class="panel-h"><div><p class="hs-sub">${es.length ? `${esc(R().hs?.intro || 'Mỗi BS 1 PDF')}.` : ''}${meal ? `${es.length ? ' · ' : ''}${esc(R().hs?.introConcur || 'Chi phí bữa ăn: 1 PDF.')}` : ''}</p></div>
     <div class="actions"><button class="btn sm" data-act="hs-bulk" data-id="${ev.id}">${I.up} Chọn nhiều file</button>${es.length > 1 ? `<button class="btn sm ${ready.length ? 'primary' : ''}" data-act="hs-dl-ev" data-id="${ev.id}" ${ready.length ? '' : 'disabled'}>${I.down} Tải ${ready.length || ''} PDF Hono</button>` : ''}</div></div>
-    <div class="hs-b"><div class="hs-tip">Chọn hoặc kéo thả hết file một lượt (HĐ, agenda, hóa đơn, ảnh, ảnh chụp Veeva, email), app tự xếp vào đúng ô. Trên laptop chụp màn hình Veeva xong bấm Ctrl+V.</div>
+    <div class="hs-b"><div class="hs-tip">Kéo thả hoặc chọn nhiều file một lượt, app tự xếp vào ô. Ảnh chụp Veeva: Ctrl+V.</div>
     <div class="ac-lb"><span>Dùng chung cả sự kiện</span>${hsEvMissing(ev, es.length ? AC_V : CONCUR_V).length ? `<em>Thiếu ${esc(hsEvMissing(ev, es.length ? AC_V : CONCUR_V).join(', '))}</em>` : '<em class="ok">✓ Đủ</em>'}</div>
     <div class="ac-v hs-ve">${evSlots.join('')}</div>
     ${f !== 'bd' && !allV && !hsHasV(v) ? `<button class="linkbtn" style="margin-top:6px" data-act="hs-slot" data-sc="e" data-id="${ev.id}" data-s="all">Có sẵn 1 PDF Veeva gồm đủ các trang</button>` : ''}
@@ -5833,7 +5837,7 @@ function hsPanelHtml(ev) {
         <span class="hs-act"><button class="btn sm ${cm.length || ev.concurAt ? '' : 'primary'}" data-act="cc-dl" data-id="${ev.id}" ${cm.length ? 'disabled' : ''}>${I.down} ${ev.concurAt ? 'Tải lại' : 'Tải PDF Concur'}</button></span></div>
         <div class="ac-v hs-vb">${hsSlot('e', ev.id, 'inv', 'Hóa đơn điện tử', {files:hsEvF(ev, 'inv')}, {hint:hsHint('inv')})}${hsSlot('e', ev.id, 'bill', 'Bill chi tiết món', {files:hsEvF(ev, 'bill')}, {opt:true, hint:hsHint('bill')})}${hsSlot('e', ev.id, 'bank', 'Sao kê', {files:hsEvF(ev, 'bank')}, {opt:true, hint:hsHint('bank')})}</div>
         ${R().hs?.concurOrder ? `<p class="hint" style="margin:6px 0 0">${esc(R().hs.concurOrder)}</p>` : ''}</div>` : ''}
-    <p class="hint" style="margin:10px 0 0">${hsErr ? 'Trình duyệt này không cho lưu file, tải lại trang là mất.' : 'File giữ 60 ngày trên máy này, không gửi lên server, không tự sang máy khác.'}</p></div></details>`;
+    <p class="hint" style="margin:10px 0 0">${hsErr ? 'Trình duyệt này không cho lưu file, tải lại trang là mất.' : 'File chỉ nằm trên máy này 60 ngày.'}</p></div></details>`;
 }
 function hsRender() { hsStore(); if (ui.view !== 'events' || !ui.eventId || modals.length) return; const y = scrollY; render(); scrollTo(0, y); }
 
