@@ -2466,7 +2466,6 @@ function viewEventDetail(ev) {
         <td title="${esc(stageLabel(e))}">${stepper(e)}</td>
         <td class="nowrap"><button class="btn sm" data-act="dl-one" data-id="${e.id}" ${e.cancelled ? 'disabled' : ''} title="Tải hợp đồng .docx">${I.down} HĐ</button>
           <details class="dd row-dd"><summary class="btn sm ghost" aria-label="Thêm cho ${esc(h?.name || 'BS')}">⋯</summary><div class="dd-m">
-            <button class="btn" data-act="copy-veeva" data-id="${e.id}">${I.copy} Copy thông tin nhập Veeva</button>
             ${e.sentAt ? '' : `<button class="btn ${e.cancelled ? '' : 'danger'}" data-act="toggle-cancel" data-id="${e.id}">${e.cancelled ? 'Khôi phục hợp đồng' : 'Huỷ hợp đồng này'}</button>`}</div></details></td></tr>`; }).join('')}
     </tbody></table></div>` : (ev.extHcps || []).length ? '' : `<div class="empty"><b>Chưa có bác sĩ</b>GM with moderator cần ít nhất 1 BS báo bài.<button class="btn sm" data-act="edit-event" data-id="${ev.id}" data-tab="hcp">Thêm bác sĩ</button></div>`}
   ${(ev.extHcps || []).length ? `<div class="ext-h">BS team khác · chỉ ghi trong agenda, không làm hợp đồng</div>${ev.extHcps.map((p, i) => `<div class="ext-row"><div><b>${esc([p.title, p.name].filter(Boolean).join(' '))}</b><div class="t-sub">${esc([p.role, p.topic].filter(Boolean).join(' · '))}</div><div class="t-sub">${esc([p.khoa, p.hospital].filter(Boolean).join(' · '))}</div></div><button class="btn sm" data-act="ext-claim" data-id="${ev.id}" data-i="${i}" title="Tạo hồ sơ (nếu chưa có) và hợp đồng cho BS này">BS của tôi</button></div>`).join('')}` : ''}
@@ -3421,7 +3420,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.21.4';
+const APP_VER = '2026.12.21.5';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -5644,16 +5643,17 @@ function evDesc(ev) {
   const V = R().veeva || {}, f = evFmt(ev), live = engsOf(ev.id).filter(e => !e.cancelled);
   const topics = f === 'mod' ? [...new Set(live.map(e => clean(e.topic)).filter(Boolean))] : [clean(ev.agTopic)].filter(Boolean);
   if (f === 'spon') return T(V.spon || 'Tài trợ {event} - {hospital}', {event:clean(ev.spon?.eventName) || 'sự kiện', hospital:clean(ev.spon?.hospital)});
-  return [kindVi(ev) + (ev.two ? V.twoNote || '' : ''), topics.length ? (V.topic ?? 'Chủ đề: ') + topics.join('; ') : ''].filter(Boolean).join('. ');
+  // Đúng mẫu ô Description trên Veeva: dòng 1 hình thức, dòng 2 "Topic: …"
+  return [kindVi(ev) + (ev.two ? V.twoNote || '' : ''), topics.length ? 'Topic: ' + topics.join('; ') : 'Topic: (chưa có chủ đề)'].join('\n');
 }
 function evActionsHtml(ev, live) {
   const f = evFmt(ev), id = ev.id, M = (act, l, extra = '') => `<button class="btn" data-act="${act}" data-id="${id}" ${extra}>${l}</button>`;
   const mails = [['bd', 'Xin LM duyệt BD', f === 'bd'], ['online', 'Xin khoa đồng ý online', isOnlineVenue(ev.venue) && f !== 'bd'], ['nohcp', 'BS chưa có trên Veeva', live.some(e => +e.fee > 0)], ['unlock', 'Xin mở lại event Veeva', onSystem(ev)]].filter(x => x[2]);
   return `${live.length ? `<button class="btn" data-act="dl-event" data-id="${id}">${I.down} Xuất HĐ</button>` : ''}${['mod', 'pres', 'nopres'].includes(f) ? `<button class="btn" data-act="dl-agenda" data-id="${id}">${I.down} Agenda</button>` : ''}
-    ${onSystem(ev) ? `<button class="btn" data-act="copy-val" data-v="${esc(evDesc(ev))}" title="${esc(evDesc(ev))}">${I.copy} Description</button>` : ''}
+    ${onSystem(ev) ? `<button class="btn" data-act="ej-desc" data-id="${id}">${I.copy} Description Veeva</button>` : ''}
     <details class="dd"><summary class="btn" aria-label="Thêm">⋯</summary><div class="dd-m">
       ${M('edit-event', 'Sửa sự kiện')}${M('clone-event', 'Nhân bản')}
-      ${onSystem(ev) ? M('ej-veeva', 'Phiếu Veeva (copy từng ô)') : ''}${M('ej-rules', 'Xem qui định & hạn')}
+${M('ej-rules', 'Xem qui định & hạn')}
       ${onSystem(ev) ? M('ej-change', 'Có thay đổi sau khi duyệt…') : ''}
       ${mails.map(([t, l]) => M('ej-mail', 'Email: ' + l, `data-t="${t}"`)).join('')}
       ${hasMeal(ev) ? M('ej-invoice', 'Thông tin xuất hóa đơn') : ''}${['mod', 'pres', 'nopres'].includes(f) ? M('ej-mplan', 'Monthly plan', `data-m="${(ev.date || today()).slice(0, 7)}"`) : ''}${f === 'spon' ? M('ej-spon-xlsx', 'File thông tin HĐ tài trợ') : ''}
@@ -5670,7 +5670,7 @@ function evNext(ev, t = today()) {
   if (f === 'spon' && !ck.sponSent) add('spon', 'Gửi hồ sơ tài trợ cho người hỗ trợ', dl.spon30, B('ej-spon-xlsx', `${I.down} File thông tin`) + B('ej-ck', 'Đã gửi', 'data-k="sponSent"'));
   if (['mod', 'pres', 'nopres'].includes(f) && !ev.agendaAt) add('agenda', paid.length ? 'Xuất Agenda & FMV' : 'Xuất Agenda', held ? null : dl.submit, B('dl-agenda', `${I.down} Xuất Agenda`));
   if (live.some(e => !e.contractAt)) add('contract', `Xuất hợp đồng${live.length > 1 ? ` (${live.filter(e => e.contractAt).length}/${live.length})` : ''}`, held ? null : dl.submit, B('dl-event', `${I.down} Xuất HĐ`));
-  if (sys && vs < 2) add('submit', 'Tạo & submit Veeva', dl.submit, B('ej-veeva', 'Phiếu Veeva') + B('ej-vs', 'Đã submit', 'data-s="pending"'));
+  if (sys && vs < 2) add('submit', 'Tạo & submit Veeva', dl.submit, `<button class="btn sm" data-act="copy-val" data-v="${esc(evDesc(ev))}">${I.copy} Copy Description</button>` + B('ej-vs', 'Đã submit', 'data-s="pending"'));
   else if (sys && vs < 3) add('approved', 'Chờ Veeva Approved', dl.approved, B('ej-vs', 'Đã Approved', 'data-s="approved"'));
   if (paid.some(e => !e.signedAt)) add('sign', `Ký HĐ đủ 2 bên (${paid.filter(e => e.signedAt).length}/${paid.length})`, dl.sign, B('ej-sign-all', 'Đã ký hết'));
   if (held) {
@@ -6183,6 +6183,11 @@ const ACT = {
   'export-pay-zip': () => payExportZip(),
   'ej-veeva': t => openVeevaSheet(t.dataset.id),
   'ej-rules': t => openRules(t.dataset.id),
+  'ej-desc': t => { const ev = evById(t.dataset.id); if (!ev) return; const d = evDesc(ev);
+    openModal(`<div class="modal-h"><div><h2>Description cho Veeva</h2><p>Dán vào ô Description của event. Sửa được trước khi copy.</p></div><button class="btn ghost sm" data-act="close" aria-label="Đóng">${I.x}</button></div>
+      <div class="modal-b"><textarea class="input" id="desc-t" rows="6" style="min-height:140px">${esc(d)}</textarea>${/chưa có chủ đề/.test(d) ? '<p class="hint" style="color:var(--crit)">Chưa có chủ đề: thêm chủ đề cho BS (hoặc chủ đề thảo luận) trong Sửa sự kiện.</p>' : ''}</div>
+      <div class="modal-f"><button class="btn" data-act="close">Đóng</button><button class="btn primary" id="desc-c">${I.copy} Copy</button></div>`, {size:'narrow'});
+    $('#desc-c').onclick = () => { const v = $('#desc-t').value; closeModal(); copyText(v, 'Đã copy Description.'); }; },
   'ej-ck': t => { const ev = evById(t.dataset.id); if (!ev) return; checkpoint(); (ev.ck ||= {})[t.dataset.k] = Date.now(); save(); const y = scrollY; render(); scrollTo(0, y); },
   'ej-sign-all': t => { const ev = evById(t.dataset.id); if (!ev) return; checkpoint(); engsOf(ev.id).filter(e => !e.cancelled && +e.fee > 0 && !e.signedAt).forEach(e => { e.signedAt = today(); }); save(); const y = scrollY; render(); scrollTo(0, y); },
   'ej-paper': t => { const e = engById(t.dataset.eng); if (!e) return; checkpoint(); e.paperAt = today(); save(); const y = scrollY; render(); scrollTo(0, y); },
@@ -6237,7 +6242,7 @@ const ACT = {
   'do-restore': () => { checkpoint(); const o = pendingRestore; const f = fresh(); const keep = {ownerId:state.ownerId, syncedAt:state.syncedAt}; state = {...f, ...o.state, settings:{...f.settings, ...(o.state.settings || {})}, lastBackupAt:Date.parse(o.exportedAt) || Date.now(), changes:0, ...keep}; ensurePresets(state); if (o.template) saveTemplate(o.template); save(); closeModal(); render(); toast('Đã khôi phục.', {action:'Hoàn tác', onAction:undo}); },
   'dl-template': () => saveFile(template.name || 'Phoi_Speaker_Agreement.docx', new Blob([bufFromB64(template.b64)])),
   'del-template': () => { saveTemplate(null); sharedPushSoon(); render(); toast('Đã gỡ phôi.'); },
-  'copy-val': t => copyText(t.dataset.v, `Đã copy ${t.dataset.v}`),
+  'copy-val': t => copyText(t.dataset.v, t.dataset.v.length > 60 || t.dataset.v.includes('\n') ? 'Đã copy.' : `Đã copy ${t.dataset.v}`),
   'prod-edit': () => { ui.prodEdit = !ui.prodEdit; const y = scrollY; render(); scrollTo(0, y); },
   'add-prod': () => { ui.prodEdit = true; state.products.push({id:uid(), brand:'', activity:'', bu:'CVRM', costCenter:'', sio:'', signer2Name:'', signer2Title:''}); save(); sharedPushSoon(); render(); },
   'reset-prod': () => { const ch = ensurePresets(state); if (ch) { save(); sharedPushSoon(); render(); } toast(ch ? 'Đã bổ sung các dòng mặc định còn thiếu.' : 'Đã có đủ bộ mặc định.'); },
