@@ -594,6 +594,7 @@ html.modal-open,html.modal-open body{overflow:hidden}
 .dl-b{display:grid;gap:2px;min-width:0}.dl-b b{font-size:14px}.dl-b a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bd-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:13.5px}
 .bd-track{flex:1 1 160px;height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}.bd-track span{display:block;height:100%;background:var(--ok)}.bd-track span.warn{background:var(--warn)}.bd-track span.crit{background:var(--crit)}
+.tbl-evlist tr.ev-done{opacity:.55}
 .team-l{display:flex;flex-wrap:wrap;gap:6px}.team-l .linkbtn{margin-left:4px}
 .mp-l{display:grid;gap:6px;font-size:14px;max-height:50vh;overflow:auto}
 #ej-sec .check{display:flex;gap:8px;align-items:flex-start;font-size:13.5px}
@@ -2005,7 +2006,7 @@ const I = {
 
 /* ================= rail ================= */
 function renderRail() {
-  const held = state.engs.filter(e => stageOf(e) === 'held').length;
+  const held = state.engs.filter(e => stageOf(e) === 'held' && !engDone(e)).length;
   const upcoming = state.events.filter(ev => ev.date >= today()).length;
   const SHORT = {events:'Sự kiện', settings:'Cài đặt', home:'Tổng quan', pay:'Thanh toán', hcps:'Bác sĩ', merge:'Ghép PDF'};
   const nav = [['home','Tổng quan',''], ['events','Sự kiện & HĐ', upcoming ? `<span class="cnt">${upcoming}</span>` : ''], ['pay','Thanh toán', held ? `<span class="cnt hot">${held}</span>` : ''],
@@ -2072,7 +2073,7 @@ function eventIssues(ev, t = today()) {
 const shortName = n => clean(n).split(' ').slice(-2).join(' ');
 function buildTodos() {
   const t = today(); const out = [], rank = {crit:0, warn:1, info:2};
-  const evs = state.events.filter(ev => ev.date && ((ev.date >= t && daysFrom(t, ev.date) <= 21) || needsReport(ev) || evDeadlines(ev).some(x => !x.done && daysFrom(t, x.date) <= 7))).sort((a, b) => a.date.localeCompare(b.date));
+  const evs = state.events.filter(ev => ev.date && !evDone(ev) && ((ev.date >= t && daysFrom(t, ev.date) <= 21) || needsReport(ev) || evDeadlines(ev).some(x => !x.done && daysFrom(t, x.date) <= 7))).sort((a, b) => a.date.localeCompare(b.date));
   for (const ev of evs) {
     const iss = eventIssues(ev, t); if (!iss.length) continue;
     const sev = iss.reduce((a, x) => rank[x.sev] < rank[a] ? x.sev : a, 'info'), first = iss.find(x => x.act);
@@ -2083,13 +2084,13 @@ function buildTodos() {
       btn:`${first ? `<button class="btn sm ${first.act === 'open-report' ? 'primary' : ''}" data-act="${first.act}" data-id="${ev.id}">${first.act === 'dl-event' || first.act === 'dl-agenda' ? I.down + ' ' : ''}${first.btn}</button>` : `<button class="btn sm" data-act="open-event" data-id="${ev.id}">Mở</button>`}${first?.skip ? `<button class="btn sm ghost" data-act="rp-skip" data-id="${ev.id}" title="Sự kiện này không cần GM report">Bỏ qua</button>` : ''}`,
       o:rank[sev]});
   }
-  const held = state.engs.filter(e => stageOf(e) === 'held');
+  const held = state.engs.filter(e => stageOf(e) === 'held' && !engDone(e));
   if (held.length) {
     const {y, m} = isoParts(t); const eom = new Date(Date.UTC(y, m, 0)).getUTCDate(); const left = eom - isoParts(t).d;
     out.push({sev:left <= 5 ? 'warn' : 'info', sevL:'Chi trả', title:`${held.length} BS chờ gửi thanh toán · ${fmtVND(held.reduce((a, e) => a + (+e.fee || 0), 0))} VND`,
       sub:left === 0 ? 'Hôm nay là ngày cuối tháng.' : `Còn ${left} ngày đến cuối tháng.`, btn:`<button class="btn sm primary" data-act="nav" data-v="pay">Tạo file YCTT</button>`, o:3});
   }
-  const stale = state.engs.filter(e => stageOf(e) === 'sent' && e.sentAt && daysFrom(e.sentAt, t) > 30 && !state.batches.find(b => b.id === e.batchId)?.imported);
+  const stale = state.engs.filter(e => stageOf(e) === 'sent' && !engDone(e) && e.sentAt && daysFrom(e.sentAt, t) > 30 && !state.batches.find(b => b.id === e.batchId)?.imported);
   if (stale.length) out.push({sev:'warn', sevL:'Nhắc', title:`${stale.length} BS đã gửi admin hơn 30 ngày, chưa ghi nhận đã chi`, sub:'Hỏi lại admin, hoặc đánh dấu đã thanh toán.', btn:`<button class="btn sm" data-act="nav" data-v="pay">Xem</button>`, o:4});
   const days = state.lastBackupAt ? Math.floor((Date.now() - state.lastBackupAt) / 86400000) : null;
   if (!sync.user && state.hcps.length && state.changes > 0 && (days === null || days >= 7))
@@ -2131,15 +2132,17 @@ function viewEvents() {
   if (ui.eventId && evById(ui.eventId)) return viewEventDetail(evById(ui.eventId));
   const t = today(); const q = norm(ui.evQ);
   let list = state.events.filter(ev => !q || norm(ev.name + ' ' + engsOf(ev.id).map(e => hcpById(e.hcpId)?.name).join(' ')).includes(q));
-  if (ui.evFilter === 'open') list = list.filter(ev => ev.date >= t || engsOf(ev.id).some(e => ['prep','ready','held'].includes(stageOf(e))));
+  const nDone = state.events.filter(evDone).length; if (ui.evFilter === 'done' && !nDone) ui.evFilter = 'open';
+  if (ui.evFilter === 'open') list = list.filter(ev => !evDone(ev) && (ev.date >= t || engsOf(ev.id).some(e => ['prep','ready','held'].includes(stageOf(e)))));
+  else if (ui.evFilter === 'done') list = list.filter(evDone);
   const up = list.filter(ev => ev.date >= t).sort((a, b) => a.date.localeCompare(b.date));
   const past = list.filter(ev => !ev.date || ev.date < t).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const row = ev => { const es = engsOf(ev.id); const live = es.filter(e => !e.cancelled); const sum = live.reduce((a, e) => a + (+e.fee || 0), 0);
     const counts = {}; live.forEach(e => { const s = stageOf(e); counts[s] = (counts[s] || 0) + 1; });
     const {d, m, y} = ev.date ? isoParts(ev.date) : {};
-    return `<tr class="clickable" data-act="open-event" data-id="${ev.id}">
+    return `<tr class="clickable ${evDone(ev) && ui.evFilter !== 'done' ? 'ev-done' : ''}" data-act="open-event" data-id="${ev.id}">
       <td class="nowrap"><div class="ev-date">${ev.date ? `${pad(d)}/${pad(m)}<small>${weekday(ev.date)} · ${y}</small>` : '—'}</div></td>
-      <td><div class="t-main">${esc(ev.name)}</div><div class="t-sub">${productFor(ev) ? `<span class="tag acc">${esc(prodLabel(productFor(ev)))}</span> ` : '<span class="tag crit">Chưa chọn SP</span> '}${esc(ev.venue || '')}${ev.imported === 'yctt' ? ' <span class="tag">nhập từ YCTT</span>' : ''}</div></td>
+      <td><div class="t-main">${esc(ev.name)}</div><div class="t-sub">${productFor(ev) ? `<span class="tag acc">${esc(prodLabel(productFor(ev)))}</span> ` : '<span class="tag crit">Chưa chọn SP</span> '}${esc(ev.venue || '')}${ev.imported === 'yctt' ? ' <span class="tag">nhập từ YCTT</span>' : ''}${evDone(ev) ? ' <span class="tag ok">Đã xong</span>' : ''}</div></td>
       <td class="c-bs"><div>${live.map(e => esc(hcpById(e.hcpId)?.name || '?')).join(', ') || `<span class="muted">${(ev.agFormat || agFormat(ev)) === 'mod' ? 'Chưa có BS' : esc(AG_FORMATS.find(x => x[0] === (ev.agFormat || agFormat(ev)))?.[1] || '')}</span>`}</div><div class="t-sub">${live.length ? live.length + ' BS' : ''}</div></td>
       <td class="num mono c-fee">${sum ? fmtVND(sum) : '—'}</td>
       <td><div class="mini" title="${Object.entries(counts).map(([s, n]) => `${STAGE[s].label}: ${n}`).join(' · ')}">${['prep','ready','held','sent','paid'].map(s => counts[s] ? `<span class="${STAGE[s].cls}" style="flex:${counts[s]}"></span>` : '').join('')}</div>
@@ -2149,8 +2152,9 @@ function viewEvents() {
     `<button class="btn" data-act="ej-mplan" title="Kế hoạch GM / IST / HM trong tháng để RFFM / CE duyệt">${I.down} Monthly plan</button><button class="btn" data-act="pick" data-f="f-agenda" title="Agenda team đã làm (.xlsx / .xlsm): app ghi nhận sự kiện, nhận BS của bạn và tạo hợp đồng">${I.up} Nhập agenda</button><button class="btn primary" data-act="new-event">${I.plus} Sự kiện mới</button>`) + `
   <section class="panel">
     <div class="toolbar"><input class="input search" id="ev-q" placeholder="Tìm sự kiện hoặc tên BS…" value="${esc(ui.evQ)}" autocomplete="off">
-      <div class="seg" role="group"><button data-act="ev-filter" data-v="open" aria-pressed="${ui.evFilter === 'open'}">Còn việc</button><button data-act="ev-filter" data-v="all" aria-pressed="${ui.evFilter === 'all'}">Tất cả</button></div></div>
-    ${up.length || past.length ? table('Sắp diễn ra', up) + table(ui.evFilter === 'open' ? 'Đã diễn ra, còn việc' : 'Đã diễn ra', past)
+      <div class="seg" role="group"><button data-act="ev-filter" data-v="open" aria-pressed="${ui.evFilter === 'open'}">Còn việc</button><button data-act="ev-filter" data-v="all" aria-pressed="${ui.evFilter === 'all'}">Tất cả</button>${nDone ? `<button data-act="ev-filter" data-v="done" aria-pressed="${ui.evFilter === 'done'}">Đã xong · ${nDone}</button>` : ''}</div>
+      <button class="btn sm ghost" data-act="ev-hide-old" title="Đánh dấu xong và ẩn các sự kiện đã qua đến hết 1 tháng">Ẩn event cũ…</button></div>
+    ${up.length || past.length ? table('Sắp diễn ra', up) + table(ui.evFilter === 'open' ? 'Đã diễn ra, còn việc' : ui.evFilter === 'done' ? 'Đã xong' : 'Đã diễn ra', past)
       : `<div class="empty"><b>${state.events.length ? 'Không còn việc tồn đọng' : 'Chưa có sự kiện'}</b>${state.events.length ? 'Chọn “Tất cả” để xem lịch sử.' : 'Tạo sự kiện, thêm BS, rồi xuất hợp đồng.'}</div>`}
   </section>`;
 }
@@ -2182,7 +2186,7 @@ function viewEventDetail(ev) {
         <div class="ev-meta"><span>${esc(ev.venue || 'Chưa có địa điểm')}</span>${ev.date ? `<span>${relDays(ev.date)}</span>` : ''}</div>
         <div class="ev-meta">${p ? `<span class="tag acc">${esc(p.brand || prodLabel(p))}</span>` : `<span class="tag crit">Chưa chọn sản phẩm</span>`}
         <span class="tag">${esc(kindRow(ev)[1])}</span>${mealOf(ev)[0] ? `<span class="tag">${esc(mealOf(ev)[1])}${+ev.mealBudget ? ' · ' + fmtVND(ev.mealBudget) : ''}</span>` : ''}${vStage(ev) ? `<span class="tag ${vStage(ev) === 'approved' || vStage(ev) === 'closed' ? 'ok' : 'warn'}">Veeva ${esc(vSteps().find(x => x[0] === vStage(ev))[1])}</span>` : ''}${live.length ? `<span class="mono">${live.length} BS · ${fmtVND(sum)} VND</span>` : clean(ev.agTopic) ? `<span>${esc(ev.agTopic)}</span>` : ''}</div></div></div>
-    <div class="actions">${onSystem(ev) ? `<button class="btn" data-act="ej-veeva" data-id="${ev.id}">Phiếu Veeva</button>` : ''}${['mod', 'pres', 'nopres'].includes(evFmt(ev)) ? `<button class="btn" data-act="dl-agenda" data-id="${ev.id}">${I.down} Agenda</button>` : ''}<button class="btn" data-act="edit-event" data-id="${ev.id}">Sửa</button><button class="btn" data-act="clone-event" data-id="${ev.id}">Nhân bản</button></div>
+    <div class="actions">${evDone(ev) ? '<span class="tag ok">Đã xong</span>' : ''}<button class="btn ${evDone(ev) ? '' : 'ghost'}" data-act="ev-done" data-id="${ev.id}" title="${evDone(ev) ? 'Hiện lại trong Còn việc, việc cần làm, hạn chót' : 'Ẩn khỏi Còn việc, việc cần làm, hạn chót, thanh toán'}">${evDone(ev) ? 'Mở lại' : '✓ Đã xong'}</button>${onSystem(ev) ? `<button class="btn" data-act="ej-veeva" data-id="${ev.id}">Phiếu Veeva</button>` : ''}${['mod', 'pres', 'nopres'].includes(evFmt(ev)) ? `<button class="btn" data-act="dl-agenda" data-id="${ev.id}">${I.down} Agenda</button>` : ''}<button class="btn" data-act="edit-event" data-id="${ev.id}">Sửa</button><button class="btn" data-act="clone-event" data-id="${ev.id}">Nhân bản</button></div>
   </div>
   ${journeyHtml(ev)}
   ${!es.length && !(ev.extHcps || []).length && (ev.agFormat || agFormat(ev)) !== 'mod' ? '' : `<section class="panel">
@@ -2225,7 +2229,7 @@ function eventFlowHtml(ev) {
 }
 function payEligible() {
   const t = today();
-  return state.engs.filter(e => !e.sentAt && !e.cancelled && evById(e.eventId) && (ui.payFuture || (evById(e.eventId).date && evById(e.eventId).date <= t)));
+  return state.engs.filter(e => !e.sentAt && !e.cancelled && evById(e.eventId) && !engDone(e) && (ui.payFuture || (evById(e.eventId).date && evById(e.eventId).date <= t)));
 }
 function viewPay() {
   const list = sortEngs(payEligible());
@@ -3141,7 +3145,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.20.2';
+const APP_VER = '2026.12.20.3';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -4036,6 +4040,22 @@ function reportMissing(ev) {
   return m;
 }
 const isHeld = ev => ev.date && ev.date <= today();
+// Sự kiện đã xong hẳn: ẩn khỏi danh sách "Còn việc", việc cần làm, hạn, thanh toán. Xem lại ở "Đã xong"
+const evDone = ev => !!ev?.doneAt;
+const engDone = e => evDone(evById(e.eventId));
+function openHideOld() {
+  const months = [...new Set(state.events.filter(e => e.date && !evDone(e) && e.date < today()).map(e => e.date.slice(0, 7)))].sort().reverse();
+  if (!months.length) return toast('Không còn sự kiện đã qua nào chưa ẩn.');
+  const prev = (() => { const {y, m} = isoParts(today()); return m === 1 ? `${y - 1}-12` : `${y}-${pad(m - 1)}`; })();
+  const w = openModal(`<div class="modal-h"><div><h2>Ẩn sự kiện đã xong</h2><p>Đánh dấu xong các sự kiện đến hết tháng đã chọn. Ẩn khỏi “Còn việc”, việc cần làm, hạn chót và danh sách thanh toán; vẫn xem lại được ở “Đã xong”.</p></div><button class="btn ghost sm" data-act="close" aria-label="Đóng">${I.x}</button></div>
+  <div class="modal-b stack"><label class="field"><span>Đến hết tháng</span><select class="input" id="ho-m">${months.map(m => `<option value="${m}" ${m === (months.includes(prev) ? prev : months[0]) ? 'selected' : ''}>Tháng ${+m.slice(5)}/${m.slice(0, 4)}</option>`).join('')}</select></label><p class="hint" id="ho-n" style="margin:0"></p></div>
+  <div class="modal-f"><button class="btn" data-act="close">Huỷ</button><button class="btn primary" id="ho-go">Ẩn</button></div>`);
+  const pick = () => state.events.filter(e => e.date && !evDone(e) && e.date.slice(0, 7) <= $('#ho-m', w).value && e.date < today());
+  const paint = () => { const l = pick(), wait = l.flatMap(e => engsOf(e.id)).filter(e => !e.cancelled && !e.sentAt).length;
+    $('#ho-n', w).innerHTML = `${l.length} sự kiện${wait ? ` · trong đó ${wait} BS chưa đánh dấu gửi thanh toán (cũng sẽ ẩn khỏi trang Thanh toán)` : ''}.`; };
+  $('#ho-m', w).onchange = paint; paint();
+  $('#ho-go', w).onclick = () => { const l = pick(); if (!l.length) return closeModal(); checkpoint(); const at = Date.now(); l.forEach(e => { e.doneAt = at; }); save(); closeModal(); render(); toast(`Đã ẩn ${l.length} sự kiện.`, {action:'Hoàn tác', onAction:undo}); };
+}
 const needsReport = ev => isHeld(ev) && !['bd', 'spon'].includes(ev.agFormat) && !ev.reportAt && !ev.reportSkip && !ev.imported && daysFrom(ev.date, today()) <= 60;
 
 /* --- AI: tạo câu hỏi riêng cho sự kiện (mở Claude với lời nhắc soạn sẵn, dán kết quả lại) --- */
@@ -4993,7 +5013,7 @@ function icsFor(items) {
 }
 function allDeadlines(t = today()) {
   const out = [];
-  for (const ev of state.events) for (const d of evDeadlines(ev)) if (!d.done && daysFrom(t, d.date) <= 45 && daysFrom(d.date, t) <= 60) out.push({...d, ev});
+  for (const ev of state.events.filter(e => !evDone(e))) for (const d of evDeadlines(ev)) if (!d.done && daysFrom(t, d.date) <= 45 && daysFrom(d.date, t) <= 60) out.push({...d, ev});
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
@@ -5757,6 +5777,8 @@ const ACT = {
   'toggle-cancel': t => { const e = engById(t.dataset.id); e.cancelled = !e.cancelled; save(); render(); toast(e.cancelled ? 'Đã huỷ hợp đồng này (không tính vào thanh toán).' : 'Đã khôi phục.'); },
   'del-event': t => { checkpoint(); const id = t.dataset.id; state.engs = state.engs.filter(e => e.eventId !== id); state.events = state.events.filter(e => e.id !== id); save(); go('events'); toast('Đã xoá sự kiện.', {action:'Hoàn tác', onAction:undo}); },
   'ev-filter': t => { ui.evFilter = t.dataset.v; render(); },
+  'ev-hide-old': () => openHideOld(),
+  'ev-done': t => { const ev = evById(t.dataset.id); if (!ev) return; checkpoint(); if (ev.doneAt) delete ev.doneAt; else ev.doneAt = Date.now(); save(); render(); toast(ev.doneAt ? 'Đã đánh dấu xong, sự kiện được ẩn khỏi Còn việc.' : 'Đã mở lại sự kiện.', {action:'Hoàn tác', onAction:undo}); },
   'export-pay-zip': () => payExportZip(),
   'ej-veeva': t => openVeevaSheet(t.dataset.id),
   'team-add': async () => { const el = $('#team-new'), em = clean(el?.value).toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return toast('Email chưa đúng.', {kind:'err'});
