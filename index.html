@@ -873,6 +873,26 @@ body{font-size:14.5px;font-feature-settings:normal;font-variant-numeric:tabular-
 .wk-i .t-title .sev{margin:0;font-size:12px;min-width:0;text-transform:none}
 .wk-i .t-ev{font-size:13.5px;margin-top:2px}.wk-i .t-ev a{color:var(--ink);text-decoration:none}.wk-i .t-ev a:hover{color:var(--accent);text-decoration:underline}
 @media (max-width:640px){.wk-i .t-act{padding-left:0}}
+
+/* Quy định */
+.sop{display:grid;gap:14px}
+.sop-bar{display:grid;gap:10px;position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0 8px}
+.sop-bar .search{max-width:560px}
+.sop-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.sop-tabs button{flex:none;border:1px solid transparent;border-radius:999px;background:var(--surface);color:var(--muted);padding:7px 14px;font:inherit;font-size:13.5px;font-weight:500;cursor:pointer}
+.sop-tabs button[aria-selected="true"]{border:1.5px solid var(--accent);color:var(--accent);font-weight:600}
+.sop-keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.sop-key{background:var(--surface-2);border-radius:16px;padding:12px 14px;display:grid;gap:2px}
+.sop,.sop>*,.sop-key{min-width:0}.sop-key .linkbtn{white-space:normal;text-align:left}.sop-key b{overflow-wrap:break-word}
+.sop-key span{font-size:13px;color:var(--muted)}.sop-key b{font-size:15.5px;font-weight:600;line-height:1.35}.sop-key .linkbtn{justify-self:start;font-size:12px;margin-top:2px}
+.sop-sec{padding:18px 22px}.sop-sec h3{margin:0 0 8px;font-size:16px;font-weight:600}
+.sop-sec ul{margin:0;padding-left:20px;display:grid;gap:6px}.sop-sec li{line-height:1.5}
+.sop-src{margin:10px 0 0;font-size:12px;color:var(--muted-2)}
+.sop-crumb{font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.sop mark{background:#fde68a;color:inherit;border-radius:3px;padding:0 1px}
+.tool-seg{margin-bottom:14px}.tool-seg button{display:inline-flex;align-items:center;gap:7px}.tool-seg svg{width:16px;height:16px}
+@media (max-width:640px){.tool-seg{display:flex}.tool-seg button{flex:1;justify-content:center}}
+@media (max-width:640px){.sop-sec{padding:14px 16px}.sop-keys{grid-template-columns:1fr}.sop-key b{font-size:14px}.sop-bar{top:calc(56px + env(safe-area-inset-top,0px))}}
 </style>
 </head>
 <body>
@@ -2214,11 +2234,14 @@ async function onRestoreFile(file) {
 let pendingRestore = null;
 
 /* ================= UI state ================= */
-const ROUTES = {'tong-quan':'home', 'su-kien':'events', 'thanh-toan':'pay', 'bac-si':'hcps', 'cai-dat':'settings', 'accrual':'accrual', 'ghep-pdf':'merge'};
+const ROUTES = {'tong-quan':'home', 'su-kien':'events', 'thanh-toan':'pay', 'bac-si':'hcps', 'quy-dinh':'sop', 'cai-dat':'settings', 'accrual':'accrual', 'ghep-pdf':'merge'};
 const ROUTE_OF = Object.fromEntries(Object.entries(ROUTES).map(([k, v]) => [v, k]));
 const ui = {view:'home', eventId:null, hcpQ:'', hcpHosp:'', evQ:'', evFilter:'open', paySel:new Set(), payTouched:false, payFuture:false, reqDate:today(), openBatch:null};
+// Công cụ: Quy định + Ghép PDF chung 1 mục trên menu, đổi qua lại bằng 2 nút trên đầu trang
+const TOOL_VIEWS = ['sop', 'merge'];
+const toolSwitch = () => `<div class="seg tool-seg" role="group" aria-label="Công cụ">${[['sop', 'Quy định'], ['merge', 'Ghép PDF']].map(([v, l]) => `<button data-act="nav" data-v="${v}" aria-pressed="${ui.view === v}">${I[v]}${l}</button>`).join('')}</div>`;
 function go(view, extra = {}) {
-  ui.view = view; Object.assign(ui, {eventId:null}, extra);
+  ui.view = view; Object.assign(ui, {eventId:null}, extra); if (TOOL_VIEWS.includes(view)) ui.lastTool = view;
   setHash(ROUTE_OF[view]);
   render(); if (view === 'merge') mgReadAll(); window.scrollTo({top:0});
 }
@@ -2233,6 +2256,8 @@ const I = {
   pay:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
   hcps:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14a6.5 6.5 0 0 1 3 6"/></svg>',
   settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
+  tools:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
+  sop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h6M8 11h6"/></svg>',
   merge:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V5a2 2 0 0 1 2-2h6l4 4v8a2 2 0 0 1-2 2h-2"/><rect x="4" y="7" width="12" height="14" rx="2"/><path d="M10 11v6M7 14h6"/></svg>',
   grip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -2247,18 +2272,19 @@ const I = {
 function renderRail() {
   const held = state.engs.filter(e => stageOf(e) === 'held' && !engDone(e)).length;
   const upcoming = state.events.filter(ev => ev.date >= today()).length;
-  const SHORT = {events:'Sự kiện', settings:'Cài đặt', home:'Tổng quan', pay:'Thanh toán', hcps:'Bác sĩ', merge:'Ghép PDF'};
+  const SHORT = {events:'Sự kiện', settings:'Cài đặt', home:'Tổng quan', pay:'Thanh toán', hcps:'Bác sĩ', tools:'Công cụ'};
   const nav = [['home','Tổng quan',''], ['events','Sự kiện & HĐ', upcoming ? `<span class="cnt">${upcoming}</span>` : ''], ['pay','Thanh toán', held ? `<span class="cnt hot">${held}</span>` : ''],
-    ['hcps','Bác sĩ', state.hcps.length ? `<span class="cnt quiet">${state.hcps.length}</span>` : ''], ['merge','Ghép PDF',''], ['settings','Cài đặt','']];
+    ['hcps','Bác sĩ', state.hcps.length ? `<span class="cnt quiet">${state.hcps.length}</span>` : ''], ['tools','Công cụ',''], ['settings','Cài đặt','']];
   const days = state.lastBackupAt ? Math.floor((Date.now() - state.lastBackupAt) / 86400000) : null;
   const due = !sync.user && state.changes > 0 && (days === null || days >= 7) && state.hcps.length > 0;
   $('#rail').innerHTML = `
     <div class="brand">
       <svg width="34" height="34" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#1E6B4C"/><path d="M150 104h160l66 66v226a22 22 0 0 1-22 22H150a22 22 0 0 1-22-22V126a22 22 0 0 1 22-22z" fill="#fff"/><path d="M310 104v44a22 22 0 0 0 22 22h44z" fill="#CDE8DA"/><path d="M160 300h46l20-52 34 104 26-74 14 22h50" fill="none" stroke="#1E6B4C" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><circle cx="350" cy="300" r="18" fill="#F2A93B"/></svg>
       <div><b>Sổ hợp đồng HCP</b><span>Speaker Agreement · YCTT</span></div>
-      <strong class="rail-title">${esc(ui.view === 'accrual' ? 'Accrual' : (nav.find(n => n[0] === ui.view) || nav[0])[1])}</strong>
+      <strong class="rail-title">${esc(ui.view === 'accrual' ? 'Accrual' : TOOL_VIEWS.includes(ui.view) ? 'Công cụ' : (nav.find(n => n[0] === ui.view) || nav[0])[1])}</strong>
     </div>
-    <nav class="nav">${nav.map(([v, l, c]) => `<a href="#${ROUTE_OF[v]}" data-act="nav" data-v="${v}" ${ui.view === v || (v === 'pay' && ui.view === 'accrual') ? 'aria-current="page"' : ''}>${I[v]}<span class="l-full">${l}</span><span class="l-short">${SHORT[v] || l}</span>${c}</a>`).join('')}</nav>
+    <nav class="nav">${nav.map(([v0, l, c]) => { const v = v0 === 'tools' ? (ui.lastTool || 'sop') : v0, on = ui.view === v0 || (v0 === 'pay' && ui.view === 'accrual') || (v0 === 'tools' && TOOL_VIEWS.includes(ui.view));
+      return `<a href="#${ROUTE_OF[v]}" data-act="nav" data-v="${v}" ${on ? 'aria-current="page"' : ''}>${I[v0]}<span class="l-full">${l}</span><span class="l-short">${SHORT[v0] || l}</span>${c}</a>`; }).join('')}</nav>
     ${SYNC_ON ? `<button class="acct" data-act="account" title="${esc(syncText())}"><i class="sd sd-${sync.status}"></i><span class="acct-t"><b>${sync.user ? esc(sync.user.email) : 'Đăng nhập'}</b><small>${esc(syncText())}</small></span></button>` : ''}
     <div class="store ${SYNC_ON ? 'with-acct' : ''}">
       ${sync.user ? '' : `<div class="row">${storageOK ? 'Dữ liệu lưu trong trình duyệt này' : '<span class="due">Trình duyệt chặn lưu dữ liệu</span>'}</div>`}
@@ -2629,7 +2655,7 @@ function viewSettings0() {
   </div>`;
 }
 
-const VIEWS = {home:viewHome, events:viewEvents, pay:viewPay, hcps:viewHcps, settings:viewSettings, accrual:viewAccrual, merge:viewMerge};
+const VIEWS = {home:viewHome, events:viewEvents, pay:viewPay, hcps:viewHcps, sop:viewSop, settings:viewSettings, accrual:viewAccrual, merge:viewMerge};
 function render() { renderRail(); $('#main').innerHTML = VIEWS[ui.view](); document.title = 'Sổ hợp đồng HCP'; }
 
 /* ================= modals ================= */
@@ -3420,7 +3446,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.21.6';
+const APP_VER = '2026.12.21.8';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -4958,8 +4984,8 @@ const mgCell = (it, p, j) => `<div class="mg-p ${p.on ? '' : 'off'}" data-pj="${
 const mgStrip = it => !it.n || it.err ? '' : `<div class="mg-ps" data-ps="${it.id}">${mgPg(it).map((p, j) => mgCell(it, p, j)).join('')}</div>`;
 function viewMerge() {
   const L = mg.items;
-  if (!L.length) return pageHead('Ghép PDF', '') + `<button class="mg-drop" data-act="mg-pick">${I.up}<b>Chọn file PDF hoặc ảnh</b><span>Chọn nhiều file một lượt. Trên laptop có thể kéo thả vào đây.</span></button>`;
-  return pageHead('Ghép PDF', '', `<button class="btn" data-act="mg-clear">Xoá hết</button><button class="btn" data-act="mg-pick">${I.plus} Thêm file</button>`) + `<div class="stack">
+  if (!L.length) return toolSwitch() + pageHead('Ghép PDF', '') + `<button class="mg-drop" data-act="mg-pick">${I.up}<b>Chọn file PDF hoặc ảnh</b><span>Chọn nhiều file một lượt. Trên laptop có thể kéo thả vào đây.</span></button>`;
+  return toolSwitch() + pageHead('Ghép PDF', '', `<button class="btn" data-act="mg-clear">Xoá hết</button><button class="btn" data-act="mg-pick">${I.plus} Thêm file</button>`) + `<div class="stack">
     <section class="panel"><div id="mg-list">${L.map(it => `<div class="mg-row" data-mi="${it.id}">
       <button class="mg-h" aria-label="Đổi thứ tự ${esc(it.f.name)}: kéo, hoặc phím mũi tên lên xuống">${I.grip}</button>
       <div><div class="mg-nm">${esc(it.f.name)}</div><div class="mg-i">${mgInfo(it)}</div></div>
@@ -5740,6 +5766,38 @@ function weekHtml() {
     ${body || '<div class="empty"><b>Tuần này và tuần sau chưa có việc</b>Sự kiện sắp tới và các hạn chót sẽ hiện ở đây.</div>'}</section>`;
 }
 
+/* ================= Quy định: SOP tóm tắt theo tab (nội dung nằm trong bộ qui định của team trên Supabase, không nằm trong code) ================= */
+function sopTabs() {
+  const tabs = R().sop?.tabs || []; if (!tabs.length) return [];
+  const keys = tabs.flatMap(t => (t.keys || []).map(k => ({...k, tab:t.title, id:t.id})));
+  return [{id:'keys', title:'Con số cần nhớ', summary:'Các hạn mức, ngưỡng, hạn chót quan trọng của mọi tab. Bấm tên tab để xem chi tiết.', all:keys}, ...tabs];
+}
+const sopHi = (txt, q) => { const s = esc(txt); if (!q) return s; const n = norm(txt), i = n.indexOf(q); return i < 0 ? s : esc(txt.slice(0, i)) + '<mark>' + esc(txt.slice(i, i + q.length)) + '</mark>' + esc(txt.slice(i + q.length)); };
+function viewSop() {
+  const head = toolSwitch() + pageHead('Quy định', '');
+  if (!rulesOn() || !R().sop?.tabs?.length) return head + `<section class="panel"><div class="panel-b">${rulesLockHtml('Bảng tóm tắt SOP')}</div></section>`;
+  const tabs = sopTabs(), q = norm(ui.sopQ || ''), cur = tabs.find(t => t.id === ui.sopTab) || tabs[0];
+  const keyTiles = list => `<div class="sop-keys">${list.map(k => `<div class="sop-key"><span>${esc(k.k)}</span><b>${esc(k.v)}</b>${k.tab ? `<button class="linkbtn" data-act="sop-tab" data-v="${k.id}">${esc(k.tab)}</button>` : ''}</div>`).join('')}</div>`;
+  let body;
+  if (q) {
+    const hits = [];
+    for (const t of tabs.slice(1)) {
+      for (const k of t.keys || []) if (norm(k.k + ' ' + k.v).includes(q)) hits.push({t, h:'Con số', items:[`${k.k}: ${k.v}`]});
+      for (const s of t.sections || []) { const its = (s.items || []).filter(x => norm(x).includes(q) || norm(s.h).includes(q)); if (its.length) hits.push({t, h:s.h, items:its, src:s.src}); }
+    }
+    body = hits.length ? hits.map(x => `<section class="panel sop-sec"><div class="sop-crumb"><button class="linkbtn" data-act="sop-tab" data-v="${x.t.id}">${esc(x.t.title)}</button> › ${sopHi(x.h, q)}</div><ul>${x.items.map(i => `<li>${sopHi(i, q)}</li>`).join('')}</ul></section>`).join('')
+      : `<section class="panel"><div class="empty"><b>Không tìm thấy “${esc(ui.sopQ)}”</b>Thử từ khoá khác, vd: hạn mức, recall, MST, tài trợ.</div></section>`;
+  } else if (cur.id === 'keys') body = `<section class="panel"><div class="panel-h"><div><h2>${esc(cur.title)}</h2><p class="hs-sub">${esc(cur.summary)}</p></div></div><div class="panel-b">${keyTiles(cur.all)}</div></section>`;
+  else body = `<section class="panel"><div class="panel-h"><div><h2>${esc(cur.title)}</h2>${cur.summary ? `<p class="hs-sub">${esc(cur.summary)}</p>` : ''}</div></div>${cur.keys?.length ? `<div class="panel-b" style="padding-top:0">${keyTiles(cur.keys.map(k => ({k:k.k, v:k.v})))}</div>` : ''}</section>
+    ${(cur.sections || []).map(s => `<section class="panel sop-sec"><h3>${esc(s.h)}</h3><ul>${(s.items || []).map(i => `<li>${esc(i)}</li>`).join('')}</ul>${s.src?.length ? `<p class="sop-src">Nguồn: ${esc(s.src.join(', '))}</p>` : ''}</section>`).join('')}`;
+  return head + `<div class="sop">
+    <div class="sop-bar"><input class="input search" id="sop-q" placeholder="Tìm trong mọi quy định: recall, hạn mức, MST, hóa đơn…" value="${esc(ui.sopQ || '')}" autocomplete="off">
+      <div class="sop-tabs" role="tablist">${tabs.map(t => `<button role="tab" data-act="sop-tab" data-v="${t.id}" aria-selected="${!q && t.id === cur.id}">${esc(t.title)}</button>`).join('')}</div></div>
+    ${body}
+    ${R().sop?.updated ? `<p class="hint" style="margin:14px 4px">Tóm tắt từ bộ tài liệu Event Payment Process (cập nhật ${esc(R().sop.updated)}). Khi có khác biệt, văn bản gốc mới nhất là chuẩn.</p>` : ''}
+  </div>`;
+}
+
 /* ---- Admin: danh sách team (được đọc qui định và mẫu dùng chung) + nạp file qui định ---- */
 let teamList = null;
 async function teamLoad() { if (!sync.client) { teamList = {err:'Chưa kết nối tài khoản.'}; return; } const r = await sync.client.from('app_team').select('email, added_at').order('email'); teamList = r.error ? {err:r.error.message} : r.data; const b = $('#team-box'); if (b) b.innerHTML = teamHtml(); }
@@ -6256,6 +6314,7 @@ const ACT = {
   'toggle-cancel': t => { const e = engById(t.dataset.id); e.cancelled = !e.cancelled; save(); render(); toast(e.cancelled ? 'Đã huỷ hợp đồng này (không tính vào thanh toán).' : 'Đã khôi phục.'); },
   'del-event': t => { checkpoint(); const id = t.dataset.id; state.engs = state.engs.filter(e => e.eventId !== id); state.events = state.events.filter(e => e.id !== id); save(); go('events'); toast('Đã xoá sự kiện.', {action:'Hoàn tác', onAction:undo}); },
   'ev-filter': t => { ui.evFilter = t.dataset.v; render(); },
+  'sop-tab': t => { ui.sopTab = t.dataset.v; ui.sopQ = ''; render(); scrollTo(0, 0); },
   'ev-hide-old': () => openHideOld(),
   'ev-done': t => { const ev = evById(t.dataset.id); if (!ev) return; const un = evUnsent(ev);
     if (!ev.doneAt && un.length) return toast(`Còn ${un.length} BS chưa gửi thanh toán (${un.map(e => shortName(hcpById(e.hcpId)?.name)).join(', ')}). Gửi YCTT xong mới đánh dấu xong được.`, {kind:'err'});
@@ -6369,6 +6428,7 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.closest?.('#rp-panel')) { const ev = evById($('#rp-panel').dataset.ev); if (ev) { readReportPanel(ev); if (t.dataset.rk) ev.rep.auto = false; clearTimeout(rpT); rpT = setTimeout(() => save(true), 500); } return; }
   if (t.id === 'hcp-q') { ui.hcpQ = t.value; $('#hcp-table').innerHTML = hcpTable(); return; }
+  if (t.id === 'sop-q') { ui.sopQ = t.value; const pos = t.selectionStart; render(); const n = $('#sop-q'); n.focus(); n.setSelectionRange(pos, pos); return; }
   if (t.id === 'ev-q') { ui.evQ = t.value; const pos = t.selectionStart; render(); const n = $('#ev-q'); n.focus(); n.setSelectionRange(pos, pos); return; }
   if (t.classList.contains('combo-in')) {
     const r = edit?.rows.find(x => x.rid === t.dataset.rid); if (r && r.hcpId && norm(t.value) !== norm(hcpById(r.hcpId)?.name)) { r.hcpId = ''; }
