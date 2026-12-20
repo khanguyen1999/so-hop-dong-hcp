@@ -244,7 +244,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .ev-fmt button[aria-checked="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent) inset}
 .ev-fmt button[aria-checked="true"] b{color:var(--accent)}
 .modal[data-f="mod"] .ev-fmt{padding-bottom:0}
-.modal:not([data-f="mod"]) .ev-tabs,.modal:not([data-f="mod"]) .only-mod,.modal:not([data-f="mod"]) #ev-sum,.modal:not([data-f="mod"]) [data-only="mod"]{display:none!important}
+.modal:not([data-f="mod"]) .ev-tabs [data-t="hcp"],.modal:not([data-f="mod"]) .only-mod,.modal:not([data-f="mod"]) #ev-sum,.modal:not([data-f="mod"]) [data-only="mod"]{display:none!important}
 .modal:not([data-f="mod"]) .ev-fmt{padding-bottom:12px;border-bottom:1px solid var(--line)}
 .modal:not([data-f=""]):not(.fmt-open) .ev-fmt{display:none}
 #ev-fmt-p{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
@@ -401,6 +401,8 @@ details.panel:not([open])>summary.panel-h{border-bottom:0}
 .callout{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:12px 14px;font-size:13px}
 .callout.warn{background:var(--warn-soft);border-color:transparent;color:var(--ink)}
 .callout.warn b{color:var(--warn)}
+.ag-sec>.auto-legend{margin-bottom:6px}
+.callout.crit{background:var(--crit-soft);border-color:transparent;color:var(--ink)}.callout.crit b{color:var(--crit)}.callout .ck-list{margin:4px 0 0}
 pre.msg{white-space:pre-wrap;font-family:var(--f-body);font-size:13px;background:var(--surface-2);border-radius:10px;padding:12px 14px;margin:0}
 
 /* toast */
@@ -595,6 +597,35 @@ html.modal-open,html.modal-open body{overflow:hidden}
 .bd-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:13.5px}
 .bd-track{flex:1 1 160px;height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}.bd-track span{display:block;height:100%;background:var(--ok)}.bd-track span.warn{background:var(--warn)}.bd-track span.crit{background:var(--crit)}
 .tbl-evlist tr.ev-done{opacity:.55}
+.ev-head + .actions .dd>summary,.page-h .dd>summary{min-width:42px;justify-content:center;font-weight:700}
+.ev-pane[data-pane="info"]:not(.on) ~ [data-pane-only="info"]{display:none}
+.ev-pane[data-pane="hcp"].on ~ .ag-sec > .auto-legend,.ev-pane[data-pane="hcp"].on ~ .ag-sec > #ag-sugg,.ev-pane[data-pane="hcp"].on ~ .ag-sec > #ev-drop{display:none}
+.modal[data-f=""] .ag-sec{display:none}.ag-sec>#ag-sugg:empty,.ag-sec>#ev-checks:empty,.ag-sec>#ev-drop:empty{display:none}
+.ev-more>summary{cursor:pointer;font-weight:600;color:var(--muted);padding-top:4px}
+.ev-tabs .tab-i{font-style:normal}
+.nx{padding:0;overflow:hidden;margin-bottom:16px}details.hs{margin-top:16px}
+.step{min-width:52px}
+.nx-crit{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 18px;background:var(--crit-soft);color:var(--crit);font-size:13.5px;border-bottom:1px solid var(--line)}
+.nx-main{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:14px 18px;flex-wrap:wrap}
+.nx-k{display:block;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:2px}
+.nx-main b{font-size:15.5px}.nx-later{font-size:13px;color:var(--muted);margin-top:4px}
+.nx-act{display:flex;gap:6px;flex-wrap:wrap}
+.nx-vs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px 18px;border-top:1px solid var(--line);background:var(--surface-2)}
+.nx-vs .seg{border:1px solid var(--line-strong);background:var(--surface);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+.nx-vs .seg.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.nx-vs input{width:170px;margin-left:auto}
+details.hs>summary.hs-sum{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 18px;cursor:pointer;list-style:none}
+details.hs>summary.hs-sum::-webkit-details-marker{display:none}
+.hs-caret{transition:transform .15s;color:var(--muted)}details.hs[open] .hs-caret{transform:rotate(90deg)}
+details.hs[open]>summary{border-bottom:1px solid var(--line)}
+.rl-dl>div{display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}
+.rl-dl>div.done{color:var(--muted)}
+.rl-st{display:grid;gap:10px;margin-top:8px}.rl-st ul{margin:4px 0 0;padding:0;list-style:none;font-size:13px}.rl-st li{padding:2px 0}.rl-st li.done{color:var(--muted)}.rl-st li small{display:block;color:var(--muted);margin-left:16px}
+.wk-h{padding:8px 18px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--surface-2);border-top:1px solid var(--line)}
+.wk-i{display:flex;gap:12px;align-items:center;padding:11px 18px;border-top:1px solid var(--line)}
+.wk-i .t-body{flex:1;min-width:0}.wk-i .t-title{font-weight:600}.wk-i .t-title a{color:inherit;text-decoration:none}.wk-i .t-sub{font-size:13px;color:var(--muted)}.wk-i .t-sub b{color:var(--ink);font-weight:600}
+@media (max-width:640px){.nx-crit{flex-wrap:wrap;padding:10px 14px}.step{min-width:0;flex:1}.steps{width:100%}.nx-main{padding:12px 14px}.nx-vs{padding:10px 14px}.nx-vs input{margin-left:0;width:100%}.wk-i{flex-wrap:wrap;padding:10px 14px}.wk-i .t-act{width:100%;padding-left:58px}.rl-dl>div{grid-template-columns:44px minmax(0,1fr) auto}.rl-dl>div .linkbtn{display:none}}
+
 .team-l{display:flex;flex-wrap:wrap;gap:6px}.team-l .linkbtn{margin-left:4px}
 .mp-l{display:grid;gap:6px;font-size:14px;max-height:50vh;overflow:auto}
 #ej-sec .check{display:flex;gap:8px;align-items:flex-start;font-size:13.5px}
@@ -2032,18 +2063,13 @@ function renderRail() {
 function pageHead(title, sub, actions = '') { return `<div class="page-h"><div><h1>${title}</h1></div>${actions ? `<div class="actions">${actions}</div>` : ''}</div>`; }
 
 function viewHome() {
-  const todos = buildTodos();
+  const todos = buildTodos().filter(x => !x.ev);
   return pageHead('Tổng quan', '', `<button class="btn" data-act="pick" data-f="f-agenda" title="Agenda team đã làm (.xlsx / .xlsm): app ghi nhận sự kiện, nhận BS của bạn và tạo hợp đồng">${I.up} Nhập agenda</button><button class="btn primary" data-act="new-event">${I.plus} Sự kiện mới</button>`) + `
   <div class="stack">
     ${SYNC_ON && !sync.user && sync.status !== 'loading' ? `<div class="callout" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span><b>Đăng nhập để dùng chung dữ liệu</b> trên laptop, iPad và điện thoại.</span><button class="btn primary sm" data-act="account">Đăng nhập</button></div>` : ''}
     ${!state.hcps.length ? onboardHtml() : !template ? `<div class="callout warn" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span><b>Chưa có phôi hợp đồng.</b> Tải “Phoi_Speaker_Agreement.docx” lên để xuất hợp đồng.</span><button class="btn sm primary" data-act="pick" data-f="f-template">${I.up} Chọn file phôi</button></div>` : ''}
-    <div>
-      <section class="panel"><div class="panel-h"><h2>Việc cần làm</h2><span class="muted small">${todos.length ? todos.length + ' việc' : ''}</span></div>
-        ${todos.length ? `<div class="todo">${todos.map(td => `<div class="todo-i ${td.ev ? 'ev' : ''}"><span class="sev ${td.sev}">${td.sevL}</span><div class="t-body"><div class="t-title">${td.title}</div>${td.sub ? `<div class="t-sub">${td.sub}</div>` : ''}</div><div class="t-act">${td.btn || ''}</div></div>`).join('')}</div>`
-          : `<div class="empty"><b>Không có việc tồn đọng</b>Sự kiện sắp tới, hợp đồng thiếu thông tin và khoản chờ gửi admin sẽ hiện ở đây.</div>`}
-      </section>
-    </div>
-    ${deadlinesHtml()}
+    ${weekHtml()}
+    ${todos.length ? `<section class="panel"><div class="panel-h"><h2>Khác</h2></div><div class="todo">${todos.map(td => `<div class="todo-i"><span class="sev ${td.sev}">${td.sevL}</span><div class="t-body"><div class="t-title">${td.title}</div>${td.sub ? `<div class="t-sub">${td.sub}</div>` : ''}</div><div class="t-act">${td.btn || ''}</div></div>`).join('')}</div></section>` : ''}
   </div>`;
 }
 function onboardHtml() {
@@ -2163,13 +2189,14 @@ function stepper(e) {
   const steps = [
     ['contract','HĐ', !!e.contractAt, false, e.contractAt ? `Đã xuất ${fmtDate(e.contractAt)} — bấm để bỏ đánh dấu` : 'Bấm để đánh dấu đã có HĐ'],
     ['veeva','Veeva', !!e.veevaAt, false, e.veevaAt ? `Đã raise ${fmtDate(e.veevaAt)} — bấm để bỏ` : 'Bấm khi đã raise Veeva'],
+    ['sign','Ký', !!e.signedAt, false, e.signedAt ? `HĐ đã ký 2 bên ${fmtDate(e.signedAt)} — bấm để bỏ` : 'Bấm khi HĐ đã ký đủ 2 bên'],
     ['held','Event', !!held, true, held ? 'Sự kiện đã diễn ra' : 'Chưa đến ngày sự kiện'],
-    ['sent','Gửi admin', !!e.sentAt, true, e.sentAt ? `Đã gửi ${fmtDate(e.sentAt)}` : 'Gửi qua mục Thanh toán'],
+    ['sent','Gửi TT', !!e.sentAt, true, e.sentAt ? `Đã gửi ${fmtDate(e.sentAt)}` : 'Gửi qua mục Thanh toán'],
     ['paid','Đã chi', !!e.paidAt, !e.sentAt, e.paidAt ? `Đã chi ${fmtDate(e.paidAt)} — bấm để bỏ` : (e.sentAt ? 'Bấm khi admin đã chi' : 'Cần gửi admin trước')],
   ];
-  const cls = {contract:'s-prep', veeva:'s-ready', held:'s-held', sent:'s-sent', paid:'s-paid'};
+  const cls = {contract:'s-prep', veeva:'s-ready', sign:'s-ready', held:'s-held', sent:'s-sent', paid:'s-paid'};
   return `<div class="steps">${steps.map(([k, l, on, dis, tip]) => {
-    const late = !on && held && !e.sentAt && (k === 'contract' || k === 'veeva');
+    const late = !on && held && !e.sentAt && (k === 'contract' || k === 'veeva' || (k === 'sign' && +e.fee > 0));
     return `<button class="step ${cls[k]}" ${on ? 'data-on' : ''} ${late ? 'data-late' : ''} ${dis || e.cancelled ? 'disabled' : ''} data-act="toggle-step" data-k="${k}" data-id="${e.id}" title="${esc(tip)}"><span class="dot"></span><span class="lbl">${l}</span></button>`; }).join('')}</div>`;
 }
 function viewEventDetail(ev) {
@@ -2185,10 +2212,10 @@ function viewEventDetail(ev) {
       <div><h1>${esc(ev.name)}</h1>
         <div class="ev-meta"><span>${esc(ev.venue || 'Chưa có địa điểm')}</span>${ev.date ? `<span>${relDays(ev.date)}</span>` : ''}</div>
         <div class="ev-meta">${p ? `<span class="tag acc">${esc(p.brand || prodLabel(p))}</span>` : `<span class="tag crit">Chưa chọn sản phẩm</span>`}
-        <span class="tag">${esc(kindRow(ev)[1])}</span>${mealOf(ev)[0] ? `<span class="tag">${esc(mealOf(ev)[1])}${+ev.mealBudget ? ' · ' + fmtVND(ev.mealBudget) : ''}</span>` : ''}${vStage(ev) ? `<span class="tag ${vStage(ev) === 'approved' || vStage(ev) === 'closed' ? 'ok' : 'warn'}">Veeva ${esc(vSteps().find(x => x[0] === vStage(ev))[1])}</span>` : ''}${live.length ? `<span class="mono">${live.length} BS · ${fmtVND(sum)} VND</span>` : clean(ev.agTopic) ? `<span>${esc(ev.agTopic)}</span>` : ''}</div></div></div>
-    <div class="actions">${evDone(ev) ? '<span class="tag ok">Đã xong</span>' : ''}<button class="btn ${evDone(ev) ? '' : 'ghost'}" data-act="ev-done" data-id="${ev.id}" title="${evDone(ev) ? 'Hiện lại trong Còn việc, việc cần làm, hạn chót' : 'Ẩn khỏi Còn việc, việc cần làm, hạn chót, thanh toán'}">${evDone(ev) ? 'Mở lại' : '✓ Đã xong'}</button>${onSystem(ev) ? `<button class="btn" data-act="ej-veeva" data-id="${ev.id}">Phiếu Veeva</button>` : ''}${['mod', 'pres', 'nopres'].includes(evFmt(ev)) ? `<button class="btn" data-act="dl-agenda" data-id="${ev.id}">${I.down} Agenda</button>` : ''}<button class="btn" data-act="edit-event" data-id="${ev.id}">Sửa</button><button class="btn" data-act="clone-event" data-id="${ev.id}">Nhân bản</button></div>
+        <span class="tag">${esc(kindRow(ev)[1])}</span>${mealOf(ev)[0] ? `<span class="tag">${esc(mealOf(ev)[1])}${+ev.mealBudget ? ' · ' + fmtVND(ev.mealBudget) : ''}</span>` : ''}${evDone(ev) ? '<span class="tag ok">Đã xong</span>' : ''}${live.length ? `<span class="mono">${live.length} BS · ${fmtVND(sum)} VND</span>` : clean(ev.agTopic) ? `<span>${esc(ev.agTopic)}</span>` : ''}</div></div></div>
+    <div class="actions">${evActionsHtml(ev, live)}</div>
   </div>
-  ${journeyHtml(ev)}
+  ${nextCardHtml(ev)}
   ${!es.length && !(ev.extHcps || []).length && (ev.agFormat || agFormat(ev)) !== 'mod' ? '' : `<section class="panel">
     ${es.length ? `<div class="tbl-wrap"><table class="tbl tbl-ev"><thead><tr><th>Bác sĩ</th><th>Vai trò · Chủ đề</th><th class="num">Phí</th><th>Tiến độ</th><th></th></tr></thead><tbody>
     ${es.map(e => { const h = hcpById(e.hcpId); const miss = hcpMissing(h); const st = stageOf(e);
@@ -2206,7 +2233,7 @@ function viewEventDetail(ev) {
   ${reportPanelHtml(ev)}
   ${hsPanelHtml(ev)}
   ${ev.note ? `<p class="muted" style="margin-top:14px">Ghi chú: ${esc(ev.note)}</p>` : ''}
-  <div class="actions" style="margin-top:18px"><button class="btn danger sm" data-act="del-event" data-id="${ev.id}" data-confirm="Bấm lần nữa để xoá sự kiện" ${anySent ? 'disabled title="Đã có BS gửi thanh toán, không xoá được"' : ''}>Xoá sự kiện</button></div>`;
+  <div class="actions" style="margin-top:18px"><button class="btn danger sm ghost" data-act="del-event" data-id="${ev.id}" data-confirm="Bấm lần nữa để xoá sự kiện" ${anySent ? 'disabled title="Đã có BS gửi thanh toán, không xoá được"' : ''}>Xoá sự kiện</button></div>`;
 }
 
 /* Tiến trình 1 sự kiện: mỗi bước 1 trạng thái + 1 nút, bước cần làm tiếp được làm nổi */
@@ -2604,14 +2631,14 @@ function openEventEditor(evId, {clone, tab} = {}) {
   const w = openModal(`
     <div class="modal-h"><div><h2>${clone ? 'Nhân bản sự kiện' : evId ? 'Sửa sự kiện' : 'Sự kiện mới'}</h2><p id="ev-fmt-p">Chọn hình thức trước, app hiện đúng các thông tin cần điền.</p></div><button class="btn ghost sm" data-act="close" aria-label="Đóng">${I.x}</button></div>
     <div class="ev-fmt" role="radiogroup" aria-label="Hình thức sự kiện">${AG_FORMATS.map(([v, l, d]) => `<button type="button" role="radio" data-act="ev-fmt" data-f="${v}" aria-checked="false"><b>${l.replace(/^GM /, '')}</b><small>${esc(d.replace(/:.*$/, ''))}</small></button>`).join('')}</div>
-    <div class="ev-tabs" role="tablist">${[['hcp', '1 · Bác sĩ <span class="tab-n" id="tab-hcp-n"></span>'], ['info', '2 · Sự kiện & Agenda <span class="tab-n" id="tab-ag-n"></span>']].map(([k, l]) => `<button type="button" role="tab" data-act="ev-tab" data-t="${k}">${l}</button>`).join('')}</div>
+    <div class="ev-tabs" role="tablist">${[['hcp', '<i class="tab-i"></i>Bác sĩ <span class="tab-n" id="tab-hcp-n"></span>'], ['info', '<i class="tab-i"></i>Thông tin <span class="tab-n" id="tab-ag-n"></span>'], ['meal', '<i class="tab-i"></i>Bữa ăn'], ['ag', '<i class="tab-i"></i><span class="tab-ag-l">Agenda</span>']].map(([k, l]) => `<button type="button" role="tab" data-act="ev-tab" data-t="${k}">${l}</button>`).join('')}</div>
     <form class="modal-b" id="ev-form" autocomplete="off">
       <input type="hidden" name="agFormat" value="${esc(fmt0)}">
       <div class="ev-empty"><b>Sự kiện này theo hình thức nào?</b>
         <ul><li><b>with moderator</b>: BS báo bài, có hợp đồng, Veeva, FMV (GM thường, Xmeeting, Hospital Meeting).</li><li><b>with presentation</b>: TDV báo bài, không có BS.</li><li><b>without presentation</b>: trao đổi ở nhà hàng, không trình bày.</li></ul></div>
       <div class="ev-pane" data-pane="hcp"><div class="fsec" style="border-top:0;padding-top:4px"><div class="eng-rows" id="eng-rows"></div>
-        <div class="actions"><button type="button" class="btn sm" data-act="add-row">${I.plus} Thêm bác sĩ</button><span class="grow"></span><button type="button" class="btn sm primary" data-act="ev-tab" data-t="info">Tiếp: Sự kiện & Agenda →</button></div></div></div>
-      <div class="ev-pane" data-pane="info">${evInfoHtml(ev, venues)}</div>
+        <div class="actions"><button type="button" class="btn sm" data-act="add-row">${I.plus} Thêm bác sĩ</button><span class="grow"></span><button type="button" class="btn sm primary" data-act="ev-tab" data-t="info">Tiếp →</button></div></div></div>
+      ${evInfoHtml(ev, venues)}
       <datalist id="dl-venue">${venues.map(v => `<option>${esc(v)}</option>`).join('')}</datalist>
       <datalist id="dl-role">${ROLES.map(r => `<option>${r}</option>`).join('')}</datalist>
       <datalist id="dl-spec2">${[...new Set(['Tim Mạch','Nội thận','Nội tiết', ...state.hcps.map(x => x.specialty).filter(Boolean)])].map(x => `<option>${esc(x)}</option>`).join('')}</datalist>
@@ -2653,7 +2680,7 @@ function evSetFormat(f, {tab} = {}) {
   if (f && f !== 'mod') edit.agItems = edit.agItems && f === 'nopres' ? null : edit.agItems;
   const hasBs = edit.rows.some(r => r.hcpId);
   evTab(f === 'mod' ? (tab || (prev !== 'mod' || !w.dataset.tabbed ? (hasBs ? 'info' : 'hcp') : $('.ev-tabs [aria-selected="true"]', w)?.dataset.t) || 'hcp') : 'info');
-  w.dataset.tabbed = '1';
+  w.dataset.tabbed = '1'; evTabsPaint(w, f);
   evDropNote(); agRefresh();
 }
 // Hình thức không có BS mà sự kiện đang có BS → báo trước khi lưu sẽ bỏ
@@ -2705,12 +2732,20 @@ function evAutoFill() {
   if (fmt === 'nopres') evAutoSet(form, 'agRestaurant', sim?.agRestaurant || (/nhà hàng|quán|restaurant/i.test(f.venue.value) ? f.venue.value : ''));
   evAutoSet(form, 'name', evSuggestName({date:f.date.value, agAttend:f.agAttend.value, venue:f.venue.value, agType:f.agType.value, fmt}, rows));
 }
+// Các bước của form theo hình thức: tài trợ chỉ có Thông tin; BD / không trình bày: bước cuối là Nội dung
+const evSteps = f => f === 'spon' ? ['info'] : f === 'mod' ? ['hcp', 'info', 'meal', 'ag'] : ['info', 'meal', 'ag'];
+function evTabsPaint(w, f) {
+  const st = evSteps(f || 'mod');
+  $$('.ev-tabs [data-t]', w).forEach(b => { const i = st.indexOf(b.dataset.t); b.hidden = i < 0; const n = b.querySelector('.tab-i'); if (n) n.textContent = i < 0 ? '' : `${i + 1} · `; });
+  const l = $('.tab-ag-l', w); if (l) l.textContent = ['bd', 'nopres'].includes(f) ? 'Nội dung' : 'Agenda';
+  $$('[data-act="ev-next"]', w).forEach(b => { const i = st.indexOf(b.dataset.t); b.hidden = i < 0 || i === st.length - 1; });
+}
 function evTab(t) {
   const w = topModal(); if (!w || !$('.ev-tabs', w)) return;
-  if (t === 'hcp' && w.dataset.f !== 'mod') t = 'info';
+  const st = evSteps(w.dataset.f); if (!st.includes(t)) t = st.includes('info') ? 'info' : st[0];
   $$('.ev-tabs [data-t]', w).forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
   $$('.ev-pane', w).forEach(p => p.classList.toggle('on', p.dataset.pane === t));
-  $('#ev-form', w).scrollTop = 0; if (t === 'info') agRefresh();
+  $('#ev-form', w).scrollTop = 0; if (t !== 'hcp') agRefresh();
 }
 function blankRow() { return {rid:uid(), engId:null, hcpId:'', hcpName:'', role:'Báo cáo viên', topic:'', duration:state.settings.duration, prep:state.settings.prep, fee:state.settings.fee, specialty:''}; }
 function syncRows() {
@@ -3145,7 +3180,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.20.3';
+const APP_VER = '2026.12.20.4';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -3600,19 +3635,20 @@ const AG_KEYS = ['agFormat','kind','mealType','agType','agStart','agHcpCount','a
 function evInfoHtml(ev, venues) {
   const opt = (v, l, cur) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`;
   return `<div class="ag-sec" id="ag-sec">
-    <div id="ev-drop"></div>
+    <div id="ev-drop"></div><div id="ev-checks"></div>
     <p class="hint auto-legend"><span class="input is-auto"></span> Ô nền xanh là app tự điền từ BS và các sự kiện trước. Kiểm tra lại, sửa nếu chưa đúng.</p>
     <div id="ag-sugg"></div>
-    <div class="fsec"><h3>Sản phẩm</h3><div class="fgrid">
+    <div class="ev-pane" data-pane="info">
+    <div class="fsec"><h3>Sản phẩm & loại hoạt động</h3><div class="fgrid">
       <label class="field span2"><span>Sản phẩm / hoạt động <em>*</em></span><select class="input" name="productId"><option value="">Chọn sản phẩm…</option>${productOptions(ev.productId)}</select></label>
-      <div class="field span2" style="justify-content:flex-end"><span class="hint" id="prod-hint">${prodHint(productFor(ev))}</span></div></div></div>
-    ${ejEditorHtml(ev)}
+      <div class="field span2" style="justify-content:flex-end"><span class="hint" id="prod-hint">${prodHint(productFor(ev))}</span></div>
+      ${ejKindHtml(ev)}</div></div>
+    ${sponFieldsHtml(ev.spon)}
     <div class="fsec"><h3>Thời gian & địa điểm</h3><div class="fgrid">
       <label class="field"><span>Ngày <em>*</em></span><input class="input" type="date" name="date" value="${esc(ev.date)}"></label>
       <label class="field"><span>Giờ bắt đầu <em>*</em></span><input class="input" type="time" name="agStart" value="${esc(ev.agStart || '')}"></label>
       <label class="field" data-ag="len"><span>Thời lượng (phút)</span><input class="input" name="agLength" inputmode="numeric" value="${esc(ev.agLength || 60)}"></label>
       <label class="field spanall"><span>Địa điểm tổ chức <em>*</em></span><input class="input" name="venue" list="dl-venue" value="${esc(ev.venue)}" placeholder="Khoa Nội Tim Mạch - Bệnh viện… · Trực tuyến qua phần mềm Zoom · Nhà hàng…"><span class="hint" id="gm-hint">${gmHint(ev.venue)}</span></label>
-      <label class="field span2"><span>Nhà hàng / Nơi mua hàng</span><input class="input" name="agRestaurant" value="${esc(ev.agRestaurant || '')}" placeholder="- (không có)" list="dl-ag-rest"><span class="hint">Có nơi mua hàng → agenda tự thêm “Dùng tea-break”.</span></label>
       <label class="field" data-only="mod"><span>Thành phố</span><input class="input" name="city" value="${esc(ev.city)}"></label>
       <label class="field" data-only="mod"><span>Quốc gia</span><input class="input" name="country" value="${esc(ev.country)}"></label>
     </div></div>
@@ -3621,15 +3657,24 @@ function evInfoHtml(ev, venues) {
       <label class="field"><span>Số NV Bayer</span><input class="input" name="agStaffCount" inputmode="numeric" value="${esc(ev.agStaffCount || 1)}"></label>
       <label class="field spanall"><span>Thành phần tham dự (khoa - bệnh viện) <em>*</em></span><input class="input" name="agAttend" value="${esc(ev.agAttend || '')}" placeholder="Khoa Nội Thận - Bệnh viện …" list="dl-ag-att"><span class="hint" data-only="mod">Tự điền theo khoa – bệnh viện của BS. File ghi: “20 nhân viên y tế - …”.</span></label>
     </div></div>
+    <div class="fsec"><h3>Tên sự kiện</h3><div class="fgrid">
+            <label class="field spanall"><span>Tên sự kiện <em>*</em></span><input class="input" name="name" value="${esc(ev.name)}" placeholder="Tự gợi ý theo ngày + khoa/bệnh viện"><span class="hint">App tự đặt theo ngày + bệnh viện + khoa như các sự kiện trước. Dùng đặt tên file hợp đồng, agenda, report.</span></label>
+    </div></div>
+    <div class="actions" style="justify-content:flex-end;padding-top:12px"><button type="button" class="btn sm primary" data-act="ev-next" data-t="info">Tiếp →</button></div>
+    </div>
+    <div class="ev-pane" data-pane="meal">${ejMealHtml(ev)}
+      <div class="actions" style="justify-content:flex-end;padding-top:12px"><button type="button" class="btn sm primary" data-act="ev-next" data-t="meal">Tiếp →</button></div></div>
+    <div class="ev-pane" data-pane="ag">
     <div class="fsec"><h3>Nội dung</h3><div class="fgrid">
       <label class="field spanall" data-ag="topic"><span>Chủ đề TDV trình bày / thảo luận <em>*</em></span><input class="input" name="agTopic" value="${esc(ev.agTopic || '')}" placeholder="Hiệu quả của Nifedipine GITS trong kiểm soát huyết áp…" list="dl-ag-topic"></label>
       <label class="field span2" data-ag="title"><span>Tên buổi SHKH (nếu có)</span><input class="input" name="agTitle" value="${esc(ev.agTitle || '')}" placeholder="Dùng cho dòng khai mạc" list="dl-ag-title"></label>
       <label class="field span2" data-ag="type"><span>Loại hoạt động trên FMV</span><select class="input" name="agType">${opt('', 'Tự nhận diện', ev.agType || '')}${opt('RTM', 'GM 1 khoa (RTM/Single-department meeting)', ev.agType)}${opt('HM', 'HM, Xmeeting, nhiều khoa (Hospital meeting/Combined-department)', ev.agType)}</select><span class="hint" id="ag-type-hint"></span></label>
-      <label class="field spanall"><span>Tên sự kiện <em>*</em></span><input class="input" name="name" value="${esc(ev.name)}" placeholder="Tự gợi ý theo ngày + khoa/bệnh viện"><span class="hint">App tự đặt theo ngày + bệnh viện + khoa như các sự kiện trước. Dùng đặt tên file hợp đồng, agenda, report.</span></label>
+
     </div>
     <div id="ag-items"></div>
     <div id="ag-fmv"></div></div>
-    <details class="fsec"><summary class="small" style="cursor:pointer;font-weight:600" id="sign-sum">${ev.signer1Name || ev.signer2Name ? 'Người ký phía Bayer: ' + esc([ev.signer1Name, ev.signer2Name].filter(Boolean).join(', ')) + ' · Ghi chú' : 'Người ký phía Bayer · Ghi chú'}</summary>
+    </div>
+    <details class="fsec" data-pane-only="info"><summary class="small" style="cursor:pointer;font-weight:600" id="sign-sum">${ev.signer1Name || ev.signer2Name ? 'Người ký phía Bayer: ' + esc([ev.signer1Name, ev.signer2Name].filter(Boolean).join(', ')) + ' · Ghi chú' : 'Người ký phía Bayer · Ghi chú'}</summary>
       <div class="fgrid" style="margin-top:12px">
         <label class="field" data-only="mod"><span>Người ký 1 (Sales)</span><input class="input" name="signer1Name" value="${esc(ev.signer1Name)}"></label><label class="field" data-only="mod"><span>Chức vụ</span><input class="input" name="signer1Title" value="${esc(ev.signer1Title)}"></label>
         <label class="field" data-only="mod"><span>Người ký 2 (Marketing, theo sản phẩm)</span><input class="input" name="signer2Name" value="${esc(ev.signer2Name)}"></label><label class="field" data-only="mod"><span>Chức vụ</span><input class="input" name="signer2Title" value="${esc(ev.signer2Title)}"></label>
@@ -5022,7 +5067,7 @@ const cityKey = c => ascii(c || 'Hồ Chí Minh').toLowerCase().replace(/^(tp\.?
 function veevaFields(ev) {
   const V = R().veeva || {}, Lb = V.labels || {}, f = evFmt(ev), kind = evKind(ev), p = productFor(ev), live = engsOf(ev.id).filter(e => !e.cancelled), meal = mealOf(ev), online = isOnlineVenue(ev.venue);
   const topics = f === 'mod' ? [...new Set(live.map(e => clean(e.topic)).filter(Boolean))] : [clean(ev.agTopic)].filter(Boolean), train = kind === 'train' || kind === 'role';
-  const desc = f === 'spon' ? T(V.spon, {event:clean(ev.spon?.eventName) || 'sự kiện', hospital:clean(ev.spon?.hospital)}) : [kindVi(ev) + (ev.two ? V.twoNote || '' : ''), topics.length ? (V.topic || '') + topics.join('; ') : ''].filter(Boolean).join('. ');
+  const desc = evDesc(ev);
   const addl = meal[0] ? T(meal[3] === 'rest' ? V.addlRest : V.addlDept, {supplier:clean(ev.agRestaurant) || 'Nơi mua hàng', meal:meal[1], place:online ? 'khoa phòng' : clean(ev.venue).split(/\s+-\s+/)[0] || 'khoa phòng'}) : '';
   const fees = live.reduce((a, e) => a + (+e.fee || 0), 0), mealB = +ev.mealBudget || 0, sp = +ev.spon?.amount || 0;
   return [
@@ -5320,14 +5365,17 @@ const sponFieldsHtml = sp => `<div class="fsec" data-ej="spon"><h3>Thông tin t�
 const readSpon = f => Object.fromEntries(SPON_F.map(([k, , t]) => [k, t === 'money' ? money(f['sp_' + k]) : t === 'area' ? String(f['sp_' + k] || '').trim() : clean(f['sp_' + k] || '')]));
 
 /* ---- Trong form sửa sự kiện: loại hoạt động, bữa ăn, 2 GM, kiểm tra qui định ---- */
-function ejEditorHtml(ev) {
-  return `<div class="fsec" id="ej-sec"><h3>Loại hoạt động & bữa ăn</h3><div class="fgrid">
-    <label class="field span2" data-ej="kind"><span>Loại hoạt động</span><select class="input" name="kind" data-cur="${esc(ev.kind || 'gm')}"></select></label>
+const ejKindHtml = ev => `<label class="field span2" data-ej="kind"><span>Loại hoạt động</span><select class="input" name="kind" data-cur="${esc(ev.kind || 'gm')}"></select></label>`;
+function ejMealHtml(ev) {
+  return `<div class="fsec" id="ej-sec"><h3>Bữa ăn</h3><div class="fgrid">
     <label class="field" data-ej="meal"><span>Bữa ăn</span><select class="input" name="mealType">${mealsList().map(([k, l, c]) => `<option value="${k}" ${k === (ev.mealType || '') ? 'selected' : ''}>${l}${c ? ` · ${fmtVND(c / 1000)}k/người` : ''}</option>`).join('')}</select></label>
     <label class="field" data-ej="meal"><span>Ngân sách bữa ăn (VND)</span><input class="input mono" name="mealBudget" inputmode="numeric" data-money value="${ev.mealBudget ? fmtVND(ev.mealBudget) : ''}" placeholder="0"><span class="hint" id="meal-hint"></span></label>
+          <label class="field spanall"><span>Nhà hàng / Nơi mua hàng</span><input class="input" name="agRestaurant" value="${esc(ev.agRestaurant || '')}" placeholder="- (không có)" list="dl-ag-rest"><span class="hint">Có nơi mua hàng → agenda tự thêm “Dùng tea-break”.</span></label>
+  </div>
+  <details class="ev-more" ${ev.two || ev.hybrid ? 'open' : ''}><summary class="small">Thêm tùy chọn (2 GM, hybrid)</summary><div class="fgrid" style="margin-top:8px">
     <label class="check spanall" data-ej="two"><input type="checkbox" name="two" ${ev.two ? 'checked' : ''}> <span>Trình bày trong khoa rồi ra nhà hàng dùng bữa (tính 2 GM: thêm agenda + report phần nhà hàng)</span></label>
     <label class="check spanall" data-ej="hyb"><input type="checkbox" name="hybrid" ${ev.hybrid ? 'checked' : ''}> <span>Vừa online vừa offline: cần ảnh cả 2 phần</span></label>
-  </div><div id="ev-checks"></div></div>${sponFieldsHtml(ev.spon)}`;
+  </div></details></div>`;
 }
 function ejEditorRefresh(w, v, rows) {
   const f = v.agFormat || 'mod', form = $('#ev-form', w); if (!form) return;
@@ -5343,7 +5391,105 @@ function ejEditorRefresh(w, v, rows) {
   const meal = mealsList().find(m => m[0] === (v.mealType || '')) || mealsList()[0], online = isOnlineVenue(v.venue), kind = kindOk(f, v.kind);
   const heads = (+v.agHcpCount || 0) + (noStaffMeal(kind, online) ? 0 : (+v.agStaffCount || 0)), cap = mealCapFor(meal, kind, online);
   const mh = $('#meal-hint', w); if (mh) mh.innerHTML = meal[0] && cap && heads ? `Tối đa ${fmtVND(cap)} × ${heads} người = <b>${fmtVND(cap * heads)}</b> <button type="button" class="linkbtn" data-act="ej-meal-max" data-v="${cap * heads}">Điền mức này</button>${noStaffMeal(kind, online) ? ' (không tính nhân viên)' : ''}` : meal[0] && cap ? 'Nhập số NVYT để tính hạn mức.' : '';
-  const box = $('#ev-checks', w); if (box) box.innerHTML = !f ? '' : rulesOn() ? `<div class="ck-h">Kiểm tra qui định</div>${checksHtml(evChecks(v, rows), true)}` : `<p class="hint" style="margin:8px 0 0">${sync.user ? 'Tài khoản chưa có trong team nên chưa kiểm tra qui định.' : 'Đăng nhập tài khoản team để app kiểm tra qui định.'}</p>`;
+  const box = $('#ev-checks', w); if (box) { const bad = f && rulesOn() ? evChecks(v, rows).filter(x => x.sev === 'crit') : [];
+    box.innerHTML = bad.length ? `<div class="callout crit" style="margin-bottom:10px"><b>Sai qui định</b><ul class="ck-list compact">${bad.map(x => `<li class="crit"><span class="ck-dot"></span>${esc(x.m)}</li>`).join('')}</ul></div>` : ''; }
+}
+
+/* ---- Trang sự kiện gọn: nút chính, việc tiếp theo, qui định chỉ để xem ---- */
+function evDesc(ev) {
+  const V = R().veeva || {}, f = evFmt(ev), live = engsOf(ev.id).filter(e => !e.cancelled);
+  const topics = f === 'mod' ? [...new Set(live.map(e => clean(e.topic)).filter(Boolean))] : [clean(ev.agTopic)].filter(Boolean);
+  if (f === 'spon') return T(V.spon || 'Tài trợ {event} - {hospital}', {event:clean(ev.spon?.eventName) || 'sự kiện', hospital:clean(ev.spon?.hospital)});
+  return [kindVi(ev) + (ev.two ? V.twoNote || '' : ''), topics.length ? (V.topic ?? 'Chủ đề: ') + topics.join('; ') : ''].filter(Boolean).join('. ');
+}
+function evActionsHtml(ev, live) {
+  const f = evFmt(ev), id = ev.id, M = (act, l, extra = '') => `<button class="btn" data-act="${act}" data-id="${id}" ${extra}>${l}</button>`;
+  const mails = [['bd', 'Xin LM duyệt BD', f === 'bd'], ['online', 'Xin khoa đồng ý online', isOnlineVenue(ev.venue) && f !== 'bd'], ['nohcp', 'BS chưa có trên Veeva', live.some(e => +e.fee > 0)], ['unlock', 'Xin mở lại event Veeva', onSystem(ev)]].filter(x => x[2]);
+  return `${live.length ? `<button class="btn" data-act="dl-event" data-id="${id}">${I.down} Xuất HĐ</button>` : ''}${['mod', 'pres', 'nopres'].includes(f) ? `<button class="btn" data-act="dl-agenda" data-id="${id}">${I.down} Agenda</button>` : ''}
+    ${onSystem(ev) ? `<button class="btn" data-act="copy-val" data-v="${esc(evDesc(ev))}" title="${esc(evDesc(ev))}">${I.copy} Description</button>` : ''}
+    <details class="dd"><summary class="btn" aria-label="Thêm">⋯</summary><div class="dd-m">
+      ${M('edit-event', 'Sửa sự kiện')}${M('clone-event', 'Nhân bản')}
+      ${onSystem(ev) ? M('ej-veeva', 'Phiếu Veeva (copy từng ô)') : ''}${M('ej-rules', 'Xem qui định & hạn')}
+      ${onSystem(ev) ? M('ej-change', 'Có thay đổi sau khi duyệt…') : ''}
+      ${mails.map(([t, l]) => M('ej-mail', 'Email: ' + l, `data-t="${t}"`)).join('')}
+      ${hasMeal(ev) ? M('ej-invoice', 'Thông tin xuất hóa đơn') : ''}${['mod', 'pres', 'nopres'].includes(f) ? M('ej-mplan', 'Monthly plan', `data-m="${(ev.date || today()).slice(0, 7)}"`) : ''}${f === 'spon' ? M('ej-spon-xlsx', 'File thông tin HĐ tài trợ') : ''}
+      ${M('ev-done', evDone(ev) ? 'Mở lại sự kiện' : '✓ Đánh dấu đã xong (ẩn)')}</div></details>`;
+}
+// Các việc còn lại của 1 sự kiện, theo thứ tự làm. Mỗi việc: nhãn, hạn (nếu có qui định), nút
+function evNext(ev, t = today()) {
+  if (evDone(ev) || !ev.date) return [];
+  const f = evFmt(ev), live = engsOf(ev.id).filter(e => !e.cancelled), paid = live.filter(e => +e.fee > 0), vs = vRank(vStage(ev)), ck = ev.ck || {}, held = isHeld(ev);
+  const dl = Object.fromEntries(evDeadlines(ev).map(d => [d.k, d.date])), sys = onSystem(ev), out = [];
+  const B = (act, label, extra = '') => `<button class="btn sm" data-act="${act}" data-id="${ev.id}" ${extra}>${label}</button>`;
+  const add = (k, l, due, btns) => out.push({k, l, due:due || null, btns});
+  if (f === 'bd' && !ck.bdMail) add('bdMail', 'Xin LM duyệt qua email', null, B('ej-mail', 'Soạn email', 'data-t="bd"') + B('ej-ck', 'LM đã duyệt', 'data-k="bdMail"'));
+  if (f === 'spon' && !ck.sponSent) add('spon', 'Gửi hồ sơ tài trợ cho người hỗ trợ', dl.spon30, B('ej-spon-xlsx', `${I.down} File thông tin`) + B('ej-ck', 'Đã gửi', 'data-k="sponSent"'));
+  if (['mod', 'pres', 'nopres'].includes(f) && !ev.agendaAt) add('agenda', paid.length ? 'Xuất Agenda & FMV' : 'Xuất Agenda', held ? null : dl.submit, B('dl-agenda', `${I.down} Xuất Agenda`));
+  if (live.some(e => !e.contractAt)) add('contract', `Xuất hợp đồng${live.length > 1 ? ` (${live.filter(e => e.contractAt).length}/${live.length})` : ''}`, held ? null : dl.submit, B('dl-event', `${I.down} Xuất HĐ`));
+  if (sys && vs < 2) add('submit', 'Tạo & submit Veeva', dl.submit, B('ej-veeva', 'Phiếu Veeva') + B('ej-vs', 'Đã submit', 'data-s="pending"'));
+  else if (sys && vs < 3) add('approved', 'Chờ Veeva Approved', dl.approved, B('ej-vs', 'Đã Approved', 'data-s="approved"'));
+  if (paid.some(e => !e.signedAt)) add('sign', `Ký HĐ đủ 2 bên (${paid.filter(e => e.signedAt).length}/${paid.length})`, dl.sign, B('ej-sign-all', 'Đã ký hết'));
+  if (held) {
+    if (needsReport(ev)) add('report', 'Làm GM report', null, B('open-report', 'Làm report'));
+    if (sys && vs < 4) add('close', 'Nhập Actual, Attended rồi Close Veeva', dl.close, B('ej-vs', 'Đã Close', 'data-s="closed"'));
+    const wait = paid.filter(e => !e.sentAt);
+    if (wait.length) add('hono', wait.every(hsReady) ? 'Gửi YCTT + hồ sơ cho admin' : `Gom hồ sơ thanh toán (${wait.filter(hsReady).length}/${wait.length} BS đủ)`, dl.hono,
+      wait.every(hsReady) ? `<button class="btn sm" data-act="nav" data-v="pay">Tạo YCTT</button>` : B('hs-goto', 'Mở hồ sơ'));
+    for (const e of paid.filter(e => e.sentAt && !e.paperAt && isLiveSign(e))) add('paper', `Gửi HĐ giấy ${shortName(hcpById(e.hcpId)?.name)} về văn phòng`, dl['paper:' + e.id], B('ej-paper', 'Đã gửi', `data-eng="${e.id}"`));
+    if (hasMeal(ev) && !ck.concurSent) add('concur', 'Gửi Concur chi phí bữa ăn', dl.concur, B('cc-dl', `${I.down} PDF Concur`) + B('ej-ck', 'Đã gửi', 'data-k="concurSent"'));
+    if (f === 'spon' && !ck.sponPaid) add('sponPay', 'Post event report + yêu cầu thanh toán tài trợ', null, B('ej-ck', 'Đã xong', 'data-k="sponPaid"'));
+    const r = out.findIndex(x => x.k === 'report'); if (r > 0) out.unshift(...out.splice(r, 1));   // sau event: report làm trước
+  }
+  return out;
+}
+const dueTxt = (d, t = today()) => d ? `hạn ${fmtDate(d).slice(0, 5)} · ${dlWhen(d, t)}` : '';
+const dueSev = (d, t = today()) => !d ? '' : daysFrom(t, d) <= 2 ? 'crit' : daysFrom(t, d) <= 7 ? 'warn' : 'info';
+function nextCardHtml(ev) {
+  const list = evNext(ev), crit = rulesOn() ? evChecksOf(ev).filter(x => x.sev === 'crit') : [], t = today();
+  const first = list[0], rest = list.slice(1, 3);
+  const vs = onSystem(ev) && !evDone(ev) ? `<div class="nx-vs"><span class="small muted">Veeva</span>${vSteps().map(([k, l]) => `<button type="button" class="seg ${vStage(ev) === k ? 'on' : ''}" data-act="ej-vs" data-id="${ev.id}" data-s="${k}">${esc(l)}</button>`).join('')}
+    <input class="input sm mono" data-ej-vid="${ev.id}" value="${esc(ev.veevaId || '')}" placeholder="Event ID" aria-label="Event ID"></div>` : '';
+  return `<section class="panel nx">
+    ${crit.length ? `<div class="nx-crit"><span>⚠ ${esc(crit[0].m)}${crit.length > 1 ? ` <b>+${crit.length - 1} lỗi</b>` : ''}</span><button class="linkbtn" data-act="ej-rules" data-id="${ev.id}">Xem qui định</button></div>` : ''}
+    ${first ? `<div class="nx-main"><div><span class="nx-k">Việc tiếp theo</span><b>${esc(first.l)}</b>${first.due ? ` <span class="tag ${dueSev(first.due, t)}">${dueTxt(first.due, t)}</span>` : ''}
+        ${rest.length ? `<div class="nx-later">Sau đó: ${rest.map(x => `${esc(x.l)}${x.due ? ` <span class="muted">(${fmtDate(x.due).slice(0, 5)})</span>` : ''}`).join(' · ')}${list.length > 3 ? ` · +${list.length - 3}` : ''}</div>` : ''}</div>
+        <div class="nx-act">${first.btns.replace('class="btn sm"', 'class="btn sm primary"')}</div></div>`
+      : `<div class="nx-main"><div><span class="nx-k">Việc tiếp theo</span><b>${evDone(ev) ? 'Sự kiện đã xong' : !isHeld(ev) ? `Đã sẵn sàng, chờ đến ngày event (${weekday(ev.date)} ${fmtDate(ev.date).slice(0, 5)})` : 'Không còn việc app theo dõi được'}</b></div><div class="nx-act">${evDone(ev) || !isHeld(ev) ? '' : `<button class="btn sm primary" data-act="ev-done" data-id="${ev.id}">✓ Đánh dấu đã xong</button>`}</div></div>`}
+    ${vs}
+  </section>`;
+}
+function openRules(id) {
+  const ev = evById(id); if (!ev) return;
+  if (!rulesOn()) return openModal(`<div class="modal-h"><div><h2>Qui định & hạn</h2></div><button class="btn ghost sm" data-act="close" aria-label="Đóng">${I.x}</button></div><div class="modal-b">${rulesLockHtml('Phần này')}</div>`);
+  const chk = evChecksOf(ev), dls = evDeadlines(ev), st = evJourney(ev), t = today();
+  openModal(`<div class="modal-h"><div><h2>Qui định & hạn</h2><p>${esc(ev.name)} · chỉ để xem, app tự cập nhật theo dữ liệu sự kiện.</p></div><button class="btn ghost sm" data-act="close" aria-label="Đóng">${I.x}</button></div>
+  <div class="modal-b stack">
+    <div><b class="small">Kiểm tra</b>${checksHtml(chk)}</div>
+    ${dls.length ? `<div><b class="small">Hạn chót</b><div class="rl-dl">${dls.map(d => `<div class="${d.done ? 'done' : ''}"><span class="mono">${fmtDate(d.date).slice(0, 5)}</span><span>${esc(d.l)}</span>${d.done ? '<span class="tag ok">Xong</span>' : `<span class="tag ${dlSev(d, t)}">${dlWhen(d.date, t)}</span><a class="linkbtn" href="${esc(gcalUrl(`${dlShort(d.l)} · ${ev.name}`, d.date, `Sự kiện ${fmtDate(ev.date)}`))}" target="_blank" rel="noopener">＋ Lịch</a>`}</div>`).join('')}</div></div>` : ''}
+    <details><summary class="small" style="cursor:pointer;font-weight:600">Qui trình từng chặng</summary><div class="rl-st">${st.map(s => `<div><b>${esc(s.t || '')}</b><ul>${s.items.map(x => `<li class="${x.done ? 'done' : ''}">${x.done ? '✓' : '○'} ${esc(x.l)}${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</li>`).join('')}</ul></div>`).join('')}</div></details>
+  </div><div class="modal-f"><button class="btn primary" data-act="close">Đóng</button></div>`, {size:'wide'});
+}
+
+/* ---- Tổng quan theo tuần: mỗi sự kiện 1 dòng = việc tiếp theo ---- */
+function weekHtml() {
+  const t = today(), dow = (new Date(t + 'T00:00:00Z').getUTCDay() + 6) % 7, eow = addDays(t, 6 - dow), eonw = addDays(eow, 7);
+  const rows = [];
+  for (const ev of state.events) {
+    const l = evNext(ev, t), n = l.find(x => x.due && x.due < t) || l[0]; if (!n) continue;
+    const key = n.due || (isHeld(ev) ? t : ev.date);
+    if (key > eonw && ev.date > eonw) continue;
+    rows.push({ev, n, key: n.due && n.due < t ? n.due : key > eonw ? ev.date : key});
+  }
+  rows.sort((a, b) => a.key.localeCompare(b.key) || a.ev.date.localeCompare(b.ev.date));
+  const groups = [['Quá hạn', r => r.n.due && r.n.due < t], ['Tuần này', r => !(r.n.due && r.n.due < t) && r.key <= eow], ['Tuần sau', r => !(r.n.due && r.n.due < t) && r.key > eow]];
+  const row = ({ev, n}) => { const sev = n.due ? dueSev(n.due, t) : 'info';
+    return `<div class="wk-i"><span class="sev ${sev}">${fmtDate(n.due || ev.date).slice(0, 5)}</span>
+      <div class="t-body"><div class="t-title"><a href="#su-kien" data-act="open-event" data-id="${ev.id}">${esc(ev.name.replace(/^\d{8}\s*[-–]\s*/, ''))}</a></div>
+        <div class="t-sub"><b>${esc(n.l)}</b>${n.due ? ` · ${dlWhen(n.due, t)}` : ''} · event ${weekday(ev.date)} ${fmtDate(ev.date).slice(0, 5)}</div></div>
+      <div class="t-act">${n.btns.split('</button>')[0] ? n.btns.split('</button>')[0] + '</button>' : ''}</div></div>`; };
+  const body = groups.map(([l, fn]) => { const g = rows.filter(fn); return g.length ? `<div class="wk-h">${l} · ${g.length}</div>${g.map(row).join('')}` : ''; }).join('');
+  return `<section class="panel"><div class="panel-h"><h2>Việc theo tuần</h2><div class="actions">${rulesOn() ? `<button class="btn sm" data-act="ics-all" title="Mỗi hạn 1 sự kiện cả ngày, nhắc 9h sáng hôm trước">${I.down} Lịch .ics</button>` : ''}</div></div>
+    ${body || '<div class="empty"><b>Tuần này và tuần sau chưa có việc</b>Sự kiện sắp tới và các hạn chót sẽ hiện ở đây.</div>'}</section>`;
 }
 
 /* ---- Admin: danh sách team (được đọc qui định và mẫu dùng chung) + nạp file qui định ---- */
@@ -5435,21 +5581,24 @@ function hsPanelHtml(ev) {
     ...(ev.two ? [hsSlot('e', ev.id, 'ag2', 'Agenda nhà hàng', {files:hsEvF(ev, 'ag2')}, {hint:hsHint('ag2')})] : []),
     ...(f !== 'bd' ? vSlots : []), hsSlot('e', ev.id, 'em', f === 'bd' ? 'Email LM duyệt' : 'Email thay đổi', {files:hsEvF(ev, 'em')}, {opt:!chg && f !== 'bd', hint:f === 'bd' ? hsHint('emBd') : chg ? 'Bắt buộc: có thay đổi' : 'Nếu có thay đổi / giải trình'})];
   const cm = meal ? concurMissing(ev) : [];
-  return `<section class="panel hs" id="hs-panel"><div class="panel-h"><div><h2>Hồ sơ thanh toán</h2><p class="hs-sub">${es.length ? `${esc(R().hs?.intro || 'Mỗi BS 1 PDF')}, ${ready.length}/${es.length} BS đủ.` : ''}${meal ? `${es.length ? ' · ' : ''}${esc(R().hs?.introConcur || 'Chi phí bữa ăn: 1 PDF.')}` : ''}</p></div>
+  const shared = hsEvMissing(ev, es.length ? AC_V : CONCUR_V), open = ui.hsOpen?.[ev.id];
+  const sumBits = [es.length ? `${ready.length}/${es.length} BS đủ hồ sơ` : '', meal ? (cm.length ? `chi phí bữa ăn thiếu ${cm.length} mục` : 'chi phí bữa ăn đủ') : ''].filter(Boolean).join(' · ');
+  return `<details class="panel hs" id="hs-panel" data-id="${ev.id}" ${open ? 'open' : ''}><summary class="hs-sum"><span class="hs-caret">▸</span><b>Hồ sơ thanh toán</b><span class="muted small">${sumBits}</span>${!isHeld(ev) ? '<span class="tag">làm sau ngày event</span>' : ''}</summary>
+  <div class="panel-h"><div><p class="hs-sub">${es.length ? `${esc(R().hs?.intro || 'Mỗi BS 1 PDF')}.` : ''}${meal ? `${es.length ? ' · ' : ''}${esc(R().hs?.introConcur || 'Chi phí bữa ăn: 1 PDF.')}` : ''}</p></div>
     <div class="actions"><button class="btn sm" data-act="hs-bulk" data-id="${ev.id}">${I.up} Chọn nhiều file</button>${es.length > 1 ? `<button class="btn sm ${ready.length ? 'primary' : ''}" data-act="hs-dl-ev" data-id="${ev.id}" ${ready.length ? '' : 'disabled'}>${I.down} Tải ${ready.length || ''} PDF Hono</button>` : ''}</div></div>
     <div class="hs-b"><div class="hs-tip">Chọn hoặc kéo thả hết file một lượt (HĐ, agenda, hóa đơn, ảnh, ảnh chụp Veeva, email), app tự xếp vào đúng ô. Trên laptop chụp màn hình Veeva xong bấm Ctrl+V.</div>
     <div class="ac-lb"><span>Dùng chung cả sự kiện</span>${hsEvMissing(ev, es.length ? AC_V : CONCUR_V).length ? `<em>Thiếu ${esc(hsEvMissing(ev, es.length ? AC_V : CONCUR_V).join(', '))}</em>` : '<em class="ok">✓ Đủ</em>'}</div>
     <div class="ac-v hs-ve">${evSlots.join('')}</div>
     ${f !== 'bd' && !allV && !hsHasV(v) ? `<button class="linkbtn" style="margin-top:6px" data-act="hs-slot" data-sc="e" data-id="${ev.id}" data-s="all">Có sẵn 1 PDF Veeva gồm đủ các trang</button>` : ''}
-    ${es.map(e => { const h = hcpById(e.hcpId), m = hsMissing(e), done = e.hsAt && !m.length;
-      return `<div class="hs-bs"><div class="ac-lb hs-bh"><span class="hs-nm">${esc(h?.name || 'BS')}</span>${m.length ? `<em>Thiếu ${esc(m.join(', '))}</em>` : `<em class="ok">✓ ${done ? 'Đã tải' : 'Đủ'}</em>`}
-        <span class="hs-act">${hsGet(e, 'bc').files.length || hsGet(e, 'sl').files.length ? `<button class="linkbtn" data-act="hs-swap" data-id="${e.id}" title="Đổi chỗ ảnh slide và ảnh sự kiện">⇄ Đổi slide ↔ ảnh</button>` : ''}<button class="btn sm ${m.length || done ? '' : 'primary'}" data-act="hs-dl" data-id="${e.id}" ${m.length ? 'disabled' : ''}>${I.down} ${done ? 'Tải lại' : 'Tải PDF'}</button></span></div>
+    ${es.map(e => { const h = hcpById(e.hcpId), mAll = hsMissing(e), m = mAll.filter(x => !shared.includes(x)), done = e.hsAt && !mAll.length;
+      return `<div class="hs-bs"><div class="ac-lb hs-bh"><span class="hs-nm">${esc(h?.name || 'BS')}</span>${m.length ? `<em>Thiếu ${esc(m.join(', '))}</em>` : mAll.length ? '<em>Đủ phần riêng, chờ file chung</em>' : `<em class="ok">✓ ${done ? 'Đã tải' : 'Đủ'}</em>`}
+        <span class="hs-act">${hsGet(e, 'bc').files.length || hsGet(e, 'sl').files.length ? `<button class="linkbtn" data-act="hs-swap" data-id="${e.id}" title="Đổi chỗ ảnh slide và ảnh sự kiện">⇄ Đổi slide ↔ ảnh</button>` : ''}<button class="btn sm ${mAll.length || done ? '' : 'primary'}" data-act="hs-dl" data-id="${e.id}" ${m.length ? 'disabled' : ''}>${I.down} ${done ? 'Tải lại' : 'Tải PDF'}</button></span></div>
         <div class="ac-v hs-vb">${HS_BS.filter(([k]) => k !== 'emb' || chg).map(([k, l]) => hsSlot('b', e.id, k, l, hsGet(e, k), {two:k === 'sl' || k === 'bc', opt:k === 'emb', hint:k === 'bc' ? hsHint(isOnlineVenue(ev.venue) ? 'bcOnline' : 'bc') : hsHint(k)})).join('')}</div></div>`; }).join('')}
-    ${meal ? `<div class="hs-bs"><div class="ac-lb hs-bh"><span class="hs-nm">Concur · bữa ăn ${esc(mealOf(ev)[1].toLowerCase())}</span>${cm.length ? `<em>Thiếu ${esc(cm.join(', '))}</em>` : `<em class="ok">✓ ${ev.concurAt ? 'Đã tải' : 'Đủ'}</em>`}
+    ${meal ? `<div class="hs-bs"><div class="ac-lb hs-bh"><span class="hs-nm">Concur · bữa ăn ${esc(mealOf(ev)[1].toLowerCase())}</span>${cm.filter(x => !shared.includes(x)).length ? `<em>Thiếu ${esc(cm.filter(x => !shared.includes(x)).join(', '))}</em>` : cm.length ? '<em>Đủ phần riêng, chờ file chung</em>' : `<em class="ok">✓ ${ev.concurAt ? 'Đã tải' : 'Đủ'}</em>`}
         <span class="hs-act"><button class="btn sm ${cm.length || ev.concurAt ? '' : 'primary'}" data-act="cc-dl" data-id="${ev.id}" ${cm.length ? 'disabled' : ''}>${I.down} ${ev.concurAt ? 'Tải lại' : 'Tải PDF Concur'}</button></span></div>
         <div class="ac-v hs-vb">${hsSlot('e', ev.id, 'inv', 'Hóa đơn điện tử', {files:hsEvF(ev, 'inv')}, {hint:hsHint('inv')})}${hsSlot('e', ev.id, 'bill', 'Bill chi tiết món', {files:hsEvF(ev, 'bill')}, {opt:true, hint:hsHint('bill')})}${hsSlot('e', ev.id, 'bank', 'Sao kê', {files:hsEvF(ev, 'bank')}, {opt:true, hint:hsHint('bank')})}</div>
         ${R().hs?.concurOrder ? `<p class="hint" style="margin:6px 0 0">${esc(R().hs.concurOrder)}</p>` : ''}</div>` : ''}
-    <p class="hint" style="margin:10px 0 0">${hsErr ? 'Trình duyệt này không cho lưu file, tải lại trang là mất.' : 'File giữ 60 ngày trên máy này, không gửi lên server, không tự sang máy khác.'}</p></div></section>`;
+    <p class="hint" style="margin:10px 0 0">${hsErr ? 'Trình duyệt này không cho lưu file, tải lại trang là mất.' : 'File giữ 60 ngày trên máy này, không gửi lên server, không tự sang máy khác.'}</p></div></details>`;
 }
 function hsRender() { hsStore(); if (ui.view !== 'events' || !ui.eventId || modals.length) return; const y = scrollY; render(); scrollTo(0, y); }
 
@@ -5727,6 +5876,7 @@ const ACT = {
   'new-event': () => openEventEditor(null),
   'edit-event': t => openEventEditor(t.dataset.id, {tab:t.dataset.tab}),
   'ev-tab': t => evTab(t.dataset.t),
+  'ev-next': t => { const w = topModal(), st = evSteps(w?.dataset.f); const i = st.indexOf(t.dataset.t); if (i >= 0 && st[i + 1]) evTab(st[i + 1]); },
   'ev-fmt': t => evSetFormat(t.dataset.f),
   'ext-claim': t => claimExtHcp(t.dataset.id, +t.dataset.i),
   'ev-fmt-open': () => { const w = topModal(), m = $('.modal', w); m.classList.toggle('fmt-open'); const lb = $('#ev-fmt-p .linkbtn', w); if (lb) lb.textContent = m.classList.contains('fmt-open') ? 'Thu gọn' : 'Đổi'; },
@@ -5771,6 +5921,7 @@ const ACT = {
     const e = engById(t.dataset.id); const k = t.dataset.k; const d = today();
     if (k === 'contract') e.contractAt = e.contractAt ? null : d;
     if (k === 'veeva') e.veevaAt = e.veevaAt ? null : d;
+    if (k === 'sign') e.signedAt = e.signedAt ? null : d;
     if (k === 'paid') e.paidAt = e.paidAt ? null : d;
     save(); render();
   },
@@ -5781,6 +5932,10 @@ const ACT = {
   'ev-done': t => { const ev = evById(t.dataset.id); if (!ev) return; checkpoint(); if (ev.doneAt) delete ev.doneAt; else ev.doneAt = Date.now(); save(); render(); toast(ev.doneAt ? 'Đã đánh dấu xong, sự kiện được ẩn khỏi Còn việc.' : 'Đã mở lại sự kiện.', {action:'Hoàn tác', onAction:undo}); },
   'export-pay-zip': () => payExportZip(),
   'ej-veeva': t => openVeevaSheet(t.dataset.id),
+  'ej-rules': t => openRules(t.dataset.id),
+  'ej-ck': t => { const ev = evById(t.dataset.id); if (!ev) return; checkpoint(); (ev.ck ||= {})[t.dataset.k] = Date.now(); save(); const y = scrollY; render(); scrollTo(0, y); },
+  'ej-sign-all': t => { const ev = evById(t.dataset.id); if (!ev) return; checkpoint(); engsOf(ev.id).filter(e => !e.cancelled && +e.fee > 0 && !e.signedAt).forEach(e => { e.signedAt = today(); }); save(); const y = scrollY; render(); scrollTo(0, y); },
+  'ej-paper': t => { const e = engById(t.dataset.eng); if (!e) return; checkpoint(); e.paperAt = today(); save(); const y = scrollY; render(); scrollTo(0, y); },
   'team-add': async () => { const el = $('#team-new'), em = clean(el?.value).toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return toast('Email chưa đúng.', {kind:'err'});
     const {error} = await sync.client.from('app_team').upsert({email:em, added_by:sync.user.email}); if (error) return toast(error.message, {kind:'err'}); toast(`Đã thêm ${em} vào team.`); teamLoad(); },
   'team-del': async t => { const {error} = await sync.client.from('app_team').delete().eq('email', t.dataset.v); if (error) return toast(error.message, {kind:'err'}); toast(`Đã bỏ ${t.dataset.v}.`); teamLoad(); },
@@ -5796,7 +5951,7 @@ const ACT = {
   'ics-all': () => downloadIcs(),
   'cc-dl': t => { const ev = evById(t.dataset.id); if (ev) concurDownload(ev); },
   'ej-meal-max': t => { const el = topModal()?.querySelector('[name="mealBudget"]'); if (el) { el.value = fmtVND(+t.dataset.v); el.dispatchEvent(new Event('input', {bubbles:true})); agRefresh(); } },
-  'hs-goto': t => { while (modals.length) closeModal(); go('events', {eventId:t.dataset.id}); requestAnimationFrame(() => $('#hs-panel')?.scrollIntoView({behavior:'smooth', block:'start'})); },
+  'hs-goto': t => { while (modals.length) closeModal(); (ui.hsOpen ||= {})[t.dataset.id] = true; go('events', {eventId:t.dataset.id}); requestAnimationFrame(() => $('#hs-panel')?.scrollIntoView({behavior:'smooth', block:'start'})); },
   'hs-slot': t => { hsTarget = {sc:t.dataset.sc, id:t.dataset.id, s:t.dataset.s}; pickFile('f-hs'); },
   'hs-bulk': t => { hsTarget = {bulk:t.dataset.id}; pickFile('f-hs'); },
   'hs-clear': t => { delete hsFiles[t.dataset.sc]?.[t.dataset.id]?.[t.dataset.s]; hsRender(); },
@@ -5861,6 +6016,7 @@ document.addEventListener('click', e => {
   fn(t, e);
 });
 document.addEventListener('mousedown', e => { if (e.target.closest('.combo-opt')) e.preventDefault(); });
+document.addEventListener('toggle', e => { const d = e.target; if (d.id === 'hs-panel' && d.dataset.id) (ui.hsOpen ||= {})[d.dataset.id] = d.open; }, true);
 document.addEventListener('click', e => { for (const d of document.querySelectorAll('details.dd[open]')) if (!d.contains(e.target) || e.target.closest('.dd-m .btn')) d.open = false; }, true);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { const open = document.querySelector('.combo-list:not([hidden])'); if (open) { open.hidden = true; return; } if (modals.length) closeModal(); }
