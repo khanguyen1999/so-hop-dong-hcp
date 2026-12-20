@@ -3333,7 +3333,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.20.5';
+const APP_VER = '2026.12.20.6';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -4239,7 +4239,9 @@ function reportMissing(ev) {
 }
 const isHeld = ev => ev.date && ev.date <= today();
 // Sự kiện đã xong hẳn: ẩn khỏi danh sách "Còn việc", việc cần làm, hạn, thanh toán. Xem lại ở "Đã xong"
-const evDone = ev => !!ev?.doneAt;
+// BS có phí chưa gửi thanh toán thì sự kiện chưa thể "xong": vẫn hiện ở Còn việc, việc cần làm và trang Thanh toán
+const evUnsent = ev => engsOf(ev.id).filter(e => !e.cancelled && !e.sentAt && +e.fee > 0);
+const evDone = ev => !!ev?.doneAt && !evUnsent(ev).length;
 const engDone = e => evDone(evById(e.eventId));
 function openHideOld() {
   const months = [...new Set(state.events.filter(e => e.date && !evDone(e) && e.date < today()).map(e => e.date.slice(0, 7)))].sort().reverse();
@@ -4248,9 +4250,10 @@ function openHideOld() {
   const w = openModal(`<div class="modal-h"><div><h2>Ẩn sự kiện đã xong</h2><p>Đánh dấu xong các sự kiện đến hết tháng đã chọn. Ẩn khỏi “Còn việc”, việc cần làm, hạn chót và danh sách thanh toán; vẫn xem lại được ở “Đã xong”.</p></div><button class="btn ghost sm" data-act="close" aria-label="Đóng">${I.x}</button></div>
   <div class="modal-b stack"><label class="field"><span>Đến hết tháng</span><select class="input" id="ho-m">${months.map(m => `<option value="${m}" ${m === (months.includes(prev) ? prev : months[0]) ? 'selected' : ''}>Tháng ${+m.slice(5)}/${m.slice(0, 4)}</option>`).join('')}</select></label><p class="hint" id="ho-n" style="margin:0"></p></div>
   <div class="modal-f"><button class="btn" data-act="close">Huỷ</button><button class="btn primary" id="ho-go">Ẩn</button></div>`);
-  const pick = () => state.events.filter(e => e.date && !evDone(e) && e.date.slice(0, 7) <= $('#ho-m', w).value && e.date < today());
-  const paint = () => { const l = pick(), wait = l.flatMap(e => engsOf(e.id)).filter(e => !e.cancelled && !e.sentAt).length;
-    $('#ho-n', w).innerHTML = `${l.length} sự kiện${wait ? ` · trong đó ${wait} BS chưa đánh dấu gửi thanh toán (cũng sẽ ẩn khỏi trang Thanh toán)` : ''}.`; };
+  const all = () => state.events.filter(e => e.date && !evDone(e) && e.date.slice(0, 7) <= $('#ho-m', w).value && e.date < today());
+  const pick = () => all().filter(e => !evUnsent(e).length);
+  const paint = () => { const l = pick(), keep = all().filter(e => evUnsent(e).length), names = keep.flatMap(e => evUnsent(e).map(x => shortName(hcpById(x.hcpId)?.name)));
+    $('#ho-n', w).innerHTML = `${l.length} sự kiện sẽ ẩn.${keep.length ? ` Giữ lại ${keep.length} sự kiện còn BS chưa gửi thanh toán (${esc(names.join(', '))}).` : ''}`; };
   $('#ho-m', w).onchange = paint; paint();
   $('#ho-go', w).onclick = () => { const l = pick(); if (!l.length) return closeModal(); checkpoint(); const at = Date.now(); l.forEach(e => { e.doneAt = at; }); save(); closeModal(); render(); toast(`Đã ẩn ${l.length} sự kiện.`, {action:'Hoàn tác', onAction:undo}); };
 }
@@ -6082,7 +6085,9 @@ const ACT = {
   'del-event': t => { checkpoint(); const id = t.dataset.id; state.engs = state.engs.filter(e => e.eventId !== id); state.events = state.events.filter(e => e.id !== id); save(); go('events'); toast('Đã xoá sự kiện.', {action:'Hoàn tác', onAction:undo}); },
   'ev-filter': t => { ui.evFilter = t.dataset.v; render(); },
   'ev-hide-old': () => openHideOld(),
-  'ev-done': t => { const ev = evById(t.dataset.id); if (!ev) return; checkpoint(); if (ev.doneAt) delete ev.doneAt; else ev.doneAt = Date.now(); save(); render(); toast(ev.doneAt ? 'Đã đánh dấu xong, sự kiện được ẩn khỏi Còn việc.' : 'Đã mở lại sự kiện.', {action:'Hoàn tác', onAction:undo}); },
+  'ev-done': t => { const ev = evById(t.dataset.id); if (!ev) return; const un = evUnsent(ev);
+    if (!ev.doneAt && un.length) return toast(`Còn ${un.length} BS chưa gửi thanh toán (${un.map(e => shortName(hcpById(e.hcpId)?.name)).join(', ')}). Gửi YCTT xong mới đánh dấu xong được.`, {kind:'err'});
+    checkpoint(); if (ev.doneAt) delete ev.doneAt; else ev.doneAt = Date.now(); save(); render(); toast(ev.doneAt ? 'Đã đánh dấu xong, sự kiện được ẩn khỏi Còn việc.' : 'Đã mở lại sự kiện.', {action:'Hoàn tác', onAction:undo}); },
   'export-pay-zip': () => payExportZip(),
   'ej-veeva': t => openVeevaSheet(t.dataset.id),
   'ej-rules': t => openRules(t.dataset.id),
