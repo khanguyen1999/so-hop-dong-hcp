@@ -13,7 +13,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sổ HĐ HCP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}.ag-pick{display:grid;gap:2px;text-align:left;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;margin-bottom:6px;font:inherit;color:inherit}.ag-pick:hover{border-color:var(--accent)}.ag-pick small{color:var(--muted)}.ag-pick.off{opacity:.55;cursor:default}
+.ac-sw .ag-view{color:var(--accent)}
+</style>
 <title>Sổ hợp đồng HCP</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -924,6 +926,7 @@ const LIBS = {
   ocr: 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js',
   pdf: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.min.mjs',
   pdfLib: 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+  fontkit: 'https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js',
   pdfWorker: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.worker.min.mjs',
 };
 /* Đồng bộ tài khoản (Supabase). Để trống = chỉ lưu trên máy. Chỉ điền Project URL + publishable/anon key, KHÔNG điền secret key. */
@@ -2266,6 +2269,7 @@ const I = {
   copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>',
   back:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>',
 };
 
 /* ================= rail ================= */
@@ -3446,7 +3450,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.21.8';
+const APP_VER = '2026.12.21.9';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -3643,6 +3647,127 @@ function xlSave(book, mime) {
   return book.zip.generate({type:'blob', mimeType:mime, compression:'DEFLATE'});
 }
 
+/* ================= Excel → PDF (agenda): vẽ lại sheet đã điền bằng pdf-lib, font Arimo (cùng số đo với Arial) ================= */
+// Arimo (SIL OFL, cùng số đo chữ với Arial) — bản rút gọn Latin + tiếng Việt trong thư mục fonts/ của app; dự phòng qua jsDelivr
+const XLPDF_FONTS = {r:'Arimo-400Regular.ttf', b:'Arimo-700Bold.ttf', i:'Arimo-400Regular_Italic.ttf'}, XLPDF_FONT_BASES = ['fonts/', 'https://cdn.jsdelivr.net/gh/khanguyen1999/so-hop-dong-hcp@main/fonts/'];
+let xlFontBytes = null, XLPDF_SUBSET = true;
+async function xlFonts() {
+  await loadScript(LIBS.pdfLib); await loadScript(LIBS.fontkit);
+  if (!xlFontBytes) xlFontBytes = Object.fromEntries(await Promise.all(Object.entries(XLPDF_FONTS).map(async ([k, f]) => {
+    for (const base of XLPDF_FONT_BASES) { try { const r = await fetch(base + f); if (r.ok) return [k, new Uint8Array(await r.arrayBuffer())]; } catch (e) {} }
+    throw new Error('Không tải được font để tạo PDF. Kiểm tra mạng rồi thử lại.');
+  })));
+  return xlFontBytes;
+}
+function xlStyles(zip) {
+  const x = zip.file('xl/styles.xml')?.asText() || '', sec = n => x.match(new RegExp(`<${n}\\b[^>]*>([\\s\\S]*?)</${n}>`))?.[1] || '';
+  const rgb = s => { const m = s?.match(/rgb="([0-9A-Fa-f]{6,8})"/); return m ? m[1].slice(-6) : null; };
+  const fonts = [...sec('fonts').matchAll(/<font\b[^>]*?(?:\/>|>([\s\S]*?)<\/font>)/g)].map(m => { const f = m[1] || ''; return {b:/<b\/>|<b val="(1|true)"/.test(f), i:/<i\/>|<i val="(1|true)"/.test(f), u:/<u\b/.test(f), sz:+(f.match(/<sz val="([\d.]+)"/)?.[1] || 11), color:rgb(f.match(/<color\b[^>]*>/)?.[0])}; });
+  const fills = [...sec('fills').matchAll(/<fill\b[^>]*>([\s\S]*?)<\/fill>/g)].map(m => /patternType="solid"/.test(m[1]) ? rgb(m[1].match(/<fgColor\b[^>]*>/)?.[0]) : null);
+  const W = {thin:.5, hair:.25, dotted:.5, dashed:.5, medium:1, mediumDashed:1, thick:1.5, double:1.5};
+  const borders = [...sec('borders').matchAll(/<border\b[^>]*?(?:\/>|>([\s\S]*?)<\/border>)/g)].map(m => Object.fromEntries(['left', 'right', 'top', 'bottom'].map(k => { const s = (m[1] || '').match(new RegExp(`<${k}\\b[^>]*style="([^"]+)"`))?.[1]; return [k, s ? W[s] || .5 : 0]; })));
+  const xfs = [...sec('cellXfs').matchAll(/<xf\b([^>]*?)(?:\/>|>([\s\S]*?)<\/xf>)/g)].map(m => { const a = m[1], al = (m[2] || '').match(/<alignment\b[^>]*>/)?.[0] || '', g = n => a.match(new RegExp(`\\b${n}="(\\d+)"`))?.[1];
+    return {font:fonts[+g('fontId') || 0] || fonts[0], fill:fills[+g('fillId') || 0], border:borders[+g('borderId') || 0], h:al.match(/horizontal="(\w+)"/)?.[1] || 'general', v:al.match(/vertical="(\w+)"/)?.[1] || 'bottom', wrap:/wrapText="1"/.test(al), numFmt:+g('numFmtId') || 0}; });
+  return xfs;
+}
+async function xlSheetPdf(book, sheet, {doc} = {}) {
+  const PL = window.PDFLib || (await loadScript(LIBS.pdfLib), window.PDFLib), fb = await xlFonts();
+  const out = doc || await PL.PDFDocument.create(); out.registerFontkit(window.fontkit);
+  const F = {r:await out.embedFont(fb.r, {subset:XLPDF_SUBSET}), b:await out.embedFont(fb.b, {subset:XLPDF_SUBSET}), i:await out.embedFont(fb.i, {subset:XLPDF_SUBSET})};
+  const xfs = xlStyles(book.zip), x = book.read(sheet), sh = book.get(sheet);
+  let ss = null; const sst = () => ss ??= (book.zip.file('xl/sharedStrings.xml')?.asText().match(/<si>[\s\S]*?<\/si>/g) || []).map(si => [...si.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map(m => m[1]).join(''));
+  const unx = t => String(t).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#10;/g, '\n').replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&');
+  // vùng in
+  const wb = book.zip.file('xl/workbook.xml').asText();
+  const pa = [...wb.matchAll(/<definedName\b[^>]*name="_xlnm.Print_Area"[^>]*localSheetId="(\d+)"[^>]*>([^<]*)<\/definedName>/g)].find(m => +m[1] === sh.index)?.[2] || x.match(/<dimension ref="([^"]+)"/)?.[1] || 'A1:H40';
+  const [, ca, ra, cb, rb] = pa.replace(/\$/g, '').match(/([A-Z]+)(\d+):([A-Z]+)(\d+)/) || [0, 'A', 1, 'H', 40];
+  const c0 = XL.colNum(ca), r0 = +ra, c1 = XL.colNum(cb), r1 = +rb;
+  // cột, hàng
+  const defW = +(x.match(/<sheetFormatPr\b[^>]*defaultColWidth="([\d.]+)"/)?.[1] || 8.43), defH = +(x.match(/<sheetFormatPr\b[^>]*defaultRowHeight="([\d.]+)"/)?.[1] || 15);
+  const colW = {}; for (let c = c0; c <= c1; c++) colW[c] = defW;
+  for (const m of x.matchAll(/<col\b([^>]*)\/>/g)) { const a = m[1], lo = +a.match(/min="(\d+)"/)[1], hi = +a.match(/max="(\d+)"/)[1], w = +(a.match(/width="([\d.]+)"/)?.[1] || defW), hid = /hidden="1"/.test(a); for (let c = Math.max(lo, c0); c <= Math.min(hi, c1); c++) colW[c] = hid ? 0 : w; }
+  const rows = {}; for (const m of x.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) { const a = m[1], r = +a.match(/\br="(\d+)"/)[1]; rows[r] = {ht:+(a.match(/\bht="([\d.]+)"/)?.[1] || 0), hidden:/hidden="1"/.test(a), custom:/customHeight="1"/.test(a), cells:m[2] || ''}; }
+  const cells = {};
+  for (const [r, R] of Object.entries(rows)) for (const m of R.cells.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+    const a = m[1], ref = a.match(/\br="([A-Z]+)(\d+)"/), c = XL.colNum(ref[1]); if (c < c0 || c > c1 || +r < r0 || +r > r1) continue;
+    const s = xfs[+(a.match(/\bs="(\d+)"/)?.[1] || 0)] || xfs[0], t = a.match(/\bt="(\w+)"/)?.[1], body = m[2] || '';
+    let v = t === 's' ? sst()[+body.match(/<v>(\d+)<\/v>/)?.[1]] ?? '' : t === 'inlineStr' ? [...body.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map(q => q[1]).join('') : body.match(/<v>([^<]*)<\/v>/)?.[1] ?? '';
+    v = unx(v); if (!t && v !== '' && !isNaN(+v) && s.numFmt >= 14 && s.numFmt <= 22) v = fmtDate(new Date(Date.UTC(1899, 11, 30) + +v * 864e5).toISOString().slice(0, 10));
+    cells[`${c}|${r}`] = {c, r:+r, v, s};
+  }
+  const merges = [...x.matchAll(/<mergeCell ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"\/>/g)].map(m => ({c0:XL.colNum(m[1]), r0:+m[2], c1:XL.colNum(m[3]), r1:+m[4]}));
+  const mergeAt = (c, r) => merges.find(m => c >= m.c0 && c <= m.c1 && r >= m.r0 && r <= m.r1);
+  // bỏ cột trống ở bên phải vùng in
+  let cEnd = c0; for (const k of Object.values(cells)) { const m = mergeAt(k.c, k.r), e = m ? m.c1 : k.c; if (k.v !== '' || Object.values(k.s.border).some(Boolean) || k.s.fill) cEnd = Math.max(cEnd, e); }
+  const PX = w => w ? Math.round(w * 7 + 5) * .75 : 0;   // độ rộng cột Excel (số ký tự) → điểm in
+  const cw = {}; for (let c = c0; c <= cEnd; c++) cw[c] = PX(colW[c]);
+  const tableW = Object.values(cw).reduce((a, b) => a + b, 0);
+  // trang
+  const pm = x.match(/<pageMargins\b[^>]*>/)?.[0] || '', mg = k => +(pm.match(new RegExp(`\\b${k}="([\\d.]+)"`))?.[1] || .7) * 72;
+  const ps = x.match(/<pageSetup\b[^>]*>/)?.[0] || '', land = /orientation="landscape"/.test(ps);
+  const [PW, PH] = land ? [841.89, 595.28] : [595.28, 841.89], ML = mg('left'), MR = mg('right'), MT = mg('top'), MB = mg('bottom');
+  const k = Math.min(+(ps.match(/\bscale="(\d+)"/)?.[1] || 100) / 100, (PW - ML - MR) / tableW);
+  const fontOf = s => s.font.b ? F.b : s.font.i ? F.i : F.r, PAD = 2.2;
+  const wrapLines = (txt, font, sz, w) => {
+    const out = [];
+    for (const para of String(txt).split('\n')) {
+      const words = para.split(/(\s+)/); let line = '';
+      for (const wd of words) { const t = line + wd; if (line && font.widthOfTextAtSize(t.trimEnd(), sz) > w) { out.push(line.trimEnd()); line = wd.trimStart(); } else line = t; }
+      out.push(line.trimEnd());
+    }
+    return out;
+  };
+  // chiều cao hàng: nới theo chữ xuống dòng để PDF không bị cắt chữ
+  const rh = {};
+  for (let r = r0; r <= r1; r++) { const R = rows[r]; rh[r] = R?.hidden ? 0 : (R?.ht || defH); }
+  for (const cl of Object.values(cells)) {
+    if (!cl.v || rows[cl.r]?.hidden) continue; const m = mergeAt(cl.c, cl.r); if (m && (m.r0 !== cl.r || m.r1 !== m.r0)) continue;
+    const w = m ? Array.from({length:m.c1 - m.c0 + 1}, (_, i) => cw[m.c0 + i] || 0).reduce((a, b) => a + b, 0) : cw[cl.c] || 0;
+    const n = cl.s.wrap ? wrapLines(cl.v, fontOf(cl.s), cl.s.font.sz, w - PAD * 2).length : String(cl.v).split('\n').length;
+    rh[cl.r] = Math.max(rh[cl.r], n * cl.s.font.sz * 1.18 + 4);
+  }
+  // bỏ hàng trống cuối vùng in
+  let rEnd = r0; for (const cl of Object.values(cells)) if (cl.v !== '' || Object.values(cl.s.border).some(Boolean)) { const m = mergeAt(cl.c, cl.r); rEnd = Math.max(rEnd, m ? m.r1 : cl.r); }
+  // chia trang theo hàng
+  const pages = []; let cur = [], hsum = 0, avail = (PH - MT - MB) / k;
+  for (let r = r0; r <= rEnd; r++) { if (hsum + rh[r] > avail && cur.length) { pages.push(cur); cur = []; hsum = 0; } cur.push(r); hsum += rh[r]; }
+  if (cur.length) pages.push(cur);
+  const col = h => { const n = parseInt(h || '000000', 16); return PL.rgb((n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255); };
+  for (const pr of pages) {
+    const pg = out.addPage([PW, PH]);
+    const X = {}; let xx = ML; for (let c = c0; c <= cEnd; c++) { X[c] = xx; xx += cw[c] * k; } X[cEnd + 1] = xx;
+    const Y = {}; let yy = PH - MT; for (const r of pr) { Y[r] = yy; yy -= rh[r] * k; } Y[pr[pr.length - 1] + 1] = yy;
+    const inPage = r => Y[r] !== undefined;
+    // nền + viền
+    for (const r of pr) for (let c = c0; c <= cEnd; c++) {
+      const cl = cells[`${c}|${r}`]; if (!cl) continue; const s = cl.s, x0 = X[c], x1 = X[c + 1], y0 = Y[r], y1 = Y[r + 1] ?? (Y[r] - rh[r] * k);
+      const m = mergeAt(c, r);
+      if (s.fill && (!m || (m.c0 === c && m.r0 === r))) { const mx1 = m ? X[Math.min(m.c1, cEnd) + 1] : x1, my1 = m && inPage(m.r1 + 1) ? Y[m.r1 + 1] : m ? Y[pr[pr.length - 1] + 1] : y1; pg.drawRectangle({x:x0, y:my1, width:mx1 - x0, height:y0 - my1, color:col(s.fill)}); }
+      const B = s.border, line = (ax, ay, bx, by, w) => w && pg.drawLine({start:{x:ax, y:ay}, end:{x:bx, y:by}, thickness:w * Math.max(k, .6), color:PL.rgb(0, 0, 0)});
+      if (!m || c === m.c0) line(x0, y0, x0, y1, B.left); if (!m || c === m.c1) line(x1, y0, x1, y1, B.right);
+      if (!m || r === m.r0) line(x0, y0, x1, y0, B.top); if (!m || r === m.r1) line(x0, y1, x1, y1, B.bottom);
+    }
+    // chữ
+    for (const r of pr) for (let c = c0; c <= cEnd; c++) {
+      const cl = cells[`${c}|${r}`]; if (!cl || cl.v === '' || rh[r] === 0) continue;
+      const m = mergeAt(c, r); if (m && (m.c0 !== c || m.r0 !== r)) continue;
+      const s = cl.s, font = fontOf(s), sz = s.font.sz * k, x0 = X[c], x1 = X[m ? Math.min(m.c1, cEnd) + 1 : c + 1];
+      const lastR = m ? Math.min(m.r1, pr[pr.length - 1]) : r, y0 = Y[r], y1 = Y[lastR + 1] ?? (Y[lastR] - rh[lastR] * k);
+      const w = x1 - x0 - PAD * 2 * k, lines = s.wrap ? wrapLines(cl.v, font, sz, w) : String(cl.v).split('\n');
+      const lh = sz * 1.18, th = lines.length * lh, num = !isNaN(+cl.v) && cl.v !== '';
+      const h = s.h === 'general' ? (num ? 'right' : 'left') : s.h;
+      let ty = s.v === 'top' ? y0 - PAD * k - sz * .92 : s.v === 'center' ? (y0 + y1) / 2 + th / 2 - sz * .92 : y1 + PAD * k + th - sz * .92;
+      for (const ln of lines) {
+        const tw = font.widthOfTextAtSize(ln, sz), tx = h === 'center' || h === 'centerContinuous' ? (x0 + x1) / 2 - tw / 2 : h === 'right' ? x1 - PAD * k - tw : x0 + PAD * k;
+        pg.drawText(ln, {x:tx, y:ty, size:sz, font, color:s.font.color ? col(s.font.color) : PL.rgb(0, 0, 0)});
+        if (s.font.u) pg.drawLine({start:{x:tx, y:ty - sz * .12}, end:{x:tx + tw, y:ty - sz * .12}, thickness:Math.max(.4, sz / 18)});
+        ty -= lh;
+      }
+    }
+  }
+  return out;
+}
+
 /* ================= Agenda & FMV: dữ liệu sự kiện ================= */
 const AG_FORMATS = [
   ['mod', 'GM with moderator', 'BS báo bài: GM, Xmeeting, Hospital Meeting'],
@@ -3809,6 +3934,30 @@ function fillAgendaRows(book, sheet, items, firstRow, lastRow, {maxRow = lastRow
   book.write(sheet, x);
 }
 function fillHeader(book, sheet, cells) { let x = book.read(sheet); for (const [ref, v] of Object.entries(cells)) x = xlSet(x, ref, v); book.write(sheet, x); }
+// Điền sheet Agenda trong file mẫu GM. which: 'main' (agenda chính) | 'two' (GM không trình bày ở nhà hàng của sự kiện 2 GM)
+function agGmBook(ev, rows, items, which, tpl = 'gm') {
+  const s = state.settings, f = ev.agFormat || agFormat(ev), attend = attendText(ev, ev.agHcpCount), staffN = `${+ev.agStaffCount || 1} nhân viên Bayer`;
+  const book = xlOpen(new PizZip(bufFromB64(agTpl[tpl].b64))); book.start = ev.agStart;
+  const topic = clean(ev.agTopic) || items.find((it, i) => i > 0)?.desc || '';
+  let A;
+  if (which === 'two') {
+    A = 'Agenda (w.o pre)'; const t0 = toMin(ev.agStart) + items.reduce((a, x) => a + (+x.min || 0), 0) + 15, t1 = t0 + 60, rest = clean(ev.agRestaurant) || 'Nhà hàng';
+    fillHeader(book, A, {C5:viDateText(ev.date), C6:`${hhmm(t0)} - ${hhmm(t1)}`, C7:rest, C8:rest, C9:clean(s.staffName), C10:attend, C11:staffN, C12:topic});
+  } else if (f === 'mod' || tpl === 'fmv') {
+    A = 'Agenda with moderator';
+    fillHeader(book, A, {C5:viDateText(ev.date), C6:ev.venue, C7:clean(ev.agRestaurant) || '-', C8:clean(s.staffName), C9:attend, C10:staffN});
+    fillAgendaRows(book, A, items, 15, 20, {maxRow:tpl === 'fmv' ? 28 : 29});
+  } else if (f === 'pres') {
+    A = 'Agenda (with pre-IST)';
+    fillHeader(book, A, {C5:viDateText(ev.date), C6:ev.venue, C7:clean(ev.agRestaurant) || '-', C8:clean(s.staffName), C9:attend, C10:staffN});
+    fillAgendaRows(book, A, items, 15, 19, {maxRow:28});
+  } else {
+    A = 'Agenda (w.o pre)'; const t0 = toMin(ev.agStart), t1 = t0 + (+ev.agLength || 60);
+    fillHeader(book, A, {C5:viDateText(ev.date), C6:`${hhmm(t0)} - ${hhmm(t1)}`, C7:ev.venue, C8:clean(ev.agRestaurant) || ev.venue, C9:clean(s.staffName), C10:attend, C11:staffN, C12:topic});
+  }
+  if (tpl === 'gm') xlShowSheets(book, [A], A);
+  return {book, sheet:A};
+}
 async function exportAgenda(evId) {
   const ev = evById(evId); if (!ev) return;
   const rows = engsOf(ev.id).filter(e => !e.cancelled);
@@ -3846,33 +3995,11 @@ async function exportAgenda(evId) {
       files.push({name:safeFile(`${base}Agenda & FMV Checklist V9.1 - ${tail}`) + '.xlsm', blob:xlSave(book, 'application/vnd.ms-excel.sheet.macroEnabled.12')});
     }
     if (agTpl?.gm && (f !== 'mod' || !fmvRows.length)) { // không hono, hoặc TDV báo bài / không trình bày → file Agenda GM (.xlsx)
-      const book = xlOpen(new PizZip(bufFromB64(agTpl.gm.b64))); book.start = ev.agStart;
-      const topic = clean(ev.agTopic) || items.find((it, i) => i > 0)?.desc || '';
-      let show, active;
-      if (f === 'mod') {
-        const A = 'Agenda with moderator';
-        fillHeader(book, A, {C5:viDateText(ev.date), C6:ev.venue, C7:clean(ev.agRestaurant) || '-', C8:clean(s.staffName), C9:attend, C10:staffN});
-        fillAgendaRows(book, A, items, 15, 20, {maxRow:29});
-        show = [A]; active = A;
-      } else if (f === 'pres') {
-        const A = 'Agenda (with pre-IST)';
-        fillHeader(book, A, {C5:viDateText(ev.date), C6:ev.venue, C7:clean(ev.agRestaurant) || '-', C8:clean(s.staffName), C9:attend, C10:staffN});
-        fillAgendaRows(book, A, items, 15, 19, {maxRow:28});
-        show = [A]; active = A;
-      } else {
-        const A = 'Agenda (w.o pre)';
-        const t0 = toMin(ev.agStart), t1 = t0 + (+ev.agLength || 60);
-        fillHeader(book, A, {C5:viDateText(ev.date), C6:`${hhmm(t0)} - ${hhmm(t1)}`, C7:ev.venue, C8:clean(ev.agRestaurant) || ev.venue, C9:clean(s.staffName), C10:attend, C11:staffN, C12:topic});
-        show = [A]; active = A;
-      }
-      xlShowSheets(book, show, active);
+      const {book} = agGmBook(ev, rows, items, 'main');
       files.push({name:safeFile(`${base}Agenda GM - ${tail}`) + '.xlsx', blob:xlSave(book, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')});
     }
     if (ev.two && agTpl?.gm && f !== 'nopres') { // 2 GM: trình bày trong khoa, sau đó GM without presentation ở nhà hàng
-      const book = xlOpen(new PizZip(bufFromB64(agTpl.gm.b64))); book.start = ev.agStart;
-      const A = 'Agenda (w.o pre)', t0 = toMin(ev.agStart) + items.reduce((a, x) => a + (+x.min || 0), 0) + 15, t1 = t0 + 60, rest = clean(ev.agRestaurant) || 'Nhà hàng';
-      fillHeader(book, A, {C5:viDateText(ev.date), C6:`${hhmm(t0)} - ${hhmm(t1)}`, C7:rest, C8:rest, C9:clean(s.staffName), C10:attend, C11:staffN, C12:clean(ev.agTopic) || items.find((it, i) => i > 0)?.desc || ''});
-      xlShowSheets(book, [A], A);
+      const {book} = agGmBook(ev, rows, items, 'two');
       files.push({name:safeFile(`${base}Agenda GM nhà hàng (w.o pre) - ${tail}`) + '.xlsx', blob:xlSave(book, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')});
     }
     if (!files.length) throw new Error(agTpl?.fmv || agTpl?.gm ? 'Chưa có file mẫu phù hợp cho hình thức này.' : 'Chưa có file mẫu Agenda / FMV. Admin tải mẫu lên ở Cài đặt.');
@@ -3882,6 +4009,38 @@ async function exportAgenda(evId) {
     toast(files.length > 1 ? `Đã xuất ${files.length} file: Agenda & FMV + Agenda GM.` : `Đã xuất ${files[0].name.endsWith('.xlsm') ? 'Agenda & FMV' : 'Agenda'}.`);
   } catch (err) { busy(false); toast(err.message || String(err), {kind:'err'}); }
 }
+/* ================= Agenda PDF tự tạo cho hồ sơ thanh toán / Ghép PDF ================= */
+// ag = agenda chính (trong khoa), ag2 = GM không trình bày ở nhà hàng (sự kiện 2 GM). Không đủ thông tin hoặc chưa có mẫu → null kèm lý do
+function agAutoWhy(ev, k) {
+  if (!ev || evFmt(ev) === 'bd') return 'Sự kiện không cần agenda';
+  if (!agTpl) loadAgTplLocal();
+  const f = ev.agFormat || agFormat(ev);
+  if (k === 'ag2' && (!ev.two || f === 'nopres')) return 'Không có agenda nhà hàng';
+  if (!agTpl?.gm && !(k === 'ag' && f === 'mod' && agTpl?.fmv)) return 'Chưa có file mẫu Agenda';
+  if (agendaMissing(ev, engsOf(ev.id).filter(e => !e.cancelled)).length) return 'Thiếu thông tin agenda';
+  return '';
+}
+const agAutoOk = (ev, k) => !agAutoWhy(ev, k);
+const agAutoCache = new Map();
+async function agAutoPdf(ev, k) {
+  const rows = engsOf(ev.id).filter(e => !e.cancelled), s = state.settings;
+  const key = JSON.stringify([k, ev, rows.map(r => [r.hcpId, r.role, r.fee, r.topic]), s.staffName, agTpl?.gm?.uploadedAt, agTpl?.fmv?.uploadedAt, APP_VER]);
+  if (agAutoCache.get(ev.id + k)?.key === key) return agAutoCache.get(ev.id + k).bytes;
+  await needZip();
+  const items = ev.agItems?.length ? withTeaBreak(ev.agItems, ev) : buildAgenda({...ev, agFormat:ev.agFormat || agFormat(ev)}, rows);
+  const {book, sheet} = agGmBook(ev, rows, items, k === 'ag2' ? 'two' : 'main', agTpl?.gm ? 'gm' : 'fmv');
+  const doc = await xlSheetPdf(book, sheet), bytes = await doc.save();
+  agAutoCache.set(ev.id + k, {key, bytes});
+  return bytes;
+}
+const agAutoName = (ev, k) => safeFile(`${yymmdd(ev.date)} - Agenda${k === 'ag2' ? ' nhà hàng' : ''} - ${ev.name.replace(/^\d{6,8}\s*-\s*/, '')}`) + '.pdf';
+async function agAutoFile(ev, k) { return new File([await agAutoPdf(ev, k)], agAutoName(ev, k), {type:'application/pdf'}); }
+// file đã tải lên thì dùng file đó; ô trống thì dùng agenda tự tạo
+async function hsAgPdfs(out, ev, k) {
+  const fs = hsEvF(ev, k); if (fs.length) return hsPdfs(out, fs);
+  if (agAutoOk(ev, k)) return hsPdfs(out, [await agAutoFile(ev, k)]);
+}
+const hsAgHas = (ev, k) => hsEvF(ev, k).length > 0 || agAutoOk(ev, k);
 // Thông tin không tự đoán được → hỏi trước khi xuất
 function agendaMissing(ev, rows) {
   const m = [];
@@ -4982,10 +5141,19 @@ function mgBtn() {
 }
 const mgCell = (it, p, j) => `<div class="mg-p ${p.on ? '' : 'off'}" data-pj="${j}"><button class="mg-pb" data-act="mg-pt" data-id="${it.id}" data-j="${j}" aria-pressed="${p.on}" aria-label="Trang ${p.i + 1}: ${p.on ? 'đang lấy, bấm để bỏ' : 'đã bỏ, bấm để lấy lại'}. Kéo để đổi chỗ, phím mũi tên trái phải, phím R để xoay">${it.th?.[p.i] ? `<img src="${it.th[p.i]}" style="transform:rotate(${p.r}deg)" alt="" draggable="false">` : ''}<span class="mg-pn">${p.i + 1}</span></button><button class="mg-rot" data-act="mg-rot" data-id="${it.id}" data-j="${j}" aria-label="Xoay trang ${p.i + 1}" title="Xoay 90°">↻</button></div>`;
 const mgStrip = it => !it.n || it.err ? '' : `<div class="mg-ps" data-ps="${it.id}">${mgPg(it).map((p, j) => mgCell(it, p, j)).join('')}</div>`;
+// Ghép PDF → chọn sự kiện để thêm agenda tự tạo (mới nhất lên đầu)
+async function openAgPick() {
+  try { await needAgTpl(); } catch (e) {}
+  const lo = addDays(today(), -120), L = state.events.filter(ev => ev.date >= lo && evFmt(ev) !== 'bd' && !ev.cancelled).sort((a, b) => b.date.localeCompare(a.date));
+  const row = ev => { const why = agAutoWhy(ev, 'ag'); return `<button class="ag-pick ${why ? 'off' : ''}" ${why ? 'disabled' : `data-act="mg-ag-add" data-id="${ev.id}"`}><b>${esc(ev.name)}</b><small>${esc(fmtDate(ev.date))}${ev.two && !agAutoWhy(ev, 'ag2') ? ' · 2 agenda' : ''}${why ? ' · ' + esc(why) : ''}</small></button>`; };
+  openModal(`<div class="modal-h"><div><h2>Thêm Agenda PDF</h2><p>App tự tạo PDF từ agenda mới nhất của sự kiện, theo đúng file mẫu.</p></div><button class="btn ghost sm" data-act="close">${I.x}</button></div>
+    <div class="modal-b">${L.length ? L.map(row).join('') : '<p class="muted">Chưa có sự kiện nào trong 4 tháng gần đây.</p>'}</div>`);
+}
 function viewMerge() {
   const L = mg.items;
-  if (!L.length) return toolSwitch() + pageHead('Ghép PDF', '') + `<button class="mg-drop" data-act="mg-pick">${I.up}<b>Chọn file PDF hoặc ảnh</b><span>Chọn nhiều file một lượt. Trên laptop có thể kéo thả vào đây.</span></button>`;
-  return toolSwitch() + pageHead('Ghép PDF', '', `<button class="btn" data-act="mg-clear">Xoá hết</button><button class="btn" data-act="mg-pick">${I.plus} Thêm file</button>`) + `<div class="stack">
+  const agBtn = `<button class="btn" data-act="mg-ag">${I.plus} Agenda PDF</button>`;
+  if (!L.length) return toolSwitch() + pageHead('Ghép PDF', '', agBtn) + `<button class="mg-drop" data-act="mg-pick">${I.up}<b>Chọn file PDF hoặc ảnh</b><span>Chọn nhiều file một lượt. Trên laptop có thể kéo thả vào đây.</span></button>`;
+  return toolSwitch() + pageHead('Ghép PDF', '', `<button class="btn" data-act="mg-clear">Xoá hết</button>${agBtn}<button class="btn" data-act="mg-pick">${I.plus} Thêm file</button>`) + `<div class="stack">
     <section class="panel"><div id="mg-list">${L.map(it => `<div class="mg-row" data-mi="${it.id}">
       <button class="mg-h" aria-label="Đổi thứ tự ${esc(it.f.name)}: kéo, hoặc phím mũi tên lên xuống">${I.grip}</button>
       <div><div class="mg-nm">${esc(it.f.name)}</div><div class="mg-i">${mgInfo(it)}</div></div>
@@ -5848,7 +6016,7 @@ function hsV(ev) {
   return {v:own};
 }
 function hsEvMissing(ev, need = AC_V) {
-  const out = [], {v} = hsV(ev); if (!hsEvF(ev, 'ag').length) out.push('Agenda'); if (ev.two && !hsEvF(ev, 'ag2').length) out.push('Agenda nhà hàng');
+  const out = [], {v} = hsV(ev); if (!hsAgHas(ev, 'ag')) out.push('Agenda'); if (ev.two && !hsAgHas(ev, 'ag2')) out.push('Agenda nhà hàng');
   if (!v.all?.length) for (const [k, l] of need) if (!v[k]?.length) out.push(l);
   if (hsChg(ev) && !hsEvF(ev, 'em').length) out.push('Email thay đổi');
   return out;
@@ -5872,11 +6040,11 @@ function hsPayTag(e) {
 
 /* --- giao diện trong trang sự kiện --- */
 function hsSlot(sc, id, k, label, got, o = {}) {
-  const f = got.files, n = f.length, ims = f.filter(hsIsImg);
+  const f = got.files, n = f.length, ims = f.filter(hsIsImg), auto = !n && o.auto;
   const body = n ? (ims.length ? `<span class="hs-th">${ims.slice(0, 4).map(x => `<img src="${hsThumb(x)}" alt="">`).join('')}${f.length > ims.length ? '<i>PDF</i>' : ''}</span>` : `<small>${esc(f.map(x => x.name).join(', '))}</small>`)
-    : `<small>${o.hint || (o.opt ? 'Nếu có' : 'Chưa có')}</small>`;
+    : auto ? '<small class="hs-from">Tự tạo từ app</small>' : `<small>${o.why ? esc(o.why) + ' — tải file lên hoặc điền tab Thông tin' : o.hint || (o.opt ? 'Nếu có' : 'Chưa có')}</small>`;
   const cnt = o.two ? ` <span class="hs-c ${n === 1 ? 'w' : ''}">${n}/2</span>` : n > 1 ? ` <span class="hs-c">${n}</span>` : '';
-  return `<div class="ac-sw" data-hs-drop="${sc}|${id}|${k}"><button class="ac-slot hs-slot ${n ? 'on' : o.opt ? '' : 'need'}" data-act="hs-slot" data-sc="${sc}" data-id="${id}" data-s="${k}" title="${n ? 'Bấm để chọn lại' : 'Bấm để chọn file, hoặc kéo thả vào đây'}"><b>${label}${cnt}</b>${body}${got.from ? '<small class="hs-from">lấy từ Accrual</small>' : ''}</button>${n && !got.from ? `<button class="ac-x" data-act="hs-clear" data-sc="${sc}" data-id="${id}" data-s="${k}" aria-label="Bỏ ${label}">${I.x}</button>` : ''}</div>`;
+  return `<div class="ac-sw" data-hs-drop="${sc}|${id}|${k}"><button class="ac-slot hs-slot ${n || auto ? 'on' : o.opt ? '' : 'need'}" data-act="hs-slot" data-sc="${sc}" data-id="${id}" data-s="${k}" title="${n ? 'Bấm để chọn lại' : auto ? 'Đã có agenda tự tạo. Bấm để tải file khác lên thay' : 'Bấm để chọn file, hoặc kéo thả vào đây'}"><b>${label}${cnt}</b>${body}${got.from ? '<small class="hs-from">lấy từ Accrual</small>' : ''}</button>${n && !got.from ? `<button class="ac-x" data-act="hs-clear" data-sc="${sc}" data-id="${id}" data-s="${k}" aria-label="Bỏ ${label}">${I.x}</button>` : ''}${auto ? `<button class="ac-x ag-view" data-act="ag-auto" data-id="${id}" data-s="${k}" aria-label="Tải ${label} PDF" title="Tải agenda PDF tự tạo">${I.dl}</button>` : ''}</div>`;
 }
 function hsPanelHtml(ev) {
   const es = hsPaid(ev), meal = hasMeal(ev); if (!es.length && !meal) return '';
@@ -5884,8 +6052,8 @@ function hsPanelHtml(ev) {
   const {v, from} = hsV(ev), ready = es.filter(hsReady), allV = v.all?.length, f = evFmt(ev), chg = hsChg(ev);
   const vSlots = allV ? [hsSlot('e', ev.id, 'all', 'Veeva (1 PDF đủ trang)', {files:v.all, from})]
     : AC_VO.filter(([k]) => es.length || k !== 'es').map(([k, l]) => hsSlot('e', ev.id, k, k === 'ds' ? 'Description' : l, {files:v[k] || [], from}, {opt:k === 'ds' || (k === 'es' && !es.length), hint:hsHint(k)}));
-  const evSlots = [...(f !== 'bd' ? [hsSlot('e', ev.id, 'ag', ev.two ? 'Agenda trong khoa' : 'Agenda', {files:hsEvF(ev, 'ag')}, {hint:hsHint('ag')})] : []),
-    ...(ev.two ? [hsSlot('e', ev.id, 'ag2', 'Agenda nhà hàng', {files:hsEvF(ev, 'ag2')}, {hint:hsHint('ag2')})] : []),
+  const evSlots = [...(f !== 'bd' ? [hsSlot('e', ev.id, 'ag', ev.two ? 'Agenda trong khoa' : 'Agenda', {files:hsEvF(ev, 'ag')}, {hint:hsHint('ag'), auto:agAutoOk(ev, 'ag'), why:agAutoWhy(ev, 'ag') === 'Thiếu thông tin agenda' ? 'Thiếu thông tin agenda' : ''})] : []),
+    ...(ev.two ? [hsSlot('e', ev.id, 'ag2', 'Agenda nhà hàng', {files:hsEvF(ev, 'ag2')}, {hint:hsHint('ag2'), auto:agAutoOk(ev, 'ag2')})] : []),
     ...(f !== 'bd' ? vSlots : []), hsSlot('e', ev.id, 'em', f === 'bd' ? 'Email LM duyệt' : 'Email thay đổi', {files:hsEvF(ev, 'em')}, {opt:!chg && f !== 'bd', hint:f === 'bd' ? hsHint('emBd') : chg ? 'Bắt buộc: có thay đổi' : 'Nếu có thay đổi / giải trình'})];
   const cm = meal ? concurMissing(ev) : [];
   const shared = hsEvMissing(ev, es.length ? AC_V : CONCUR_V), open = ui.hsOpen?.[ev.id];
@@ -6134,7 +6302,7 @@ async function hsBuild(e) {
   const ev = evById(e.eventId), {v} = hsV(ev), out = await hsDoc();
   const marks = [], part = async (title, fn) => { const from = out.getPageCount(); await fn(); if (out.getPageCount() > from) marks.push({title, page:out.getPages()[from]}); };
   await part('Hợp đồng đã ký', () => hsPdfs(out, hsGet(e, 'hd').files));
-  await part(ev.two ? 'Agenda (trong khoa)' : 'Agenda', () => hsPdfs(out, hsEvF(ev, 'ag'))); if (ev.two) await part('Agenda (nhà hàng)', () => hsPdfs(out, hsEvF(ev, 'ag2')));
+  await part(ev.two ? 'Agenda (trong khoa)' : 'Agenda', () => hsAgPdfs(out, ev, 'ag')); if (ev.two) await part('Agenda (nhà hàng)', () => hsAgPdfs(out, ev, 'ag2'));
   await part('2 slide bài trình bày', () => hsPhotos(out, hsGet(e, 'sl').files, true)); await part('Ảnh sự kiện', () => hsPhotos(out, hsGet(e, 'bc').files));
   await part('Veeva', () => hsPdfs(out, v.all?.length ? v.all : AC_VO.flatMap(([k]) => v[k] || [])));
   await part('Email thay đổi / giải trình', () => hsPdfs(out, [...hsEvF(ev, 'em'), ...hsGet(e, 'emb').files]));
@@ -6146,7 +6314,7 @@ async function concurBuild(ev) {
     HS_Q = q; const out = await hsDoc(), marks = [];
     const part = async (title, fn) => { const from = out.getPageCount(); await fn(); if (out.getPageCount() > from) marks.push({title, page:out.getPages()[from]}); };
     await part('Hóa đơn', () => hsPdfs(out, hsEvF(ev, 'inv'))); await part('Bill chi tiết', () => hsPdfs(out, hsEvF(ev, 'bill')));
-    if (!bd) { await part('Agenda', () => hsPdfs(out, [...hsEvF(ev, 'ag'), ...hsEvF(ev, 'ag2')])); await part('Veeva', () => hsPdfs(out, v.all?.length ? v.all : CONCUR_V.flatMap(([k]) => v[k] || []))); }
+    if (!bd) { await part('Agenda', async () => { await hsAgPdfs(out, ev, 'ag'); if (ev.two) await hsAgPdfs(out, ev, 'ag2'); }); await part('Veeva', () => hsPdfs(out, v.all?.length ? v.all : CONCUR_V.flatMap(([k]) => v[k] || []))); }
     await part(bd ? 'Email LM duyệt' : 'Email thay đổi / giải trình', () => hsPdfs(out, hsEvF(ev, 'em'))); await part('Sao kê', () => hsPdfs(out, hsEvF(ev, 'bank')));
     pdfOutline(out, marks); const b = await out.save(); HS_Q = {max:1600, q:.82};
     if (b.length <= concurMax() || q.max === 1000) return b;
@@ -6224,6 +6392,13 @@ const ACT = {
   close: () => closeModal(),
   pick: t => pickFile(t.dataset.f),
   'mg-pick': () => pickFile('f-mg'),
+  'mg-ag': () => openAgPick(),
+  'mg-ag-add': async t => { const ev = evById(t.dataset.id); if (!ev) return; closeModal();
+    try { busy('Đang tạo Agenda PDF…'); const fs = [await agAutoFile(ev, 'ag')]; if (agAutoOk(ev, 'ag2')) fs.push(await agAutoFile(ev, 'ag2')); busy(false); mgAdd(fs); toast(fs.length > 1 ? 'Đã thêm 2 agenda (trong khoa + nhà hàng).' : 'Đã thêm Agenda PDF.'); }
+    catch (err) { busy(false); toast(err.message || String(err), {kind:'err'}); } },
+  'ag-auto': async t => { const ev = evById(t.dataset.id), k = t.dataset.s; if (!ev) return;
+    try { busy('Đang tạo Agenda PDF…'); const f = await agAutoFile(ev, k); busy(false); await saveFile(f.name, f); }
+    catch (err) { busy(false); toast(err.message || String(err), {kind:'err'}); } },
   'mg-go': () => mgGo(),
   'mg-pt': t => { const it = mgById(t.dataset.id), p = it?.pg[+t.dataset.j]; if (!p) return; p.on = !p.on; mgRender(); mgStore(); },
   'mg-rot': t => { const it = mgById(t.dataset.id), p = it?.pg[+t.dataset.j]; if (!p) return; p.r = (p.r + 90) % 360; mgRender(); mgStore(); },
