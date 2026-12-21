@@ -15,6 +15,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}.ag-pick{display:grid;gap:2px;text-align:left;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;margin-bottom:6px;font:inherit;color:inherit}.ag-pick:hover{border-color:var(--accent)}.ag-pick small{color:var(--muted)}.ag-pick.off{opacity:.55;cursor:default}
 .ac-sw .ag-view{color:var(--accent)}
+.mail-card{display:grid;gap:12px}.mail-to{display:flex;gap:10px;align-items:center}.mail-to span{font-size:13px;color:var(--muted);min-width:44px}.mail-to .input{max-width:260px}
+.mail-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.mail-subj{display:grid;gap:2px}
+.mail-body{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--surface-2);font-size:14px;line-height:1.6}.mail-body ol{padding-left:22px}
 </style>
 <title>Sổ hợp đồng HCP</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -2266,6 +2269,7 @@ const I = {
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
   up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>',
+  mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
   copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>',
   back:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
@@ -2528,6 +2532,39 @@ function payEligible() {
   const t = today();
   return state.engs.filter(e => !e.sentAt && !e.cancelled && evById(e.eventId) && !engDone(e) && (ui.payFuture || (evById(e.eventId).date && evById(e.eventId).date <= t)));
 }
+/* ================= Email gửi admin kèm YCTT (copy dán vào Outlook) ================= */
+function payMail(engs, reqIso) {
+  const st = state.settings, call = clean(st.adminCall) || 'chị', you = call.split(/\s+/)[0].toLowerCase();
+  const me = clean(st.staffName).split(/\s+/).pop() || '', n = engs.length;
+  const lines = sortEngs(engs).map(e => { const h = hcpById(e.hcpId), ev = evById(e.eventId); return `BS. ${clean(h?.name) || '?'} – ${ev ? dmyDot(ev.date) : '?'} – ${fmtVND(e.fee)} VND`; });
+  const subject = `YÊU CẦU THANH TOÁN - ${dmyDot(reqIso || today())}`;
+  const p1 = `Dear ${call},`, p2 = `Nhờ ${you} hỗ trợ thanh toán cho ${n} HCP${n > 1 ? 's' : ''} sau giúp em với ạ:`;
+  const p3 = `Nếu file có sai sót gì mong ${you} phản hồi để em bổ sung kịp thời ạ.`, p4 = `Em cảm ơn ${you},`, p5 = `Em ${me}`.trim();
+  const text = [p1, p2, ...lines.map((l, i) => `   ${i + 1}. ${l}`), '', p3, p4, p5].join('\n');
+  const html = `<div>${esc(p1)}</div><div>${esc(p2)}</div><ol style="margin-top:0;margin-bottom:0">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ol><div><br></div><div>${esc(p3)}</div><div>${esc(p4)}</div><div>${esc(p5)}</div>`;
+  return {subject, text, html};
+}
+async function copyRich(html, text, okMsg) {
+  try { if (!window.ClipboardItem || !navigator.clipboard?.write) throw 0;
+    await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html], {type:'text/html'}), 'text/plain':new Blob([text], {type:'text/plain'})})]); toast(okMsg); }
+  catch (e) { return copyText(text, okMsg); }
+}
+let payMailCur = null;
+function payMailHtml(engs, reqIso, {head = true} = {}) {
+  const m = payMailCur = payMail(engs, reqIso);
+  return `${head ? `<div class="panel-h"><h2>Email gửi admin</h2><span class="muted small">Copy dán vào Outlook, nhớ đính kèm file</span></div>` : ''}
+    <div class="mail-card">
+      <label class="mail-to"><span>Gửi</span><input class="input" id="admin-call" value="${esc(state.settings.adminCall || '')}" placeholder="Cách gọi admin, VD: chị A"></label>
+      <div class="mail-row"><div class="mail-subj"><span class="muted small">Tiêu đề</span><b>${esc(m.subject)}</b></div><button class="btn sm" data-act="mail-copy" data-k="subject">${I.copy || ''} Copy tiêu đề</button></div>
+      <div class="mail-body">${m.html}</div>
+      <div class="actions"><button class="btn primary" data-act="mail-copy" data-k="body" ${head ? '' : 'autofocus'}>${I.copy || ''} Copy nội dung</button></div>
+    </div>`;
+}
+function openPayMail(b) {
+  const es = b.engIds.map(engById).filter(Boolean);
+  openModal(`<div class="modal-h"><div><h2>Email gửi admin</h2><p>Đợt ${esc(fmtDate(b.date))} · ${es.length} BS. Copy dán vào Outlook, nhớ đính kèm file.</p></div><button class="btn ghost sm" data-act="close">${I.x}</button></div>
+    <div class="modal-b" data-mail-batch="${b.id}">${payMailHtml(es, b.date, {head:false})}</div>`);
+}
 function viewPay() {
   const list = sortEngs(payEligible());
   if (!ui.payTouched) { ui.paySel = new Set(list.filter(e => stageOf(e) === 'held').map(e => e.id)); }
@@ -2555,6 +2592,7 @@ function viewPay() {
         <td><input class="inline-note" data-note="${e.id}" value="${esc(e.payNote)}" placeholder="—"></td></tr>`; }).join('')}
     </tbody></table></div>` : `<div class="empty"><b>Không có khoản nào chờ gửi</b>BS sẽ hiện ở đây khi sự kiện của họ đã diễn ra.</div>`}
   </section>
+  ${sel.length ? `<section class="panel" style="margin-top:14px">${payMailHtml(sel, ui.reqDate || today())}</section>` : ''}
   ${list.length ? `<div class="paybar"><div class="sum">Đã chọn <b>${sel.length}</b> BS · <b class="mono">${fmtVND(sum)}</b> VND</div>
     <div class="actions"><label class="field"><span>Ngày gửi YC</span><input type="date" class="input" id="req-date" value="${esc(ui.reqDate)}" style="width:auto"></label>
     <button class="btn" data-act="export-pay" ${sel.length ? '' : 'disabled'}>${I.down} Chỉ file YCTT</button>
@@ -2569,6 +2607,7 @@ function viewPay() {
           <td>${paid === es.length && es.length ? chip('paid') : paid ? chip('sent', `Đã chi ${paid}/${es.length}`) : chip('sent', 'Chờ admin chi')}</td>
           <td class="nowrap"><button class="btn sm" data-act="batch-open" data-id="${b.id}">${open ? 'Thu gọn' : 'Chi tiết'}</button>
             ${paid < es.length ? `<button class="btn sm" data-act="batch-paid" data-id="${b.id}">Đã chi tất cả</button>` : ''}
+            <button class="btn sm ghost" data-act="batch-mail" data-id="${b.id}" title="Email gửi admin">${I.mail || '✉'}</button>
             <button class="btn sm ghost" data-act="batch-dl" data-id="${b.id}" title="Tải lại file YCTT">${I.down}</button></td></tr>
           ${open ? `<tr><td colspan="5" style="background:var(--surface-2)">
             <div class="tbl-wrap"><table class="tbl"><tbody>${es.map(e => `<tr><td>${esc(hcpById(e.hcpId)?.name)}</td><td class="mono small">${fmtDate(evById(e.eventId)?.date)}</td><td>${esc(e.role)}</td><td class="num mono">${fmtVND(e.fee)}</td>
@@ -3450,7 +3489,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.21.9';
+const APP_VER = '2026.12.22.1';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -6349,9 +6388,9 @@ async function payExportZip() {
     if (!(await saveFile(safeFile(`YCTT và hồ sơ - ${dmyDot(reqDate)}`) + '.zip', blob))) return;
     checkpoint(); const b = {id:uid(), date:reqDate, engIds:ids, createdAt:Date.now(), fileName:fname}; state.batches.push(b);
     es.forEach(e => { e.sentAt = reqDate; e.batchId = b.id; }); need.forEach(e => { e.hsAt = Date.now(); });
-    ui.paySel.clear(); ui.payTouched = false; save(); render();
+    ui.paySel.clear(); ui.payTouched = false; save(); render(); openPayMail(b);
     const live = es.filter(isLiveSign);
-    toast(`Đã tải file YCTT + ${need.length} hồ sơ PDF (${mgSize(blob.size)}), đánh dấu ${ids.length} BS “đã gửi admin”.${live.length ? RT('j.paperToast', {n:live.length}) : ''}`, {action:'Hoàn tác', onAction:undo});
+    toast(`Đã tải file YCTT + ${need.length} hồ sơ PDF (${mgSize(blob.size)}), đánh dấu ${ids.length} BS “đã gửi admin”.${live.length ? RT('j.paperToast', {n:live.length}) : ''}`, {action:'Hoàn tác', onAction:() => { while (modals.length) closeModal(); undo(); }});
   } catch (err) { busy(false); toast(err.message || String(err), {kind:'err'}); }
 }
 $('#f-rules').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { toast(await rulesUpload(f)); render(); } catch (err) { toast(err.message, {kind:'err'}); } });
@@ -6539,10 +6578,12 @@ const ACT = {
       checkpoint();
       const b = {id:uid(), date:reqDate, engIds:ids, createdAt:Date.now(), fileName:fname}; state.batches.push(b);
       ids.forEach(id => { const e = engById(id); e.sentAt = reqDate; e.batchId = b.id; });
-      ui.paySel.clear(); ui.payTouched = false; save(); render();
-      toast(`Đã xuất file và đánh dấu ${ids.length} BS “đã gửi admin”.`, {action:'Hoàn tác', onAction:undo});
+      ui.paySel.clear(); ui.payTouched = false; save(); render(); openPayMail(b);
+      toast(`Đã xuất file và đánh dấu ${ids.length} BS “đã gửi admin”.`, {action:'Hoàn tác', onAction:() => { while (modals.length) closeModal(); undo(); }});
     } catch (err) { busy(false); toast(err.message, {kind:'err'}); }
   },
+  'mail-copy': t => { const m = payMailCur; if (!m) return; t.dataset.k === 'subject' ? copyText(m.subject, 'Đã copy tiêu đề.') : copyRich(m.html, m.text, 'Đã copy nội dung email.'); },
+  'batch-mail': t => { const b = state.batches.find(x => x.id === t.dataset.id); if (b) openPayMail(b); },
   'batch-open': t => { ui.openBatch = ui.openBatch === t.dataset.id ? null : t.dataset.id; render(); },
   'batch-paid': t => { checkpoint(); const b = state.batches.find(x => x.id === t.dataset.id); const d = today(); b.engIds.map(engById).filter(Boolean).forEach(e => { if (!e.paidAt) e.paidAt = d; }); save(); render(); toast('Đã đánh dấu đã chi.', {action:'Hoàn tác', onAction:undo}); },
   'batch-dl': async t => {
@@ -6631,7 +6672,9 @@ document.addEventListener('change', e => {
   if (t.dataset.pay) { ui.payTouched = true; t.checked ? ui.paySel.add(t.dataset.pay) : ui.paySel.delete(t.dataset.pay); render(); return; }
   if (t.id === 'pay-all') { ui.payTouched = true; const ids = payEligible().map(x => x.id); ui.paySel = t.checked ? new Set(ids) : new Set(); render(); return; }
   if (t.id === 'pay-future') { ui.payFuture = t.checked; render(); return; }
-  if (t.id === 'req-date') { ui.reqDate = t.value || today(); return; }
+  if (t.id === 'req-date') { ui.reqDate = t.value || today(); const y = scrollY; render(); scrollTo(0, y); return; }
+  if (t.id === 'admin-call') { state.settings.adminCall = clean(t.value); save(); const bid = t.closest('[data-mail-batch]')?.dataset.mailBatch;
+    if (bid) { const b = state.batches.find(x => x.id === bid); closeModal(); render(); if (b) openPayMail(b); } else { const y = scrollY; render(); scrollTo(0, y); } return; }
   if (t.dataset.paid) { const en = engById(t.dataset.paid); en.paidAt = t.checked ? today() : null; save(); render(); return; }
   if (t.dataset.set) {
     const k = t.dataset.set; const numeric = ['fee','duration','chairDuration','prep','annualCap'].includes(k);
