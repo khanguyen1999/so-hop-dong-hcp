@@ -882,7 +882,7 @@ body{font-size:14.5px;font-feature-settings:normal;font-variant-numeric:tabular-
 /* Quy định */
 .sop{display:grid;gap:14px}
 .sop-bar{display:grid;gap:10px;position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0 8px;box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax)}
-.sop-bar .search{max-width:560px}
+.sop-bar .search{max-width:560px;-webkit-appearance:none;appearance:none}
 .sop-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .sop-tabs button{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;border-radius:999px;background:var(--surface);color:var(--muted);padding:7px 13px;font:inherit;font-size:13.5px;font-weight:500;cursor:pointer}
 .sop-tabs button svg,.sop-crumb svg,.sop-key .linkbtn svg{width:15px;height:15px;flex:none}
@@ -3558,7 +3558,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.26.3';
+const APP_VER = '2026.12.26.4';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -6166,9 +6166,10 @@ function sopCharts(tab, tabs) {
   const tl = sopTimePts(tab ? [tab] : tabs);
   return [tab && tl.length < 2 ? '' : sopTimeline(tl, {tabs:!tab}), sopBars(sopHcpRows(keys), 'Số HCP tối đa theo hình thức'), sopBars(sopMoneyRows(keys), 'Hạn mức ăn uống mỗi người')].filter(Boolean).join('');
 }
-function viewSop() {
-  const head = toolSwitch() + pageHead('Quy định', '');
-  if (!rulesOn() || !R().sop?.tabs?.length) return head + `<section class="panel"><div class="panel-b">${rulesLockHtml('Bảng tóm tắt SOP')}</div></section>`;
+// Phần nội dung (đổi khi gõ tìm kiếm) tách khỏi ô tìm kiếm để gõ không bị giật, không mất bộ gõ tiếng Việt
+function sopTabsHtml() { const tabs = sopTabs(), q = norm(ui.sopQ || ''), cur = tabs.find(t => t.id === ui.sopTab) || tabs[0];
+  return tabs.map(t => `<button role="tab" data-act="sop-tab" data-v="${t.id}" aria-selected="${!q && t.id === cur.id}">${sopIc(t.id)}${esc(t.title)}</button>`).join(''); }
+function sopBody() {
   const tabs = sopTabs(), q = norm(ui.sopQ || ''), cur = tabs.find(t => t.id === ui.sopTab) || tabs[0];
   let body;
   if (q) {
@@ -6195,13 +6196,20 @@ function viewSop() {
       <div class="sop-grid ${tl ? 'tl' : ''}">${secs.map((s, i) => sopSec(s, i, cur.id, {tl})).join('')}</div>
       <p class="sop-legend"><span class="sop-dot no">✕</span> không được <span class="sop-dot must">!</span> bắt buộc / giới hạn <b class="sop-n">≤ 30 ngày</b> con số cần nhớ</p>`;
   }
+  return body + (R().sop?.updated ? `<p class="hint" style="margin:14px 4px">Tóm tắt từ bộ tài liệu Event Payment Process (cập nhật ${esc(R().sop.updated)}). Khi có khác biệt, văn bản gốc mới nhất là chuẩn.</p>` : '');
+}
+function viewSop() {
+  const head = toolSwitch() + pageHead('Quy định', '');
+  if (!rulesOn() || !R().sop?.tabs?.length) return head + `<section class="panel"><div class="panel-b">${rulesLockHtml('Bảng tóm tắt SOP')}</div></section>`;
   return head + `<div class="sop">
-    <div class="sop-bar"><input class="input search" id="sop-q" placeholder="Tìm trong mọi quy định: recall, hạn mức, MST, hóa đơn…" value="${esc(ui.sopQ || '')}" autocomplete="off">
-      <div class="sop-tabs" role="tablist">${tabs.map(t => `<button role="tab" data-act="sop-tab" data-v="${t.id}" aria-selected="${!q && t.id === cur.id}">${sopIc(t.id)}${esc(t.title)}</button>`).join('')}</div></div>
-    ${body}
-    ${R().sop?.updated ? `<p class="hint" style="margin:14px 4px">Tóm tắt từ bộ tài liệu Event Payment Process (cập nhật ${esc(R().sop.updated)}). Khi có khác biệt, văn bản gốc mới nhất là chuẩn.</p>` : ''}
+    <div class="sop-bar"><input class="input search" id="sop-q" type="search" enterkeyhint="search" placeholder="Tìm trong mọi quy định: recall, hạn mức, MST, hóa đơn…" value="${esc(ui.sopQ || '')}" autocomplete="off" autocorrect="off" spellcheck="false">
+      <div class="sop-tabs" role="tablist" id="sop-tabs">${sopTabsHtml()}</div></div>
+    <div id="sop-body" class="sop">${sopBody()}</div>
   </div>`;
 }
+let sopQT = 0;
+document.addEventListener('compositionend', e => { if (e.target.id === 'sop-q') { ui.sopQ = e.target.value; clearTimeout(sopQT); sopQT = setTimeout(sopRefresh, 120); } });
+function sopRefresh() { clearTimeout(sopQT); sopQT = 0; const b = $('#sop-body'), t = $('#sop-tabs'); if (!b) return; b.innerHTML = sopBody(); if (t) t.innerHTML = sopTabsHtml(); }
 
 /* ---- Admin: danh sách team (được đọc qui định và mẫu dùng chung) + nạp file qui định ---- */
 let teamList = null;
@@ -6844,7 +6852,7 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.closest?.('#rp-panel')) { const ev = evById($('#rp-panel').dataset.ev); if (ev) { readReportPanel(ev); if (t.dataset.rk) ev.rep.auto = false; clearTimeout(rpT); rpT = setTimeout(() => save(true), 500); } return; }
   if (t.id === 'hcp-q') { ui.hcpQ = t.value; $('#hcp-table').innerHTML = hcpTable(); return; }
-  if (t.id === 'sop-q') { ui.sopQ = t.value; const pos = t.selectionStart; render(); const n = $('#sop-q'); n.focus(); n.setSelectionRange(pos, pos); return; }
+  if (t.id === 'sop-q') { ui.sopQ = t.value; if (e.isComposing) return; clearTimeout(sopQT); sopQT = setTimeout(sopRefresh, 180); return; }
   if (t.id === 'ev-q') { ui.evQ = t.value; const pos = t.selectionStart; render(); const n = $('#ev-q'); n.focus(); n.setSelectionRange(pos, pos); return; }
   if (t.classList.contains('combo-in')) {
     const r = edit?.rows.find(x => x.rid === t.dataset.rid); if (r && r.hcpId && norm(t.value) !== norm(hcpById(r.hcpId)?.name)) { r.hcpId = ''; }
