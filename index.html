@@ -935,6 +935,29 @@ body{font-size:14.5px;font-feature-settings:normal;font-variant-numeric:tabular-
 .sop-src{margin:0;font-size:12px;color:var(--muted-2)}
 .sop-crumb{font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}.sop-crumb .linkbtn{display:inline-flex;gap:5px;align-items:center}
 .sop-legend{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;color:var(--muted);margin:2px 4px}.sop-legend .sop-dot{display:inline-grid;margin:0}
+.sop-vg{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.sop-viz{background:var(--surface-2);border-radius:16px;padding:14px 16px;display:grid;gap:12px;min-width:0}.sop-viz:first-child:has(.sop-tl){grid-column:1/-1}
+.sop-vt{font-size:13px;font-weight:650;display:flex;gap:6px;align-items:center}.sop-vt svg{width:16px;height:16px;color:var(--accent)}
+.sop-tl{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);position:relative}
+.sop-tl::before{content:"";position:absolute;left:0;right:0;top:37px;height:3px;border-radius:3px;background:linear-gradient(90deg,#93c5fd,var(--accent) 50%,#fcd34d)}
+.tl-p{display:grid;grid-template-rows:28px 20px auto;justify-items:center;text-align:center;gap:4px;padding:0 6px;min-width:0}
+.tl-o{font-size:12.5px;font-weight:700;align-self:end;color:#2563eb}.tl-p.post .tl-o{color:#b45309}.tl-p.ev .tl-o{color:var(--accent)}
+.tl-d{width:14px;height:14px;border-radius:50%;background:var(--surface);border:3px solid #2563eb;position:relative;z-index:1;align-self:center}
+.tl-p.post .tl-d{border-color:#d97706}.tl-p.ev .tl-d{width:20px;height:20px;background:var(--accent);border-color:var(--surface);box-shadow:0 0 0 2px var(--accent)}
+.tl-i{display:grid;gap:6px;font-size:12.5px;line-height:1.35;align-content:start;justify-items:center}.tl-i>div{display:grid;justify-items:center;align-content:start}.tl-i b{display:block;font-weight:600}.tl-i small{color:var(--muted);display:block}.tl-i .linkbtn{font-size:12px}
+.sop-bars{display:grid;gap:9px}
+.sbar-r{display:grid;grid-template-columns:minmax(110px,38%) minmax(0,1fr);gap:10px;align-items:center}
+.sbar-k{font-size:13px;line-height:1.3}
+.sbar-k small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.sbar-t{height:24px;display:flex;align-items:center;gap:8px}
+.sbar-f{height:100%;border-radius:7px;background:color-mix(in srgb,var(--accent) 75%,transparent);flex:none}
+.sbar-f.inf{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--accent) 35%,transparent) 0 8px,color-mix(in srgb,var(--accent) 18%,transparent) 8px 16px)}
+.sbar-t b{font-size:12.5px;font-weight:700;white-space:nowrap;color:var(--accent);font-variant-numeric:tabular-nums}
+.sbar-f.inf{width:100%;display:flex;align-items:center;padding:0 10px}.sbar-f.inf b{color:var(--ink)}
+.tr-b{display:block;position:relative;height:4px;border-radius:4px;background:var(--line);margin-top:4px;min-width:48px}.tr-b i{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--accent)}
+@media (max-width:640px){.sop-vg{grid-template-columns:1fr}.sop-tl{grid-auto-flow:row;grid-auto-columns:auto;padding-left:4px}.sop-tl::before{left:11px;right:auto;top:6px;bottom:6px;width:3px;height:auto;background:linear-gradient(180deg,#93c5fd,var(--accent) 50%,#fcd34d)}
+  .tl-p{grid-template-columns:20px minmax(0,1fr);grid-template-rows:auto auto;justify-items:start;text-align:left;column-gap:12px;padding:6px 0}.tl-d{grid-row:1/3;grid-column:1;align-self:start;margin-top:2px;justify-self:center}.tl-o{grid-column:2;align-self:start}.tl-i,.tl-i>div{grid-column:2;justify-items:start}
+  .sbar-r{grid-template-columns:1fr;gap:4px}}
 .sop mark{background:#fde68a;color:inherit;border-radius:3px;padding:0 1px}
 .tool-seg{margin-bottom:14px}.tool-seg button{display:inline-flex;align-items:center;gap:7px}.tool-seg svg{width:16px;height:16px}
 @media (max-width:640px){.tool-seg{display:flex}.tool-seg button{flex:1;justify-content:center}}
@@ -2311,6 +2334,7 @@ const I = {
   down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
   up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>',
   mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>',
   back:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
@@ -3530,7 +3554,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.26.1';
+const APP_VER = '2026.12.26.2';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -6050,7 +6074,7 @@ function sopItem(txt) {
   const mark = k === 'no' ? '<span class="sop-dot no" title="Không được">✕</span>' : k === 'must' ? '<span class="sop-dot must" title="Bắt buộc / giới hạn">!</span>' : '<span class="sop-dot"></span>';
   return `<li class="sop-i ${k}">${mark}<span>${sopRich(txt)}</span></li>`;
 }
-function sopTone(v) { return /recall/i.test(v) ? 'crit' : /tạo event mới/i.test(v) ? 'pur' : /email bs/i.test(v) ? 'info' : /email/i.test(v) ? 'warn' : /ngày|tiếng|giờ|tháng|phút|trước|sau khi/i.test(v) ? 'time' : /\d\s?(đ|tr|triệu|k)\b|\d\.\d{3}/.test(v) ? 'money' : /HCP|người|lần/.test(v) ? 'ppl' : ''; }
+function sopTone(v, act) { return act && /recall/i.test(v) ? 'crit' : act && /tạo event mới/i.test(v) ? 'pur' : act && /email bs/i.test(v) ? 'info' : act && /email/i.test(v) ? 'warn' : /ngày|tiếng|giờ|tháng|phút|trước|sau khi/i.test(v) ? 'time' : /\d\s?(đ|tr|triệu|k)\b|\d\.\d{3}/.test(v) ? 'money' : /HCP|người|lần/.test(v) ? 'ppl' : ''; }
 function sopKey(k, tab) {
   const v = k.v, tone = sopTone(v);
   let val;
@@ -6069,8 +6093,9 @@ function sopTier(items) {
     if (parsed.every(Boolean)) parsed.forEach((m, i) => rows.push({grp:i ? '' : grp, solo:!grp, n:parsed.length, role:m[1], t:[m[2], m[3], m[4]]})); else rest.push(it);
   }
   if (!rows.length) return '';
+  const tmax = Math.max(...rows.flatMap(r => r.t.flatMap(x => (x.match(/[\d.]+/g) || []).map(Number))));
   return `<div class="sop-tier"><table><thead><tr><th>Loại hình · vai trò</th><th>T1</th><th>T2</th><th>T3</th></tr></thead><tbody>
-    ${rows.map(r => `${r.grp ? `<tr class="g"><td colspan="4">${esc(r.grp)}</td></tr>` : ''}<tr class="${r.solo ? 'solo' : ''}"><td>${esc(r.role)}</td>${r.t.map(x => `<td class="mono">${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    ${rows.map(r => `${r.grp ? `<tr class="g"><td colspan="4">${esc(r.grp)}</td></tr>` : ''}<tr class="${r.solo ? 'solo' : ''}"><td>${esc(r.role)}</td>${r.t.map(x => { const m = x.match(/^([\d.]+)(?:–([\d.]+))?$/), a = m ? +m[1] : 0, b = m ? +(m[2] || m[1]) : 0; return `<td class="mono">${esc(x)}${m ? `<span class="tr-b"><i style="left:${a / tmax * 100}%;width:${Math.max(3, (b - a) / tmax * 100)}%"></i></span>` : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
     ${rest.length ? `<ul class="sop-l">${rest.map(sopItem).join('')}</ul>` : ''}`;
 }
 function sopSec(s, i, tabId, {tl} = {}) {
@@ -6084,6 +6109,58 @@ function sopSec(s, i, tabId, {tl} = {}) {
     ${tier || `<ul class="sop-l">${shown.map(sopItem).join('')}</ul>`}
     ${more > 0 || (open && items.length > MAX) ? `<button class="linkbtn sop-more" data-act="sop-more" data-v="${key}">${open ? 'Thu gọn' : `Xem thêm ${more} ý`}</button>` : ''}
     ${s.src?.length ? `<p class="sop-src">Nguồn: ${esc(s.src.join(', '))}</p>` : ''}</section>`;
+}
+/* ---- Biểu đồ SOP: vẽ từ chính các con số trong "Con số cần nhớ", nhãn giữ nguyên câu chữ ---- */
+const SOP_H = {tiếng:1, giờ:1, ngày:24, tháng:720};
+function sopTimePts(tabs) {
+  const pts = [];
+  for (const t of tabs) for (const k of t.keys || []) {
+    const kv = k.k + ' ' + k.v; if (!/(ngày|giờ) event|sau event|trước ngày event/i.test(kv)) continue;
+    const m = k.v.match(/(≥|≤|~)?\s?(\d+)(?:–(\d+))?\s?(tiếng|giờ|ngày|tháng)/); if (!m) continue;
+    const before = /trước/i.test(k.v.slice(m.index)), h = (+m[3] || +m[2]) * SOP_H[m[4]] * (before ? -1 : 1);
+    const lab = `${m[0].trim()} ${before ? 'trước' : 'sau'} event`;
+    let p = pts.find(x => x.h === h); if (!p) pts.push(p = {h, lab, items:[]});
+    p.items.push({k:k.k, v:k.v, tab:t.title, id:t.id});
+  }
+  return pts.sort((a, b) => a.h - b.h);
+}
+function sopTimeline(pts, {tabs} = {}) {
+  if (!pts.length) return '';
+  const all = [...pts.filter(p => p.h < 0), {ev:true}, ...pts.filter(p => p.h > 0)];
+  return `<div class="sop-viz"><div class="sop-vt">${I.clock || ''}Mốc thời gian quanh ngày event</div><div class="sop-tl">${all.map(p => p.ev
+    ? `<div class="tl-p ev"><div class="tl-o">Ngày event</div><span class="tl-d"></span><div class="tl-i"><b>Event diễn ra</b></div></div>`
+    : `<div class="tl-p ${p.h < 0 ? 'pre' : 'post'}"><div class="tl-o">${esc(p.lab)}</div><span class="tl-d"></span><div class="tl-i">${p.items.map(x => tabs ? `<div title="${esc(x.k + ': ' + x.v)}"><b>${esc(x.k)}</b><button class="linkbtn" data-act="sop-tab" data-v="${x.id}">${esc(x.tab)}</button></div>` : `<div><b>${esc(x.k)}</b><small>${esc(x.v)}</small></div>`).join('')}</div></div>`).join('')}</div></div>`;
+}
+function sopBars(rows, title, fmtMax) {
+  if (rows.length < 2) return '';
+  const max = Math.max(...rows.filter(r => isFinite(r.n)).map(r => r.n));
+  return `<div class="sop-viz"><div class="sop-vt">${esc(title)}</div><div class="sop-bars">${rows.map(r => {
+    const w = isFinite(r.n) ? Math.max(4, r.n / max * 100) : 100;
+    return `<div class="sbar-r"><div class="sbar-k">${esc(r.k)}${r.also?.length ? `<small>${r.also.map(esc).join(' · ')}</small>` : ''}</div><div class="sbar-t">${isFinite(r.n) ? `<span class="sbar-f" style="width:${w * .6}%"></span><b>${esc(r.v)}</b>` : `<span class="sbar-f inf"><b>${esc(r.v)}</b></span>`}</div></div>`; }).join('')}</div></div>`;
+}
+function sopHcpRows(keys) {
+  const seen = new Set(), rows = [];
+  for (const k of keys) {
+    if (/giới hạn số người/i.test(k.v) && !/\d/.test(k.v)) { rows.push({k:k.k, v:k.v, n:Infinity}); continue; }
+    const m = k.v.match(/(≤|≥)\s?(\d+)\s?HCP/); if (!m || seen.has(norm(k.k))) continue; seen.add(norm(k.k));
+    rows.push({k:k.k, v:m[0], n:+m[2]});
+  }
+  return rows.sort((a, b) => b.n - a.n);
+}
+function sopMoneyRows(keys) {
+  const rows = [];
+  for (const k of keys) k.v.split(/;\s*/).forEach((seg, i) => {
+    const m = seg.match(/≤\s?([\d.]+)đ/); if (!m || !/người/.test(k.v)) return;
+    const lab = i ? seg.slice(0, m.index).trim() || k.k : k.k, n = +m[1].replace(/\./g, ''), r = rows.find(x => x.n === n);
+    if (r) { if (norm(r.k) !== norm(lab) && !r.also.some(a => norm(a) === norm(lab))) r.also.push(lab); return; }
+    rows.push({k:lab, v:m[0] + '/người', n, also:[]});
+  });
+  return rows.sort((a, b) => b.n - a.n);
+}
+function sopCharts(tab, tabs) {
+  const keys = tab ? tab.keys || [] : [...tabs.filter(t => t.id === 'meals'), ...tabs.filter(t => t.id !== 'meals')].flatMap(t => t.keys || []);
+  const tl = sopTimePts(tab ? [tab] : tabs);
+  return [tab && tl.length < 2 ? '' : sopTimeline(tl, {tabs:!tab}), sopBars(sopHcpRows(keys), 'Số HCP tối đa theo hình thức'), sopBars(sopMoneyRows(keys), 'Hạn mức ăn uống mỗi người')].filter(Boolean).join('');
 }
 function viewSop() {
   const head = toolSwitch() + pageHead('Quy định', '');
@@ -6099,16 +6176,17 @@ function viewSop() {
     body = hits.length ? `<p class="muted small" style="margin:0 2px">${hits.length} kết quả</p>` + hits.map(x => `<section class="sop-card"><div class="sop-crumb"><button class="linkbtn" data-act="sop-tab" data-v="${x.t.id}">${sopIc(x.t.id)}${esc(x.t.title)}</button> › ${sopHi(x.h, q)}</div><ul class="sop-l">${x.items.map(i => `<li class="sop-i"><span class="sop-dot"></span><span>${sopHi(i, q)}</span></li>`).join('')}</ul></section>`).join('')
       : `<section class="panel"><div class="empty"><b>Không tìm thấy “${esc(ui.sopQ)}”</b>Thử từ khoá khác, vd: hạn mức, recall, MST, tài trợ.</div></section>`;
   } else if (cur.id === 'keys') {
-    body = tabs.slice(1).filter(t => t.keys?.length).map(t => `<section class="sop-hero"><div class="sop-hh"><span class="sop-ic">${sopIc(t.id)}</span><h2>${esc(t.title)}</h2><button class="linkbtn" data-act="sop-tab" data-v="${t.id}">Xem chi tiết ›</button></div>
+    const ch = sopCharts(null, tabs.slice(1));
+    body = (ch ? `<section class="sop-hero"><div class="sop-hh"><span class="sop-ic">${sopIc('keys')}</span><div><h2>Nhìn nhanh</h2><p class="hs-sub">Vẽ từ các con số trong từng tab bên dưới.</p></div></div><div class="sop-vg">${ch}</div></section>` : '') + tabs.slice(1).filter(t => t.keys?.length).map(t => `<section class="sop-hero"><div class="sop-hh"><span class="sop-ic">${sopIc(t.id)}</span><h2>${esc(t.title)}</h2><button class="linkbtn" data-act="sop-tab" data-v="${t.id}">Xem chi tiết ›</button></div>
       <div class="sop-keys">${t.keys.map(k => sopKey(k)).join('')}</div></section>`).join('');
   } else {
     const secs = cur.sections || [], tl = secs.length > 2 && secs.every(s => /^\d+\.\s/.test(s.h));
     const decide = cur.keys?.length && cur.keys.filter(k => /^(Recall|Email|Tạo event)/i.test(k.v)).length > cur.keys.length / 2;
     const keysHtml = !cur.keys?.length ? '' : decide
-      ? `<div class="sop-dec">${cur.keys.map(k => { const t = sopTone(k.v); return `<div class="dec-r"><div class="dec-k">${esc(k.k)}</div><span class="sop-ar">→</span><div class="dec-v ${t ? 't-' + t : ''}">${esc(k.v)}</div></div>`; }).join('')}</div>`
+      ? `<div class="sop-dec">${cur.keys.map(k => { const t = sopTone(k.v, true); return `<div class="dec-r"><div class="dec-k">${esc(k.k)}</div><span class="sop-ar">→</span><div class="dec-v ${t ? 't-' + t : ''}">${esc(k.v)}</div></div>`; }).join('')}</div>`
       : `<div class="sop-keys">${cur.keys.map(k => sopKey(k)).join('')}</div>`;
     body = `<section class="sop-hero"><div class="sop-hh"><span class="sop-ic">${sopIc(cur.id)}</span><div><h2>${esc(cur.title)}</h2>${cur.summary ? `<p class="hs-sub">${esc(cur.summary)}</p>` : ''}</div></div>
-      ${keysHtml ? `<div class="sop-kt">${decide ? 'Thay đổi gì → cần làm gì' : 'Con số cần nhớ'}</div>${keysHtml}` : ''}</section>
+      ${keysHtml ? `<div class="sop-kt">${decide ? 'Thay đổi gì → cần làm gì' : 'Con số cần nhớ'}</div>${keysHtml}` : ''}${(ch => ch ? `<div class="sop-vg">${ch}</div>` : '')(sopCharts(cur, tabs.slice(1)))}</section>
       ${tl ? `<div class="sop-road">${secs.map((s, i) => `<button data-act="sop-jump" data-v="${i}"><span>${s.h.match(/^(\d+)\./)[1]}</span>${esc(s.h.replace(/^\d+\.\s*/, ''))}</button>`).join('')}</div>` : ''}
       <div class="sop-grid ${tl ? 'tl' : ''}">${secs.map((s, i) => sopSec(s, i, cur.id, {tl})).join('')}</div>
       <p class="sop-legend"><span class="sop-dot no">✕</span> không được <span class="sop-dot must">!</span> bắt buộc / giới hạn <b class="sop-n">≤ 30 ngày</b> con số cần nhớ</p>`;
