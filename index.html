@@ -1044,6 +1044,31 @@ html.syncing::before{opacity:1;animation:topbar 1.1s ease-in-out infinite}
 @media (max-width:640px){.pchart{margin:0 12px 14px;height:190px}.pc-leg{gap:10px}}
 @media (prefers-reduced-motion:reduce){#main.vin,.pc-line,.pc-area,.pc-pt i,.sbar-f,.tl-p,.tr-b i,.sp-card img,.sp-dots i,.skel{animation:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
   html.syncing::before{animation:none;background-position:50% 0}.btn,.tile{transition:none}}
+/* ===== Lịch tháng, thẻ năm của BS, tin nhắn Zalo, link tự điền, lịch hạn chót ===== */
+.cal{display:grid;gap:8px;padding:4px 16px 16px}
+.cal-h{display:flex;gap:10px;align-items:center}.cal-h b{font-size:16px;white-space:nowrap}.cal-h .muted{margin-right:auto;white-space:nowrap}
+.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-w span{font-size:12px;font-weight:600;color:var(--muted);text-align:center}
+.cal-c{min-height:96px;background:var(--surface-2);border-radius:12px;padding:6px;display:grid;align-content:start;gap:4px;min-width:0}
+.cal-c.out{background:transparent}.cal-c.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.cal-d{font-size:12px;font-weight:600;color:var(--muted)}.cal-c.today .cal-d{color:var(--accent)}
+.cal-ev{--c:var(--muted);display:flex;gap:5px;align-items:flex-start;border:0;background:var(--surface);border-radius:8px;padding:4px 6px;font:inherit;font-size:12px;line-height:1.3;text-align:left;color:inherit;cursor:pointer;min-width:0}
+.cal-ev i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--c);margin-top:4px}.cal-ev span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.cal-ev:hover{box-shadow:0 0 0 1.5px var(--c)}
+.s-crit{--c:#dc2626}.s-warn{--c:#d97706}.s-info{--c:#2563eb}.s-ok{--c:var(--accent)}.s-done{--c:#9aa7a3}
+.cal-lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}.cal-lg span{display:inline-flex;gap:5px;align-items:center}.cal-lg i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+@media (max-width:640px){.cal{padding:4px 10px 14px}.cal-w,.cal-g{gap:3px}.cal-c{min-height:58px;padding:4px 3px;border-radius:9px}
+  .cal-ev{padding:3px;justify-content:center}.cal-ev span{display:none}.cal-ev i{margin:0;width:9px;height:9px}.cal-c.has{cursor:pointer}}
+.yr-card{background:var(--surface-2);border-radius:16px;padding:12px 14px;display:grid;gap:10px;margin-bottom:14px}
+.yr-h{display:flex;gap:8px;align-items:center}.yr-g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.yr-g>div{display:grid;gap:4px}.yr-g span{font-size:12px;color:var(--muted)}.yr-g b{font-size:20px;line-height:1.1}.yr-g b small{font-size:13px;color:var(--muted);font-weight:600}.yr-g>div>small{font-size:12px;color:var(--muted)}
+.yr-r{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mtr{height:6px;border-radius:6px;background:color-mix(in srgb,var(--line) 80%,transparent);overflow:hidden;min-width:48px}.mtr i{display:block;height:100%;border-radius:6px;background:var(--accent);transform-origin:left;animation:grow .7s cubic-bezier(.2,.8,.2,1) both}
+.mtr.warn i{background:#d97706}.mtr.crit i{background:#dc2626}
+.c-year .mtr{margin:4px 0 0 auto;max-width:90px}
+.crit-t{color:#dc2626!important}
+.copy-line{display:flex;gap:8px}.copy-line .input{flex:1;min-width:0;font-size:12.5px}
+@media (prefers-reduced-motion:reduce){.mtr i{animation:none}}
 </style>
 </head>
 <body>
@@ -2388,7 +2413,7 @@ let pendingRestore = null;
 /* ================= UI state ================= */
 const ROUTES = {'tong-quan':'home', 'su-kien':'events', 'thanh-toan':'pay', 'bac-si':'hcps', 'quy-dinh':'sop', 'cai-dat':'settings', 'accrual':'accrual', 'ghep-pdf':'merge'};
 const ROUTE_OF = Object.fromEntries(Object.entries(ROUTES).map(([k, v]) => [v, k]));
-const ui = {view:'home', eventId:null, hcpQ:'', hcpHosp:'', evQ:'', evFilter:'open', paySel:new Set(), payTouched:false, payFuture:false, reqDate:today(), openBatch:null};
+const ui = {view:'home', eventId:null, hcpQ:'', hcpHosp:'', evQ:'', evFilter:'open', paySel:new Set(), payTouched:false, payFuture:false, reqDate:today(), openBatch:null, evMode:(() => { try { return localStorage.getItem('hcp-ev-mode') || 'list'; } catch (e) { return 'list'; } })(), evMonth:''};
 // Công cụ: Quy định + Ghép PDF chung 1 mục trên menu, đổi qua lại bằng 2 nút trên đầu trang
 const TOOL_VIEWS = ['sop', 'merge'];
 const toolSwitch = () => `<div class="seg tool-seg" role="group" aria-label="Công cụ">${[['sop', 'Quy định'], ['merge', 'Ghép PDF']].map(([v, l]) => `<button data-act="nav" data-v="${v}" aria-pressed="${ui.view === v}">${I[v]}${l}</button>`).join('')}</div>`;
@@ -2567,7 +2592,7 @@ function hcpTable() {
       <td><div class="hn">${avatarHtml(h)}<div class="hn-b"><div class="t-main">${h.title ? `<span class="hn-t">${esc(h.title)}</span> ` : ''}${esc(h.name)}</div><div class="t-sub">${[h.tier, h.specialty].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</div></div></div></td>
       <td><div>${esc(h.position || h.khoa) || '<span class="muted">—</span>'}</div><div class="t-sub">${h.hospital ? `<span class="hosp-dot" style="${hospTone(h.hospital)}"></span>` : ''}${esc(h.hospital)}</div></td>
       <td><div class="mono">${esc(h.phone)}</div><div class="t-sub">${esc(h.email)}</div></td>
-      <td class="num c-year">${t ? `<div class="mono ${cap && t.sum >= cap * 0.8 ? 'over-cap' : ''}" ${cap && t.sum >= cap * 0.8 ? `title="Gần / vượt trần ${fmtVND(cap)}/năm"` : ''}><span class="m-only">${year}: </span>${fmtVND(t.sum)}</div><div class="t-sub">${t.n} lượt</div>` : '<span class="muted">—</span>'}</td>
+      <td class="num c-year">${t ? `<div class="mono ${cap && t.sum >= cap * 0.8 ? 'over-cap' : ''}" ${cap && t.sum >= cap * 0.8 ? `title="Gần / vượt trần ${fmtVND(cap)}/năm"` : ''}><span class="m-only">${year}: </span>${fmtVND(t.sum)}</div><div class="t-sub">${t.n}${capN() ? '/' + capN() : ''} lượt</div>${capN() ? meterHtml(t.n, capN(), `Tối đa ${capN()} lần/năm`) : ''}` : '<span class="muted">—</span>'}</td>
       <td>${ess.length ? `<div class="miss">${ess.map(m => `<span class="tag crit">${m}</span>`).join('')}</div>` : forHd.length ? `<span class="tag" title="Khi làm hợp đồng / thanh toán cần thêm: ${esc(forHd.join(', '))}">Chưa đủ cho HĐ · ${forHd.length}</span>` : '<span class="tag ok">Đủ</span>'}</td></tr>`; }).join('')}
   </tbody></table></div>`;
 }
@@ -2599,9 +2624,10 @@ function viewEvents() {
       <button class="btn" data-act="ev-hide-old">Ẩn event cũ đã xong…</button></div></details><button class="btn primary" data-act="new-event">${I.plus} Sự kiện mới</button>`) + `
   <section class="panel">
     <div class="toolbar"><input class="input search" id="ev-q" placeholder="Tìm sự kiện hoặc tên BS…" value="${esc(ui.evQ)}" autocomplete="off">
-      <div class="seg" role="group"><button data-act="ev-filter" data-v="open" aria-pressed="${ui.evFilter === 'open'}">Còn việc</button><button data-act="ev-filter" data-v="all" aria-pressed="${ui.evFilter === 'all'}">Tất cả</button>${nDone ? `<button data-act="ev-filter" data-v="done" aria-pressed="${ui.evFilter === 'done'}">Đã xong · ${nDone}</button>` : ''}</div>
+      <div class="seg" role="group" aria-label="Kiểu xem"><button data-act="ev-mode" data-v="list" aria-pressed="${ui.evMode !== 'cal'}">Danh sách</button><button data-act="ev-mode" data-v="cal" aria-pressed="${ui.evMode === 'cal'}">Lịch tháng</button></div>
+      ${ui.evMode === 'cal' ? '' : `<div class="seg" role="group"><button data-act="ev-filter" data-v="open" aria-pressed="${ui.evFilter === 'open'}">Còn việc</button><button data-act="ev-filter" data-v="all" aria-pressed="${ui.evFilter === 'all'}">Tất cả</button>${nDone ? `<button data-act="ev-filter" data-v="done" aria-pressed="${ui.evFilter === 'done'}">Đã xong · ${nDone}</button>` : ''}</div>`}
 </div>
-    ${up.length || past.length ? table('Sắp diễn ra', up) + table(ui.evFilter === 'open' ? 'Đã diễn ra, còn việc' : ui.evFilter === 'done' ? 'Đã xong' : 'Đã diễn ra', past)
+    ${ui.evMode === 'cal' ? evCalHtml(state.events.filter(ev => !q || norm(ev.name + ' ' + engsOf(ev.id).map(e => hcpById(e.hcpId)?.name).join(' ')).includes(q))) : up.length || past.length ? table('Sắp diễn ra', up) + table(ui.evFilter === 'open' ? 'Đã diễn ra, còn việc' : ui.evFilter === 'done' ? 'Đã xong' : 'Đã diễn ra', past)
       : `<div class="empty"><b>${state.events.length ? 'Không còn việc tồn đọng' : 'Chưa có sự kiện'}</b>${state.events.length ? 'Chọn “Tất cả” để xem lịch sử.' : 'Tạo sự kiện, thêm BS, rồi xuất hợp đồng.'}</div>`}
   </section>`;
 }
@@ -2647,6 +2673,7 @@ function viewEventDetail(ev) {
         <td title="${esc(stageLabel(e))}">${stepper(e)}</td>
         <td class="nowrap"><button class="btn sm" data-act="dl-one" data-id="${e.id}" ${e.cancelled ? 'disabled' : ''} title="Tải hợp đồng .docx">${I.down} HĐ</button>
           <details class="dd row-dd"><summary class="btn sm ghost" aria-label="Thêm cho ${esc(h?.name || 'BS')}">⋯</summary><div class="dd-m">
+            ${h ? `<button class="btn" data-act="zalo" data-id="${h.id}" data-eng="${e.id}">Nhắn Zalo cho BS</button>` : ''}
             ${e.sentAt ? '' : `<button class="btn ${e.cancelled ? '' : 'danger'}" data-act="toggle-cancel" data-id="${e.id}">${e.cancelled ? 'Khôi phục hợp đồng' : 'Huỷ hợp đồng này'}</button>`}</div></details></td></tr>`; }).join('')}
     </tbody></table></div>` : (ev.extHcps || []).length ? '' : `<div class="empty"><b>Chưa có bác sĩ</b>GM with moderator cần ít nhất 1 BS báo bài.<button class="btn sm" data-act="edit-event" data-id="${ev.id}" data-tab="hcp">Thêm bác sĩ</button></div>`}
   ${(ev.extHcps || []).length ? `<div class="ext-h">BS team khác · chỉ ghi trong agenda, không làm hợp đồng</div>${ev.extHcps.map((p, i) => `<div class="ext-row"><div><b>${esc([p.title, p.name].filter(Boolean).join(' '))}</b><div class="t-sub">${esc([p.role, p.topic].filter(Boolean).join(' · '))}</div><div class="t-sub">${esc([p.khoa, p.hospital].filter(Boolean).join(' · '))}</div></div><button class="btn sm" data-act="ext-claim" data-id="${ev.id}" data-i="${i}" title="Tạo hồ sơ (nếu chưa có) và hợp đồng cho BS này">BS của tôi</button></div>`).join('')}` : ''}
@@ -2794,6 +2821,7 @@ function viewSettings0() {
   <div class="stack">
   ${SYNC_ON ? `<section class="panel"><div class="panel-h"><h2>Tài khoản & đồng bộ</h2></div><div class="panel-b" id="acct-box">${acctHtml()}</div></section>` : ''}
   ${autoBkHtml()}
+  ${calBoxHtml()}
   ${sharedHtml()}
   <section class="panel"><div class="panel-h"><h2>Phôi hợp đồng</h2>${template ? '<span class="tag ok">Đã nạp</span>' : '<span class="tag crit">Chưa có phôi</span>'}</div>
     <div class="panel-b stack">
@@ -2887,6 +2915,7 @@ function openHcpModal(id, {prefill = {}, onSaved, quick} = {}) {
   const w = openModal(`
     <div class="modal-h"><div><h2>${isNew ? 'Thêm bác sĩ' : esc(h.name)}</h2><p>${isNew ? 'Bắt buộc: Họ tên, Khoa, Bệnh viện, Địa chỉ BV. CCCD, ngân hàng… điền khi cần làm hợp đồng.' : esc([h.position || h.khoa, h.hospital].filter(Boolean).join(' · '))}</p></div><button class="btn ghost sm" data-act="close" aria-label="Đóng">${I.x}</button></div>
     <form class="modal-b" id="hcp-form" autocomplete="off">
+      ${!isNew ? hcpYearCard(hcpById(id)) : ''}
       <details class="fsec qf" ${isNew || quick ? 'open' : ''}><summary class="qf-sum">${isNew ? 'Thêm nhanh: dán tin nhắn hoặc ảnh' : 'Cập nhật nhanh từ tin nhắn / ảnh'}</summary>
         <div class="qf-box" id="qf-box">
           <textarea class="input" id="qf-text" rows="3" placeholder="Dán tin nhắn Zalo / email có thông tin BS (họ tên, CCCD, STK, ngân hàng, SĐT, khoa – bệnh viện…). Hoặc dán / kéo thả ảnh chụp màn hình vào đây."></textarea>
@@ -2914,7 +2943,7 @@ function openHcpModal(id, {prefill = {}, onSaved, quick} = {}) {
       <div class="fsec"><h3>Ghi chú</h3><textarea class="input" name="note" rows="2">${esc(h.note)}</textarea></div>
       ${!isNew ? `<div class="fsec"><h3>Tiện ích</h3>
         <div class="actions"><button type="button" class="btn sm" data-act="copy-hcp" data-id="${id}">${I.copy} Copy thông tin (Veeva)</button>
-        ${askInfoItems(h).length ? `<button type="button" class="btn sm" data-act="ask-info" data-id="${id}">${I.copy} Tin nhắn xin bổ sung (${askInfoItems(h).length} mục)</button>` : ''}</div></div>
+        <button type="button" class="btn sm primary" data-act="zalo" data-id="${id}">Nhắn Zalo${askInfoItems(h).length ? ` · thiếu ${askInfoItems(h).length} mục` : ''}</button></div></div>
       <div class="fsec"><h3>Lịch sử engage · ${hist.length}</h3>${hist.length ? `<div class="tbl-wrap"><table class="tbl"><tbody>${hist.map(({e, ev}) => `<tr class="clickable" data-act="open-event" data-id="${ev.id}"><td class="mono small nowrap">${fmtDate(ev.date)}</td><td>${esc(ev.name)}<div class="t-sub">${esc(e.role)}${e.topic ? ' · ' + esc(e.topic) : ''}</div></td><td class="num mono">${fmtVND(e.fee)}</td><td>${chip(stageOf(e), stageLabel(e))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small" style="margin:0">Chưa có.</p>'}</div>` : ''}
       <datalist id="dl-tier"><option>Tier 1</option><option>Tier 2</option><option>Tier 3</option><option>TL Tier1</option><option>TL Tier2</option></datalist>
       <datalist id="dl-role">${ROLES.map(r => `<option>${r}</option>`).join('')}</datalist>
@@ -3235,7 +3264,7 @@ function renderRows() {
         <label class="field"><span>Chuẩn bị</span><input class="input" ${n('prep')} value="${esc(r.prep)}" inputmode="numeric"></label>
         <div class="field full"><span>Chủ đề</span><div class="combo"><input class="input topic-in" ${n('topic')} value="${esc(r.topic)}" data-rid="${r.rid}" placeholder="Bấm để chọn chủ đề đã dùng, hoặc gõ mới" autocomplete="off" role="combobox" aria-expanded="false"><div class="combo-list" hidden></div></div></div>
         <label class="field"><span>Lĩnh vực chuyên môn</span><input class="input" ${n('specialty')} value="${esc(r.specialty)}" list="dl-spec2"></label>
-        <div class="field er-status">${h ? (miss.length ? `<div class="miss">Hồ sơ thiếu: ${miss.map(x => `<span class="tag crit">${x}</span>`).join('')} <button type="button" class="btn sm" data-act="row-edit-hcp" data-rid="${r.rid}">Bổ sung</button></div>` : `<div class="miss"><span class="tag ok">Hồ sơ đủ</span> <span class="muted small">${esc([h.position || h.khoa, h.hospital].filter(Boolean).join(' · '))}</span></div>`) : ''}</div>
+        <div class="field er-status">${h ? rowYearTag(h, r) : ''}${h ? (miss.length ? `<div class="miss">Hồ sơ thiếu: ${miss.map(x => `<span class="tag crit">${x}</span>`).join('')} <button type="button" class="btn sm" data-act="row-edit-hcp" data-rid="${r.rid}">Bổ sung</button></div>` : `<div class="miss"><span class="tag ok">Hồ sơ đủ</span> <span class="muted small">${esc([h.position || h.khoa, h.hospital].filter(Boolean).join(' · '))}</span></div>`) : ''}</div>
       </div>
     </div>`; }).join('');
   const live = edit.rows.filter(r => r.hcpId);
@@ -3473,7 +3502,7 @@ async function syncInit() {
   });
 }
 let pulling = null;
-function pull() { return pulling ||= doPull().then(() => sharedPull()).then(() => rulesPull()).then(() => { hsCloudAfterPull(); }).finally(() => { pulling = null; }); }
+function pull() { return pulling ||= doPull().then(() => sharedPull()).then(() => rulesPull()).then(() => { hsCloudAfterPull(); calSchedule(); }).finally(() => { pulling = null; }); }
 async function doPull() {
   if (!sync.user) return;
   const uid = sync.user.id; sync.lastPull = Date.now();
@@ -3521,7 +3550,7 @@ async function push(force) {
     const {data:res, error} = await sync.client.from('app_state').upsert(payload).select('updated_at').single();
     if (error) throw error;
     state.ownerId = uid; state.syncedAt = res.updated_at; state.pending = false; sync.tplDirty = false; sync.at = Date.now();
-    persistLocal(); setSync('synced'); liveSaved(res.updated_at);
+    persistLocal(); setSync('synced'); liveSaved(res.updated_at); calSchedule();
   } catch (err) { setSync(navigator.onLine === false ? 'offline' : 'error', err?.message || String(err)); }
   finally { sync.pushing = false; if (sync.again) { sync.again = false; schedulePush(300); } }
 }
@@ -3647,7 +3676,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.27.4';
+const APP_VER = '2026.12.27.5';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -6766,7 +6795,11 @@ const ACT = {
     checkpoint(); state.hcps = state.hcps.filter(h => h.id !== id); save(); closeModal(); render(); toast('Đã xoá.', {action:'Hoàn tác', onAction:undo});
   },
   'copy-hcp': t => copyText(hcpCopyText(hcpById(t.dataset.id)), 'Đã copy thông tin BS.'),
-  'ask-info': t => openAskInfo(t.dataset.id),
+  'ask-info': t => openZalo(t.dataset.id, null, 'xin'),
+  zalo: t => openZalo(t.dataset.id, t.dataset.eng || null),
+  'cal-on': () => calEnable(false), 'cal-rotate': () => calEnable(true), 'cal-off': () => calDisable(), 'cal-now': () => calPublish(true),
+  'ev-month': t => { ui.evMonth = t.dataset.v; render(); },
+  'ev-mode': t => { ui.evMode = t.dataset.v; try { localStorage.setItem('hcp-ev-mode', ui.evMode); } catch (e) {} render(); },
   'export-hcps': () => exportHcps(),
   'new-event': () => openEventEditor(null),
   'edit-event': t => openEventEditor(t.dataset.id, {tab:t.dataset.tab}),
@@ -7011,6 +7044,187 @@ loadAgTplLocal(); loadRulesLocal();
 $('#f-restore').addEventListener('change', e => { const f = e.target.files[0]; if (f) onRestoreFile(f); });
 window.addEventListener('storage', e => { if (e.key === STORE_KEY && e.newValue) { try { state = {...fresh(), ...JSON.parse(e.newValue)}; render(); } catch (_) {} } });
 
+
+/* ================= 1) Lịch hạn chót: link đăng ký cho Google Calendar / iPhone (file .ics tự cập nhật khi lưu) ================= */
+const CAL_IC = {submit:'🟣', approved:'🟣', close:'🟣', sign:'✍️', concur:'🧾', concurBd:'🧾', hono:'💰', spon30:'📨'};
+const viDow = iso => { const w = weekday(iso); return w === 'CN' ? 'chủ nhật' : 'thứ ' + w.slice(1); };
+function calItems() {
+  const t = today(), out = [];
+  for (const ev of state.events) {
+    if (!ev.date || daysFrom(ev.date, t) > 45 || daysFrom(t, ev.date) > 200) continue;
+    const live = engsOf(ev.id).filter(e => !e.cancelled), bs = live.map(e => hcpById(e.hcpId)?.name).filter(Boolean);
+    out.push({uid:'ev-' + ev.id, date:ev.date, time:clean(ev.agStart) || '', min:Math.max(30, Math.min(600, evMinutes(ev) || 60)), title:`📅 ${evTitle(ev)}`,
+      desc:[ev.venue && 'Địa điểm: ' + ev.venue, bs.length && 'BS: ' + bs.join(', '), clean(ev.agTopic) && 'Chủ đề: ' + ev.agTopic].filter(Boolean).join('\n'), where:clean(ev.venue)});
+    if (evDone(ev)) continue;
+    for (const d of evDeadlines(ev)) if (!d.done && daysFrom(d.date, t) <= 30) out.push({uid:`dl-${ev.id}-${d.k}`, date:d.date, title:`${CAL_IC[d.k.split(':')[0]] || '💰'} ${dlShort(d.l)} · ${evTitle(ev)}`, desc:`${d.l}\nSự kiện ${viDow(ev.date)} ${fmtDate(ev.date)}`, alarm:true});
+  }
+  const held = state.engs.filter(e => stageOf(e) === 'held' && !engDone(e));
+  if (held.length) { const {y, m} = isoParts(t), eom = `${y}-${pad(m)}-${pad(new Date(Date.UTC(y, m, 0)).getUTCDate())}`;
+    out.push({uid:'yctt-' + eom.slice(0, 7), date:eom, title:`💰 Gửi YCTT · ${held.length} BS chờ thanh toán`, desc:`${fmtVND(held.reduce((a, e) => a + (+e.fee || 0), 0))} VND`, alarm:true}); }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+function calIcs(items) {
+  const st = s => String(s).replace(/[\\;,]/g, m => '\\' + m).replace(/\r?\n/g, '\\n');
+  const fold = l => { const out = []; let s = l; while (new TextEncoder().encode(s).length > 73) { let n = 73; while (new TextEncoder().encode(s.slice(0, n)).length > 73) n--; out.push(s.slice(0, n)); s = ' ' + s.slice(n); } out.push(s); return out.join('\r\n'); };
+  const utc = (iso, hm) => { const {y, m, d} = isoParts(iso), [h, mi] = hm.split(':').map(Number); return new Date(Date.UTC(y, m - 1, d, h - 7, mi)).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''); };
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//So hop dong HCP//VI', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Sổ hợp đồng HCP', 'X-WR-TIMEZONE:Asia/Ho_Chi_Minh', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H'];
+  for (const x of items) {
+    L.push('BEGIN:VEVENT', `UID:${x.uid}@sohopdonghcp`, `DTSTAMP:${stamp}`);
+    if (x.time && /^\d{1,2}:\d{2}$/.test(x.time)) { const [h, mi] = x.time.split(':').map(Number), end = h * 60 + mi + x.min; L.push(`DTSTART:${utc(x.date, x.time)}`, `DTEND:${utc(x.date, `${Math.floor(end / 60)}:${end % 60}`)}`); }
+    else L.push(`DTSTART;VALUE=DATE:${x.date.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${addDays(x.date, 1).replace(/-/g, '')}`, 'TRANSP:TRANSPARENT');
+    L.push(`SUMMARY:${st(x.title)}`); if (x.desc) L.push(`DESCRIPTION:${st(x.desc)}`); if (x.where) L.push(`LOCATION:${st(x.where)}`);
+    L.push('BEGIN:VALARM', `TRIGGER:${x.time ? '-PT2H' : '-PT15H'}`, 'ACTION:DISPLAY', `DESCRIPTION:${st(x.title)}`, 'END:VALARM', 'END:VEVENT');
+  }
+  L.push('END:VCALENDAR'); return L.map(fold).join('\r\n') + '\r\n';
+}
+const calPath = () => `${sync.user.id}/${state.settings.calToken}.ics`;
+const calUrl = () => state.settings.calToken && sync.user ? `${SUPABASE_URL}/storage/v1/object/public/cal/${calPath()}` : '';
+let calT = 0, calBusy = false;
+function calSchedule(ms = 4000) { if (!state.settings.calToken || !sync.user) return; clearTimeout(calT); calT = setTimeout(() => calPublish(), ms); }
+async function calPublish(force) {
+  if (!state.settings.calToken || !sync.user || !sync.client || calBusy) return;
+  const items = calItems(), sig = JSON.stringify([state.settings.calToken, items]);
+  let last = ''; try { last = localStorage.getItem('hcp-cal-sig') || ''; } catch (e) {}
+  if (!force && sig === last) return;
+  calBusy = true;
+  try {
+    const {error} = await sync.client.storage.from('cal').upload(calPath(), new Blob([calIcs(items)], {type:'text/calendar'}), {upsert:true, contentType:'text/calendar', cacheControl:'600'});
+    if (error) throw error;
+    try { localStorage.setItem('hcp-cal-sig', sig); localStorage.setItem('hcp-cal-at', String(Date.now())); } catch (e) {}
+    if (force) toast(`Đã cập nhật lịch: ${items.length} mục.`);
+  } catch (err) { if (force) toast('Chưa cập nhật được lịch: ' + (err.message || err), {kind:'err'}); }
+  finally { calBusy = false; const el = $('#cal-box'); if (el) el.outerHTML = calBoxHtml(); }
+}
+async function calEnable(rotate) {
+  if (!sync.user) return openAccount();
+  if (rotate && state.settings.calToken) { try { await sync.client.storage.from('cal').remove([calPath()]); } catch (e) {} }
+  state.settings.calToken = crypto.randomUUID().replace(/-/g, ''); save(true);
+  try { localStorage.removeItem('hcp-cal-sig'); } catch (e) {}
+  await calPublish(true); render();
+}
+async function calDisable() {
+  if (state.settings.calToken && sync.user) { try { await sync.client.storage.from('cal').remove([calPath()]); } catch (e) {} }
+  state.settings.calToken = ''; save(true); try { localStorage.removeItem('hcp-cal-sig'); } catch (e) {} render(); toast('Đã tắt link lịch. Lịch đã thêm sẽ không còn cập nhật.');
+}
+function calBoxHtml() {
+  if (!SYNC_ON) return '';
+  const url = calUrl(); let at = 0; try { at = +localStorage.getItem('hcp-cal-at') || 0; } catch (e) {}
+  const wc = url.replace(/^https:/, 'webcal:');
+  return `<section class="panel" id="cal-box"><div class="panel-h"><h2>Lịch hạn chót</h2><span class="muted small">${url && at ? 'Cập nhật ' + new Date(at).toLocaleString('vi-VN', {hour:'2-digit', minute:'2-digit', day:'2-digit', month:'2-digit'}) : ''}</span></div><div class="panel-b stack">
+    <p class="hint" style="margin:0">Ngày event, hạn Veeva, ký HĐ, Concur, YCTT cuối tháng tự vào lịch điện thoại và có nhắc trước. App sửa gì, lịch tự cập nhật theo (Google Calendar làm mới vài tiếng một lần). Biểu tượng đầu tên cho biết loại việc: 📅 event · 🟣 Veeva · ✍️ ký HĐ · 🧾 Concur · 💰 thanh toán.</p>
+    ${!sync.user ? '<p class="muted small" style="margin:0">Đăng nhập để dùng.</p>' : !url ? `<div class="actions"><button class="btn primary" data-act="cal-on">${I.clock} Tạo link lịch</button></div>`
+      : `<div class="copy-line"><input class="input mono" readonly value="${esc(url)}" onclick="this.select()"><button class="btn sm" data-act="copy-val" data-v="${esc(url)}">${I.copy} Copy</button></div>
+      <div class="actions"><a class="btn primary" href="https://calendar.google.com/calendar/render?cid=${encodeURIComponent(wc)}" target="_blank" rel="noopener">Thêm vào Google Calendar</a><a class="btn" href="${esc(wc)}">Thêm vào Lịch iPhone</a>
+        <button class="btn" data-act="cal-now">Cập nhật ngay</button>
+        <details class="dd"><summary class="btn ghost" aria-label="Thêm">⋯</summary><div class="dd-m"><button class="btn" data-act="cal-rotate" data-confirm="Bấm lần nữa: link cũ ngừng hoạt động">Đổi link mới</button><button class="btn danger" data-act="cal-off" data-confirm="Bấm lần nữa: tắt link lịch">Tắt link lịch</button></div></details></div>
+      <p class="hint" style="margin:0">Link này ai có cũng xem được lịch (tên event, tên BS, địa điểm), nên đừng gửi cho người khác. Lỡ lộ thì bấm ⋯ → Đổi link mới.</p>`}
+  </div></section>`;
+}
+
+/* ================= 2) Tin nhắn Zalo cho BS (giọng của bạn: "Dạ em…", "xíu", "nhen") ================= */
+const ZALO_KINDS = [['moi', 'Mời speaker'], ['ky', 'Nhắc ký HĐ'], ['lich', 'Nhắc lịch'], ['xin', 'Xin thông tin'], ['dachi', 'Báo đã thanh toán']];
+function zaloText(kind, h, e, x) {
+  const who = `${x} ${titleCase(lastWord(h.name))}`, ev = e ? evById(e.eventId) : null;
+  const when = ev ? `${viDow(ev.date)} ngày ${fmtDate(ev.date).slice(0, 5)}${clean(ev.agStart) ? ' lúc ' + ev.agStart : ''}` : '';
+  const role = e ? clean(e.role).toLowerCase() || 'báo cáo viên' : '', topic = clean(e?.topic) || clean(ev?.agTopic);
+  const where = ev ? (isOnlineEvent(ev) ? 'online' : `tại ${clean(ev.venue)}`) : '';
+  switch (kind) {
+    case 'moi': return `Dạ em chào ${who} ạ. Tụi em có chương trình vào ${when} ${where}${topic ? `, chủ đề "${topic}"` : ''}. Em mời ${who} làm ${role} cho tụi em luôn nhen ${x} ^^\n${x[0].toUpperCase() + x.slice(1)} xác nhận giúp em xíu để em làm hợp đồng cho ${x} nha.\nHẹn gặp ${who} nhen 😍😍`;
+    case 'ky': return `Dạ ${who} ơi, em gửi ${x} hợp đồng ${role} chương trình ${when}. ${x[0].toUpperCase() + x.slice(1)} ký giúp em xíu rồi gửi lại em nhen ${x}.\nEm cảm ơn ${who} nhiều ạ ^^`;
+    case 'lich': return `Dạ em nhắc ${who} xíu, ${ev && daysFrom(today(), ev.date) === 1 ? 'mai ' : ''}${when} mình có chương trình ${where}${topic ? `, phần của ${x} là "${topic}"` : ''} nhen ${x}.\nHẹn gặp ${who} nhen 😍😍`;
+    case 'xin': return askInfoText(h, x);
+    case 'dachi': return `Dạ ${who} ơi, phí ${role} chương trình ngày ${ev ? fmtDate(ev.date) : ''}${+e?.fee ? ` (${fmtVND(e.fee)} VND)` : ''} đã được thanh toán rồi nhen ${x}. ${x[0].toUpperCase() + x.slice(1)} kiểm tra tài khoản giúp em xíu nha.\nEm cảm ơn ${who} nhiều ạ ^^`;
+  }
+  return '';
+}
+function zaloKindsFor(h, e) {
+  const ev = e ? evById(e.eventId) : null, t = today(), out = [];
+  for (const [k, l] of ZALO_KINDS) {
+    if (['moi', 'ky', 'lich', 'dachi'].includes(k) && !e) continue;
+    if (k === 'lich' && !(ev && ev.date >= t)) continue;
+    if (k === 'dachi' && !e?.paidAt) continue;
+    if (k === 'xin' && !askInfoItems(h).length) continue;
+    out.push([k, l]);
+  }
+  return out;
+}
+function openZalo(hcpId, engId, kind) {
+  const h = hcpById(hcpId); if (!h) return;
+  let e = engId ? state.engs.find(x => x.id === engId) : null;
+  if (!e) e = state.engs.filter(x => x.hcpId === h.id && !x.cancelled).map(x => ({x, d:evById(x.eventId)?.date || ''})).sort((a, b) => b.d.localeCompare(a.d))[0]?.x || null;
+  const kinds = zaloKindsFor(h, e); if (!kinds.length) { toast('Chưa có mẫu tin nhắn phù hợp cho BS này.'); return; }
+  const ev = e ? evById(e.eventId) : null, t = today();
+  let x = guessXung(h), k = kind && kinds.some(q => q[0] === kind) ? kind : e?.paidAt ? 'dachi' : ev && ev.date >= t ? (e.contractAt && !e.signedAt ? 'ky' : daysFrom(t, ev.date) <= 2 ? 'lich' : 'moi') : askInfoItems(h).length ? 'xin' : kinds[0][0];
+  const phone = digits(h.phone).replace(/^84/, '0');
+  const w = openModal(`
+    <div class="modal-h"><div><h2>Nhắn Zalo</h2><p>${esc(h.name)}${ev ? ` · ${esc(evTitle(ev))} ${fmtDate(ev.date)}` : ''}</p></div><button class="btn ghost sm" data-act="close">${I.x}</button></div>
+    <div class="modal-b stack">
+      <div class="field"><span>Mẫu</span><div class="seg zl-kinds">${kinds.map(([q, l]) => `<button type="button" class="btn sm${q === k ? ' primary' : ''}" data-k="${q}">${l}</button>`).join('')}</div></div>
+      <div class="field"><span>Gọi BS là</span><div class="seg zl-xung">${XUNG.map(q => `<button type="button" class="btn sm${q === x ? ' primary' : ''}" data-x="${q}">${q}</button>`).join('')}</div></div>
+      <label class="field"><span>Tin nhắn (sửa được trước khi copy)</span><textarea class="input" id="zl-text" rows="8"></textarea></label>
+      <p class="hint" id="zl-hint" style="margin:0"></p>
+    </div>
+    <div class="modal-f"><button class="btn" data-act="close">Đóng</button>${phone.length >= 9 ? `<button class="btn" id="zl-open">Copy & mở Zalo</button>` : ''}<button class="btn primary" id="zl-copy">${I.copy} Copy</button></div>`);
+  const ta = $('#zl-text', w), hint = $('#zl-hint', w);
+  const fill = () => {
+    hint.textContent = '';
+    ta.value = zaloText(k, h, e, x);
+    if (k === 'moi' && e && !clean(e.topic) && !clean(ev?.agTopic)) hint.textContent = 'Event chưa có chủ đề, thêm chủ đề để tin nhắn đầy đủ hơn.';
+  };
+  fill();
+  $('.zl-kinds', w).addEventListener('click', ev2 => { const b = ev2.target.closest('[data-k]'); if (!b) return; k = b.dataset.k; $$('.zl-kinds .btn', w).forEach(q => q.classList.toggle('primary', q === b)); fill(); });
+  $('.zl-xung', w).addEventListener('click', ev2 => { const b = ev2.target.closest('[data-x]'); if (!b) return; x = b.dataset.x; $$('.zl-xung .btn', w).forEach(q => q.classList.toggle('primary', q === b)); if (h.xung !== x) { h.xung = x; h.updatedAt = Date.now(); save(true); } fill(); });
+  $('#zl-copy', w).onclick = () => { copyText(ta.value, 'Đã copy tin nhắn. Dán vào Zalo gửi BS.'); closeModal(); };
+  const op = $('#zl-open', w); if (op) op.onclick = () => { copyText(ta.value, 'Đã copy, dán vào khung chat Zalo.'); window.open('https://zalo.me/' + phone, '_blank', 'noopener'); closeModal(); };
+}
+
+/* ================= 4) Theo dõi BS trong năm ================= */
+function hcpYearStats(id, year = today().slice(0, 4)) {
+  const es = state.engs.filter(e => e.hcpId === id && !e.cancelled).map(e => ({e, ev:evById(e.eventId)})).filter(x => x.ev?.date?.startsWith(year));
+  const roles = {}; es.forEach(({e}) => { const r = clean(e.role) || 'Khác'; roles[r] = (roles[r] || 0) + 1; });
+  const t = today(), next = es.filter(x => x.ev.date >= t).sort((a, b) => a.ev.date.localeCompare(b.ev.date))[0];
+  return {n:es.length, sum:es.reduce((a, x) => a + (+x.e.fee || 0), 0), paid:es.filter(x => x.e.paidAt).reduce((a, x) => a + (+x.e.fee || 0), 0), roles, next};
+}
+const capN = () => +(R().caps?.hcpYear || 0) || 0;
+const meterHtml = (v, max, label) => { const p = max ? Math.min(100, v / max * 100) : 0, tone = !max ? '' : v > max ? 'crit' : v >= max * .8 ? 'warn' : 'ok'; return `<div class="mtr ${tone}" title="${esc(label)}"><i style="width:${p}%"></i></div>`; };
+function hcpYearCard(h) {
+  const y = today().slice(0, 4), s = hcpYearStats(h.id, y), cap = capN(), moneyCap = +state.settings.annualCap || 0;
+  if (!s.n && !s.next) return '';
+  return `<div class="yr-card"><div class="yr-h"><b>Năm ${y}</b>${h.tier ? `<span class="tag">${esc(h.tier)}</span>` : ''}</div>
+    <div class="yr-g"><div><span>Số lần engage</span><b>${s.n}${cap ? `<small>/${cap}</small>` : ''}</b>${cap ? meterHtml(s.n, cap, `Tối đa ${cap} lần/năm theo qui định`) : ''}${cap && s.n >= cap ? `<small class="crit-t">${s.n > cap ? 'Đã vượt' : 'Đã đủ'} ${cap} lần/năm, mời thêm cần HoCE + LPC + CDH duyệt</small>` : ''}</div>
+      <div><span>Tổng phí</span><b>${trU(s.sum)}</b>${moneyCap ? meterHtml(s.sum, moneyCap, `Trần ${fmtVND(moneyCap)}/năm (Cài đặt)`) : ''}<small>${s.paid ? `đã chi ${fmtVND(s.paid)}` : 'chưa chi lần nào'}</small></div></div>
+    <div class="yr-r">${Object.entries(s.roles).map(([r, n]) => `<span class="tag">${esc(r)} · ${n}</span>`).join('')}${s.next ? `<span class="muted small">Sắp tới: ${esc(evTitle(s.next.ev))} ${fmtDate(s.next.ev.date)}</span>` : ''}</div></div>`;
+}
+
+function rowYearTag(h) {
+  const cap = capN(), d = $('#ev-form')?.elements?.date?.value || edit?.ev?.date || today(), y = d.slice(0, 4);
+  const n = state.engs.filter(e => e.hcpId === h.id && !e.cancelled && e.eventId !== edit?.evId && (evById(e.eventId)?.date || '').startsWith(y)).length + 1;
+  const tone = cap && n > cap ? 'crit' : cap && n >= cap ? 'warn' : '';
+  return `<div class="miss" style="margin-bottom:4px"><span class="tag ${tone}" title="${cap ? `Qui định: tối đa ${cap} lần/năm cho 1 BS` : ''}">Năm ${y}: lần thứ ${n}${cap ? '/' + cap : ''}</span>${cap && n > cap ? ' <span class="small crit-t">vượt, cần HoCE + LPC + CDH duyệt</span>' : ''}</div>`;
+}
+
+/* ================= 5) Lịch tháng ở Sự kiện ================= */
+function evCalHtml(list) {
+  const t = today(), mo = ui.evMonth || t.slice(0, 7), [Y, M] = mo.split('-').map(Number);
+  const first = `${mo}-01`, days = new Date(Date.UTC(Y, M, 0)).getUTCDate(), lead = (new Date(Date.UTC(Y, M - 1, 1)).getUTCDay() + 6) % 7;
+  const byDay = {}; for (const ev of list) if (ev.date?.startsWith(mo)) (byDay[ev.date] ||= []).push(ev);
+  const sevOf = ev => { if (evDone(ev)) return 'done'; const is = eventIssues(ev, t); return is.some(x => x.sev === 'crit') ? 'crit' : is.some(x => x.sev === 'warn') ? 'warn' : is.length ? 'info' : 'ok'; };
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push('<div class="cal-c out"></div>');
+  for (let d = 1; d <= days; d++) {
+    const iso = `${mo}-${pad(d)}`, evs = (byDay[iso] || []).sort((a, b) => (a.agStart || '').localeCompare(b.agStart || ''));
+    cells.push(`<div class="cal-c ${iso === t ? 'today' : ''} ${evs.length ? 'has' : ''}"><span class="cal-d">${d}</span>${evs.map(ev => `<button class="cal-ev s-${sevOf(ev)}" data-act="open-event" data-id="${ev.id}" title="${esc(ev.name)}"><i></i><span>${clean(ev.agStart) ? `<b>${esc(ev.agStart)}</b> ` : ''}${esc(evTitle(ev))}</span></button>`).join('')}</div>`);
+  }
+  while (cells.length % 7) cells.push('<div class="cal-c out"></div>');
+  const n = Object.values(byDay).flat().length, shift = k => { const d = new Date(Date.UTC(Y, M - 1 + k, 1)); return d.toISOString().slice(0, 7); };
+  return `<div class="cal">
+    <div class="cal-h"><button class="btn sm ghost" data-act="ev-month" data-v="${shift(-1)}" aria-label="Tháng trước">‹</button><b>Tháng ${M}/${Y}</b><span class="muted small">${n} sự kiện</span><button class="btn sm ghost" data-act="ev-month" data-v="${shift(1)}" aria-label="Tháng sau">›</button>${mo !== t.slice(0, 7) ? `<button class="btn sm" data-act="ev-month" data-v="${t.slice(0, 7)}">Hôm nay</button>` : ''}</div>
+    <div class="cal-w">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(x => `<span>${x}</span>`).join('')}</div>
+    <div class="cal-g">${cells.join('')}</div>
+    <div class="cal-lg"><span class="s-crit"><i></i>Cần làm gấp</span><span class="s-warn"><i></i>Sắp tới hạn</span><span class="s-info"><i></i>Còn việc</span><span class="s-ok"><i></i>Ổn</span><span class="s-done"><i></i>Đã xong</span></div>
+  </div>`;
+}
 
 /* ================= Hiệu ứng (kiểu Transitions.dev / EvilCharts) + tiện ích chung lấy từ app FC ================= */
 const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

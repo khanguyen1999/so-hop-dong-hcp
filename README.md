@@ -3,6 +3,11 @@
 App web một trang để làm hợp đồng Speaker Agreement và file Yêu cầu thanh toán HCP.
 
 
+## Lịch, Zalo, theo dõi BS (27/12/2026)
+- Cài đặt → Lịch hạn chót: link .ics đăng ký cho Google Calendar / Lịch iPhone, tự cập nhật sau mỗi lần lưu; đổi link / tắt được.
+- Nhắn Zalo: mẫu mời speaker, nhắc ký HĐ, nhắc lịch, xin thông tin, báo đã thanh toán.
+- Hồ sơ BS: thẻ Năm (số lần / giới hạn, tổng phí). Sự kiện: chế độ Lịch tháng.
+
 ## Hiệu ứng + tiện ích chung từ app FC (27/12/2026)
 - Chuyển trang bằng menu mượt (View Transitions), số ở Tổng quan đếm lên, nút nhún khi bấm; điện thoại: thanh đầu và thanh tab đáy kính mờ. Máy bật "giảm chuyển động" thì tắt hết.
 - Tổng quan: biểu đồ Chi trả 6 tháng (Đã chi / Đã gửi admin), vẽ dần, chạm điểm để xem số.
