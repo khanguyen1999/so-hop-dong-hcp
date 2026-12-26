@@ -1352,8 +1352,10 @@ const okPhone = d => /^0[35789]\d{8}$/.test(d);
 const okCccd = d => /^0\d{11}$/.test(d) || /^\d{9}$/.test(d);
 const BANK_CTX = /\b(ngan hang|nh|bank|stk|so tk|tk|tai khoan|chi nhanh|cn|account)\b/;
 const BANK_COMMON = new Set(['saigon','quandoi','ngoaithuong','congthuong','achau','quocte','phuongdong','tienphong','baoviet','daichung','hanghai','kythuong','locphat','anbinh','quocdan','xaydung','hiendai','daiduong','banviet','thuongtin','nama','baca','vieta','public','agri','vietin','donga','techcom','hongleong','cake','timo','pvcom','kienlong','lienviet','nongnghiep','dautuphattrien','dongnama','saigonhanoi','daukhitoancau','xuatnhapkhau','saigonthuongtin','vietnamthinhvuong','thinhvuong','vietcapital']);
-function qfFindBank(line) {
-  const n = norm(line), toks = n.split(/[^a-z0-9]+/).filter(Boolean), ctx = BANK_CTX.test(n);
+function qfFindBank(line, ctxAll) {
+  const full = norm(line), cut = full.split(/\b(?:cn|chi nhanh|pgd|phong giao dich)\b/)[0];
+  if (cut !== full) { const h = qfFindBank(cut + ' ngan hang', ctxAll); if (h) return h; }
+  const n = full, toks = n.split(/[^a-z0-9]+/).filter(Boolean), ctx = ctxAll || BANK_CTX.test(n);
   for (let len = 3; len >= 1; len--) for (let i = 0; i + len <= toks.length; i++) {
     const k = toks.slice(i, i + len).join(''); const hit = BANK_ALIAS.get(k) || BANK_ALIAS.get(k.replace(/bank$/, ''));
     if (!hit) continue;
@@ -1379,14 +1381,53 @@ const QF_SPEC = [[/noi tiet|dai thao duong|tieu duong/, 'Nội tiết'], [/tim m
 const qfSpec = s => { const n = norm(s); return QF_SPEC.find(([re]) => re.test(n))?.[1] || ''; };
 const TITLE_HEAD = /^((?:PGS|GS)\.?\s*(?:TS\.?)?\s*(?:BS\.?)?|(?:ThS|TS)\.?\s*BS\.?\s*(?:CK\s*(?:I{1,2}|1|2))?\.?|BS\.?\s*CK\s*(?:I{1,2}|1|2)\.?|BSCK\s*(?:I{1,2}|1|2)\.?|CK\s*(?:I{1,2}|1|2)\.?|Bác\s*sĩ\s*CK\s*(?:I{1,2}|1|2)|BS\.?|Bác\s*sĩ|Dr\.?)(?=\s|$)/i;
 const VN_SURNAME = /^(nguyen|tran|le|pham|hoang|huynh|phan|vu|vo|dang|bui|do|ho|ngo|duong|ly|lam|truong|dinh|mai|trinh|ha|cao|luu|la|ta|chau|quach|thai|luong|tang|doan|kieu|tieu|lu|van|khuu|thach|danh|kim|son|au|hua|giang|tong|phung|vuong|trieu|lai|dong|nghiem|bach|mac|tu|vien|lieu|phi|quan|kha|nong|ong|banh|lo|tat)$/;
-function qfDate(s) { const m = String(s).match(/(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{4})/); return m ? `${m[3]}-${pad(m[2])}-${pad(m[1])}` : ''; }
+function qfDate(s) {
+  s = String(s); let m = s.match(/(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{4})/) || s.match(/(\d{1,2})\s*(?:tháng|th)\s*(\d{1,2})\s*(?:năm|,|\/)?\s*(\d{4})/i);
+  if (m && +m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= 31) return `${m[3]}-${pad(m[2])}-${pad(m[1])}`;
+  m = s.match(/\b(19\d{2}|20\d{2})-(\d{2})-(\d{2})\b/); return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
+}
+// Tên BV / khoa: ưu tiên cách viết đã có trong danh bạ; gõ thường thì viết hoa chữ đầu mỗi từ (BV) / chữ đầu (khoa)
+function qfHospNice(h) {
+  const k = norm(h).replace(/^(benh vien|bv)\s*/, ''); const same = state.hcps.find(x => clean(x.hospital) && norm(x.hospital).replace(/^(benh vien|bv)\s*/, '') === k); if (same) return same.hospital;
+  const m = clean(h).match(/^(Bệnh viện)\s+(.*)$/i); if (m && m[2] === m[2].toLowerCase()) return 'Bệnh viện ' + titleCase(m[2]); return clean(h);
+}
+function qfKhoaNice(kh) {
+  const same = state.hcps.find(x => clean(x.khoa) && norm(x.khoa) === norm(kh)); if (same) return same.khoa;
+  const r = clean(kh).replace(/^khoa\s*/i, ''); return r ? 'Khoa ' + (r === r.toLowerCase() ? r[0].toUpperCase() + r.slice(1) : r) : clean(kh);
+}
 function qfHospital(s) { return clean(s).replace(/^BV\.?\s+/i, 'Bệnh viện ').replace(/^benh vien/i, 'Bệnh viện'); }
 function qfKhoaHosp(text, out) {
   const m = clean(text).match(/^(.*?)\s*[-–,|]\s*((?:Bệnh viện|BV)\b.*)$/i);
-  if (m && /khoa|phòng|đơn vị/i.test(m[1])) { out.khoa ||= clean(m[1]).replace(/^(trưởng|phó)\s+(khoa)/i, '$2').replace(/^khoa\b/i, 'Khoa'); if (/^(trưởng|phó)\b/i.test(m[1])) out.position ||= clean(m[1]); out.hospital ||= qfHospital(m[2]); return true; }
+  if (m && /khoa|phòng|đơn vị/i.test(m[1])) { m[1] = m[1].split(/\s+[-–|]\s+|,\s+/).filter(x => /khoa|phòng|đơn vị/i.test(x)).pop() || m[1]; out.khoa ||= clean(m[1]).replace(/^(trưởng|phó)\s+(khoa)/i, '$2').replace(/^khoa\b/i, 'Khoa'); if (/^(trưởng|phó)\b/i.test(m[1])) out.position ||= clean(m[1]); out.hospital ||= qfHospital(m[2]); return true; }
   return false;
 }
 const QF_NOCOLON = ['so tai khoan','so tk','stk','tai khoan','chu tai khoan','chu tk','ten tai khoan','ten tk','ngan hang','ma ngan hang','so dien thoai','sdt','dien thoai','dtdd','email','mail','so cccd','cccd','cmnd','so cmnd','can cuoc','ma so thue','mst','ngay sinh','dia chi','que quan','noi sinh','chuc vu','chuyen khoa','ho va ten','ho ten','zalo'].sort((a, b) => b.length - a.length);
+const QF_NOISE = /^(?:<.*|\d{1,2}:\d{2}(?:\s*(?:am|pm|sa|ch))?|hôm nay|hôm qua|vừa xong|đã (?:nhận|xem|gửi)|đã xem.*|trả lời|chuyển tiếp|tin nhắn đã (?:thu hồi|được thu hồi)|nhập @.*|gõ tin nhắn.*|soạn tin.*|aa|(?=.*\p{Extended_Pictographic})[\p{Extended_Pictographic}\uFE0F\u200D\s\d]+|(?:t[2-7]|cn|thứ\s*\w+)\s+\d{1,2}\/\d{1,2}(?:\/\d{4})?\s*(?:\d{1,2}:\d{2})?|online|đang hoạt động.*|vừa truy cập.*|truy cập \d+.*|tin nhắn|nhắn tin|message|imessage|bạn đã gửi|you sent|delivered|seen)$/iu;
+const QF_FIX = /\b(?:nhầm|nham|lộn|ghi sai|sửa lại|đúng là|mới đúng)\b/i;
+const QF_CAPS_STOP = new Set(['CN', 'PGD', 'NH', 'TK', 'STK', 'CCCD', 'CMND', 'SDT', 'MST', 'BV', 'TP', 'HCM', 'VN', 'BS', 'ATM']);
+function qfCapsName(t) { for (const m of String(t).matchAll(/(?<![\p{L}])[A-Z]{2,}(?:\s+[A-Z]{1,}){1,5}(?![\p{L}])/gu)) { const w = m[0].split(/\s+/).filter(x => !QF_CAPS_STOP.has(x)); const x = w.join(' '); if (w.length >= 2 && w.every(y => y.length >= 1) && isNameLike(x) && !qfFindBank(x)) return x; } return ''; }
+function qfPreclean(raw) {
+  let L = String(raw || '').replace(/\r/g, '').split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  // tên khung chat ngay trên dòng trạng thái ("Vừa truy cập", "Đang hoạt động") không phải thông tin BS
+  L = L.filter((l, i) => !(L[i + 1] && /^(?:vừa truy cập|đang hoạt động|online|truy cập \d+|hoạt động \d+|active)/i.test(L[i + 1]) && l.length <= 40));
+  L = L.filter(l => !QF_NOISE.test(l));
+  // ảnh chụp đọc nhầm chữ trong dãy số: O9O9 l23 → 0909 123
+  L = L.map(l => l.replace(/(?<![\p{L}])[0-9OoIl|](?:[0-9OoIl| .\-]*[0-9OoIl|])?(?![\p{L}])/gu, w => { const c = w.replace(/[ .\-]/g, ''), d = (c.match(/\d/g) || []).length; return c.length >= 6 && d >= 3 && d / c.length >= .5 ? w.replace(/[Oo]/g, '0').replace(/[Il|]/g, '1') : w; }));
+  // "à nhầm" → bỏ dòng có dãy số ngay trước đó
+  for (let i = 0; i < L.length; i++) if (QF_FIX.test(L[i]) && !/\d{6}/.test(L[i].replace(/\D/g, ''))) { for (let j = i - 1; j >= 0; j--) if (/\d[\d .\-]{5,}\d/.test(L[j])) { L.splice(j, 1); i--; break; } L.splice(i, 1); i--; }
+  const out = [];
+  for (let i = 0; i < L.length; i++) {
+    let l = L[i].replace(/\s*\?{2,}\s*$/, '');
+    // dòng chỉ có nhãn (không có dấu hai chấm), giá trị ở dòng sau
+    const k = qfLabelKey(l.replace(/[:：]\s*$/, ''));
+    if (QF_LABEL_MAP.has(k) && k.length > 2 && L[i + 1] && !QF_LABEL_MAP.has(qfLabelKey(L[i + 1].replace(/[:：].*$/, ''))) && !/[:：]./.test(L[i + 1])) { out.push(l.replace(/[:：]\s*$/, '') + ': ' + L[++i]); continue; }
+    // 1 dòng nhiều thông tin: "Tên - SĐT - email - STK"
+    const parts = l.split(/\s+[-–|]\s+/), hints = parts.filter(x => /\d{6}|@/.test(x.replace(/[ .]/g, ''))).length;
+    if (parts.length >= 2 && (hints >= 1 || parts.some(x => /^(khoa|bv\b|bệnh viện|phòng khám)/i.test(x))) && parts.every(x => x.length <= 60)) { out.push(...parts); continue; }
+    out.push(l);
+  }
+  return out.join('\n');
+}
 function qfSegments(raw) {
   const out = [];
   for (let line of String(raw || '').replace(/\r/g, '').split(/\n|;|•/)) {
@@ -1403,13 +1444,15 @@ function parseHcpText(raw) {
   // sửa lỗi OCR hay gặp: 'abc(@gmail.com', 'abc @ gmail . com'
   raw = String(raw || '').replace(/[(\[{]\s*@/g, '@').replace(/\s*@\s*/g, '@').replace(/@([\w-]+)\s*\.\s*(com|vn|net|edu)\b/gi, '@$1.$2');
   raw = raw.replace(/\b(?:Bác\s*sĩ|BS\.?)\s*chuyên\s*khoa\s*(?:cấp\s*)?(II|I|1|2)\b/gi, 'BSCK$1').replace(/\bThạc\s*sĩ\s*(?:Bác\s*sĩ|BS\.?)?/gi, 'ThS.BS').replace(/\bTiến\s*sĩ\s*(?:Bác\s*sĩ|BS\.?)?/gi, 'TS.BS');
+  raw = qfPreclean(raw);
+  const ctxAll = BANK_CTX.test(norm(raw));
   const segs = qfSegments(raw);
   const labeled = [], rest = [];
   // 1) "Nhãn: giá trị" (giá trị có thể nằm ở dòng kế tiếp, như trên CCCD)
   for (let i = 0; i < segs.length; i++) {
     const m = segs[i].match(/^([^:：]{1,45})[:：]\s*(.*)$/);
     const f = m ? QF_LABEL_MAP.get(qfLabelKey(m[1])) : null;
-    if (!f) { rest.push(segs[i]); continue; }
+    if (!f) { rest.push(segs[i]); if (m && clean(m[2]) && m[1].split(' ').length >= 3) rest.push(clean(m[2])); continue; }
     let v = clean(m[2]);
     if (!v && segs[i + 1] && !/[:：]/.test(segs[i + 1])) v = clean(segs[++i]);
     if (v) labeled.push([f, v]);
@@ -1429,11 +1472,12 @@ function parseHcpText(raw) {
     if (f === 'phone') { const p = digits(v).replace(/^84(?=[35789]\d{8}$)/, '0'); if (okPhone(p)) put('phone', p); }
     else if (f === 'cccd') { const r = v.match(/\d[\d .]{7,15}\d/); const d = digits(r ? r[0] : v); if (d.length >= 9 && d.length <= 13) put('cccd', d); }
     else if (f === 'bankAccount') { const r = v.match(/\d[\d .\-]{4,}\d/); const a = r ? digits(r[0]) : ''; if (a.length >= 6 && a.length <= 19) put('bankAccount', a); const b = qfFindBank(v.replace(/\d[\d .\-]{4,}\d/, ' ') + ' ngan hang'); if (b) put('bankName', b.name);
-      const hold = v.split(/\s*[-–,|]\s*/).map(clean).find(x => isNameLike(x) && x === x.toUpperCase() && !qfFindBank(x)); if (hold) put('bankHolder', hold); }
+      const hold = v.split(/\s*[-–,|]\s*/).map(clean).find(x => isNameLike(x) && x === x.toUpperCase() && !qfFindBank(x)) || qfCapsName(v); if (hold) put('bankHolder', hold); }
     else if (f === 'bankName') { const b = qfFindBank(v + ' ngan hang'); put('bankName', b ? b.name : v); }
     else if (f === 'bankCode') { const d = digits(v); if (d.length === 8) put('bankCode', d); }
     else if (f === 'email') { const e = v.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/); if (e) put('email', e[0].toLowerCase()); }
     else if (f === 'dob') put('dob', qfDate(v));
+    else if (f === 'birthplace') put('birthplace', v === v.toLowerCase() ? titleCase(v) : v);
     else if (f === 'address') { const a = splitAddress(v); if (a.street) { put('street', a.street); put('city', a.city); } else put('street', v); }
     else if (f === 'hospital') { if (!qfKhoaHosp(v, out)) put('hospital', qfHospital(v)); }
     else if (f === 'khoa') { if (!qfKhoaHosp(v, out)) put('khoa', /^khoa\b/i.test(v) ? v : 'Khoa ' + v); }
@@ -1441,7 +1485,7 @@ function parseHcpText(raw) {
       let n = v.replace(/\(.*?\)/g, '').trim().replace(/^(?:Ông\s*\/\s*Bà|Ông|Bà|ÔNG|BÀ|Mr|Mrs|Ms)\.?\s+/, ''); const t = n.match(TITLE_RE); if (t) { put('title', qfTitle(t[1])); n = n.slice(t[0].length); }
       n = clean(n.split(/\s+[-–|]\s+|,\s+/)[0]).replace(/[.,;:]+$/, '');
       if (!isNameLike(n)) continue;
-      if (f === 'bankHolder') put('bankHolder', n.toUpperCase()); else put('name', nameCase(n));
+      if (f === 'bankHolder') put('bankHolder', n.toUpperCase()); else put('name', n === n.toLowerCase() ? titleCase(n) : nameCase(n));
     }
     else put(f, v);
   }
@@ -1450,19 +1494,22 @@ function parseHcpText(raw) {
   for (const seg of free) {
     const n = norm(seg);
     const em = seg.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/); if (em) put('email', em[0].toLowerCase());
-    const bank = qfFindBank(seg); if (bank) put('bankName', bank.name);
+    const bank = qfFindBank(seg, ctxAll); if (bank) put('bankName', bank.name);
+    if ((bank || /stk|tai khoan|so tk|\btk\b/.test(n)) && !out.bankHolder) { const hc = qfCapsName(seg); if (hc) put('bankHolder', hc); }
+    const bankOnly = bank && norm(seg.replace(/(?:\+84|\d)[\d .\-]{4,}\d/g, ' ')).split(/\s+/).filter(Boolean).length <= 4;
     for (const run of seg.match(/(?:\+84|\d)[\d .\-]{4,}\d/g) || []) {
       if (/\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{4}/.test(run)) continue;
       const d = digits(run).replace(/^84(?=[35789]\d{8}$)/, '0');
       if (/cccd|cmnd|can cuoc|dinh danh|mst|ma so thue/.test(n) && d.length >= 9 && d.length <= 13) put('cccd', d);
-      else if ((/stk|tai khoan|so tk|\btk\b|account/.test(n) || (bank && !okPhone(d))) && d.length >= 6 && d.length <= 19) put('bankAccount', d);
+      else if ((/stk|tai khoan|so tk|\btk\b|account/.test(n) || (bank && (!okPhone(d) || bankOnly))) && d.length >= 6 && d.length <= 19) put('bankAccount', d);
       else if (okPhone(d)) put('phone', d);
       else if (/^0\d{11}$/.test(d)) put('cccd', d);
       else if (d.length >= 6 && d.length <= 19) acctCand ||= d;
     }
     if (/sinh/.test(n)) put('dob', qfDate(seg));
-    if (/\b(benh vien|bv)\b/.test(n) && !qfKhoaHosp(seg, out)) { const hm = seg.match(/((?:Bệnh viện|BV)\b.*)$/i); if (hm) put('hospital', qfHospital(hm[1].split(/\s+[-–|]\s+/)[0])); }
-    if (/\bkhoa\b/.test(n) && !out.khoa) { const km = seg.match(/((?:Trưởng|Phó)\s+)?(Khoa\s+.+?)(?=\s+(?:-|–|,|\||BV\b|Bệnh viện)|$)/i); if (km) { put('khoa', km[2].replace(/^khoa/i, 'Khoa')); if (km[1]) put('position', km[1] + km[2]); } }
+    { const bp = seg.match(/\b(?:quê(?:\s*quán)?|sinh\s*(?:ra\s*)?(?:ở|tại))\s*(?:ở|tại|là|:)?\s*([^,.;\d]{2,40})/i) || seg.match(/\bsinh\b[^.;]*?\d{4}\s*(?:ở|tại)\s+([^,.;\d]{2,40})/i); if (bp && !out.birthplace) { const v = clean(bp[1]).replace(/\s+(nha|nhé|ạ|a|em|chị|anh)$/i, ''); if (v) put('birthplace', v === v.toLowerCase() ? titleCase(v) : v); } }
+    if (/\b(benh vien|bv)\b/.test(n) && !qfKhoaHosp(seg, out)) { const hm = seg.match(/((?:Bệnh viện|BV)\b.*)$/i); if (hm) put('hospital', qfHospNice(qfHospital(hm[1].split(/\s+[-–|]\s+/)[0]))); }
+    if (/\bkhoa\b/.test(n) && !out.khoa) { const km = seg.match(/((?:Trưởng|Phó)\s+)?(Khoa\s+.+?)(?=\s+(?:-|–|,|\||BV\b|Bệnh viện)|$)/i); if (km) { put('khoa', qfKhoaNice(km[2])); if (km[1]) put('position', km[1] + km[2]); } }
     // "BSCK2 Nội Tiết", "ThS.BS Tim mạch - BV 115": danh xưng + chuyên khoa (không phải tên)
     const th = seg.match(TITLE_HEAD);
     if (th) {
@@ -1473,6 +1520,9 @@ function parseHcpText(raw) {
     if (t && !out.name) { const nm = clean(seg.slice(t[0].length).split(/\s+[-–|(]\s*|,\s+/)[0]); if (isNameLike(nm) && !qfSpec(nm)) { put('title', qfTitle(t[1])); put('name', nameCase(nm)); continue; } }
     // dòng chỉ có ngày tháng năm → ngày sinh (tuổi 20–95)
     if (!out.dob) { const dm = seg.match(/^(?:ngày\s*)?(\d{1,2}\s*[\/.\-]\s*\d{1,2}\s*[\/.\-]\s*\d{4})\.?$/i); if (dm) { const d = qfDate(dm[1]), y = +d.slice(0, 4), now = +today().slice(0, 4); if (y >= now - 95 && y <= now - 20) { put('dob', d); continue; } } }
+    if (isNameLike(seg) && seg === seg.toUpperCase() && seg === norm(seg).toUpperCase() && !bank) { caps.push(clean(seg)); continue; }
+    // họ tên viết thường (nguyễn văn an) cũng nhận: bắt đầu bằng họ Việt, không lẫn từ xưng hô
+    if (!out.name && isNameLike(seg) && seg === seg.toLowerCase() && seg.split(' ').length <= 5 && VN_SURNAME.test(norm(seg).split(' ')[0]) && !/\b(em|chi|anh|co|thay|nhe|nha|oi|la|cua|day|gui|nhan|roi|dang|ben|bank)\b/.test(norm(seg)) && !qfSpec(seg) && !qfFindBank(seg)) { put('name', titleCase(seg)); continue; }
     // họ tên viết thường (Nguyễn Thanh Hùng): bắt đầu bằng họ Việt phổ biến
     if (!out.name && isNameLike(seg) && seg.split(' ').every(w => /^\p{Lu}/u.test(w)) && VN_SURNAME.test(norm(seg).split(' ')[0]) && !qfSpec(seg)) { put('name', nameCase(seg)); continue; }
     if (isNameLike(seg) && seg === seg.toUpperCase() && !bank) caps.push(clean(seg));
@@ -1480,6 +1530,8 @@ function parseHcpText(raw) {
   if (!out.bankAccount && acctCand && (out.bankName || out.bankHolder)) out.bankAccount = acctCand;
   if (!out.name && caps[0]) out.name = nameCase(caps[0]);
   if (!out.bankHolder && caps[0] && (out.bankAccount || out.bankName)) out.bankHolder = caps[0];
+  if (!out.bankHolder && out.name && out.bankAccount) out.bankHolder = norm(out.name).toUpperCase();
+  if (out.hospital) out.hospital = qfHospNice(out.hospital); if (out.khoa) out.khoa = qfKhoaNice(out.khoa);
   if (out.bankName && !out.bankCode) { const b = bankLookup(out.bankName); if (b?.code) out.bankCode = b.code; }
   if (!out.specialty && out.khoa) { const k = norm(out.khoa); const sp = /tim mach/.test(k) ? 'Tim Mạch' : /than kinh/.test(k) ? 'Thần kinh' : /noi tiet/.test(k) ? 'Nội tiết' : /\bthan\b/.test(k) ? 'Nội thận' : ''; if (sp) out.specialty = sp; }
   if (out.hospital && !out.street) { const same = state.hcps.find(x => norm(x.hospital) === norm(out.hospital) && clean(x.street)); if (same) { out.street = same.street; out.city = same.city; out.country = same.country || 'Việt Nam'; out._addrFrom = same.hospital; } }
@@ -1496,7 +1548,12 @@ async function prepImage(file) {
   const px = g.getImageData(0, 0, c.width, c.height); const d = px.data; let sum = 0;
   for (let i = 0; i < d.length; i += 4) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
   const dark = sum / (d.length / 4) < 110;
-  for (let i = 0; i < d.length; i += 4) { let y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; if (dark) y = 255 - y; d[i] = d[i + 1] = d[i + 2] = y; }
+  // xám + đảo màu nếu nền tối, rồi kéo giãn tương phản (bỏ 2% điểm sáng / tối nhất) để chữ mờ trong ảnh chụp màn hình rõ hơn
+  const hist = new Uint32Array(256), Y = new Uint8ClampedArray(d.length / 4);
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) { let y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; if (dark) y = 255 - y; Y[j] = y; hist[Y[j]]++; }
+  const n = Y.length; let lo = 0, hi = 255, acc = 0; while (lo < 254 && (acc += hist[lo]) < n * .02) lo++; acc = 0; while (hi > lo + 1 && (acc += hist[hi]) < n * .02) hi--;
+  const k = hi - lo > 40 ? 255 / (hi - lo) : 1, b0 = hi - lo > 40 ? lo : 0;
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) { const v = (Y[j] - b0) * k; d[i] = d[i + 1] = d[i + 2] = v; }
   g.putImageData(px, 0, 0);
   return c;
 }
@@ -3676,7 +3733,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.27.5';
+const APP_VER = '2026.12.27.6';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;

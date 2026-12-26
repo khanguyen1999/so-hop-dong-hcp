@@ -1,7 +1,7 @@
 // Sổ hợp đồng HCP — mở được khi mất mạng.
 // Trang app: lấy bản mới từ mạng trước, mất mạng mới dùng bản đã lưu. Thư viện / font có số phiên bản trong link: lưu lại dùng lâu dài.
 // Không đụng tới Supabase (dữ liệu, đăng nhập luôn đi thẳng mạng).
-const CACHE = 'hcp-shell-2026.12.27.5', LIBS = 'hcp-libs-v1';
+const CACHE = 'hcp-shell-2026.12.27.6', LIBS = 'hcp-libs-v1';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'index.html', 'icon.svg', 'manifest.webmanifest']).catch(() => {}))); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => ![CACHE, LIBS].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
