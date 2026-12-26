@@ -962,6 +962,89 @@ body{font-size:14.5px;font-feature-settings:normal;font-variant-numeric:tabular-
 .tool-seg{margin-bottom:14px}.tool-seg button{display:inline-flex;align-items:center;gap:7px}.tool-seg svg{width:16px;height:16px}
 @media (max-width:640px){.tool-seg{display:flex}.tool-seg button{flex:1;justify-content:center}}
 @media (max-width:640px){.sop-hero{padding:16px}.sop-keys{grid-template-columns:1fr 1fr;gap:8px}.sop-key{padding:10px 11px 10px 14px}.sop-big{font-size:18px}.sop-mid{font-size:13.5px}.sop-chips span{font-size:12.5px}.sop-hh .hs-sub{font-size:13.5px}.sop-grid{grid-template-columns:1fr}.sop-card{padding:14px 15px}.dec-r{grid-template-columns:1fr;gap:6px}.dec-r>.sop-ar{display:none}.sop-bar{top:var(--stick-top,0px);padding-top:max(6px,calc(env(safe-area-inset-top,0px) + 6px - var(--stick-top,0px)));gap:8px}.sop-bar .search{height:42px;font-size:15px}.sop-tabs button{padding:6px 11px;font-size:13px}.sop-grid.tl{padding-left:0}.sop-grid.tl::before{display:none}.sop-grid.tl .sop-card .sop-l,.sop-grid.tl .sop-more,.sop-grid.tl .sop-src{margin-left:0}.sop-i{font-size:14px}}
+/* ===== Hiệu ứng: kính mờ, chuyển trang, biểu đồ vẽ dần, khung chờ (giảm chuyển động thì tắt) ===== */
+@keyframes vin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes vt-out{to{opacity:0;transform:translateY(-4px)}}
+#main.vin{animation:vin .32s cubic-bezier(.2,.8,.2,1) both}
+::view-transition-old(root){animation:vt-out .14s ease-in both}
+::view-transition-new(root){animation:vin .3s cubic-bezier(.2,.8,.2,1) both}
+@media (max-width:900px){.nav a[aria-current="page"] svg{view-transition-name:navpill}}
+::view-transition-group(navpill){animation-duration:.34s;animation-timing-function:cubic-bezier(.3,1.3,.5,1)}
+.btn,.tile,.nav a,.sop-tabs button,.sop-road button,.pc-pt{transition:transform .14s cubic-bezier(.3,1.4,.5,1),background-color .15s,box-shadow .2s,border-color .15s}
+.btn:active:not(:disabled),.tile:active,.sop-tabs button:active,.sop-road button:active{transform:scale(.96)}
+.nav a:active svg{transform:scale(.9)}
+@media (hover:hover){.tile:hover{transform:translateY(-2px);box-shadow:0 8px 22px -12px rgba(20,60,40,.35)}}
+/* kính mờ: thanh đầu + thanh tab đáy trên điện thoại, nền hộp thoại */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  @media (max-width:900px){
+    .nav{background:color-mix(in srgb,var(--surface) 70%,transparent)!important;-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)!important}
+    .rail{background:transparent!important}.rail::before{content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--bg) 74%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);pointer-events:none}
+    .sop-bar{background:color-mix(in srgb,var(--bg) 80%,transparent);box-shadow:0 0 0 100vmax color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+  }
+  .overlay{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  .upd,#save-err{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+}
+/* thanh mỏng đầu trang khi đang đồng bộ */
+html::before{content:"";position:fixed;z-index:200;left:0;top:0;height:3px;width:100%;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:linear-gradient(90deg,transparent,var(--accent),#34d399,transparent);background-size:40% 100%;background-repeat:no-repeat}
+html.syncing::before{opacity:1;animation:topbar 1.1s ease-in-out infinite}
+@keyframes topbar{from{background-position:-40% 0}to{background-position:140% 0}}
+/* khung chờ lấp lánh */
+.skel{border-radius:12px;background:linear-gradient(100deg,var(--surface-2) 30%,color-mix(in srgb,var(--surface-2) 40%,#fff) 50%,var(--surface-2) 70%);background-size:300% 100%;animation:shim 1.3s linear infinite}
+@keyframes shim{from{background-position:100% 0}to{background-position:-50% 0}}
+/* màn hình chờ */
+.splash{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:var(--bg);transition:opacity .3s}
+.splash.out{opacity:0;pointer-events:none}
+.sp-card{display:grid;justify-items:center;gap:12px;padding:30px 34px;border-radius:26px;background:var(--surface);box-shadow:0 30px 60px -30px rgba(20,60,40,.35);min-width:260px}
+.sp-card img{border-radius:18px;animation:sppop .5s cubic-bezier(.3,1.5,.5,1) both}.sp-card b{font-size:17px}
+.sp-dots{display:flex;gap:6px}.sp-dots i{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:spdot 1s ease-in-out infinite}
+.sp-dots i:nth-child(2){background:#34d399;animation-delay:.12s}.sp-dots i:nth-child(3){background:#f59e0b;animation-delay:.24s}.sp-dots i:nth-child(4){background:#60a5fa;animation-delay:.36s}
+.sp-bar{width:200px;height:5px;border-radius:5px;background:var(--surface-2);overflow:hidden}.sp-bar span{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--accent),#34d399);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.sp-msg{margin:0;font-size:13px;color:var(--muted)}
+@keyframes spdot{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(-6px);opacity:1}}
+@keyframes sppop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+/* dải báo lưu lỗi */
+#save-err{position:fixed;z-index:120;left:50%;transform:translateX(-50%);width:max-content;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;align-items:center;max-width:min(560px,calc(100vw - 24px));
+  background:color-mix(in srgb,#b91c1c 92%,transparent);color:#fff;border-radius:14px;padding:9px 10px 9px 14px;font-size:13.5px;line-height:1.35;box-shadow:0 12px 30px -12px rgba(0,0,0,.4)}
+#save-err .btn{flex:none;background:#fff;color:#b91c1c;border-color:#fff}
+@media (max-width:900px){#save-err{width:calc(100vw - 24px);bottom:calc(84px + env(safe-area-inset-bottom,0px))}html.nav-hide #save-err{bottom:calc(14px + env(safe-area-inset-bottom,0px))}}
+/* biểu đồ chi trả */
+.pc-panel .panel-h{flex-wrap:wrap;gap:8px}
+.pc-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}.pc-k{display:inline-flex;gap:6px;align-items:center}.pc-k::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--accent)}.pc-k.sent::before{background:#d97706}
+.pc-k b{color:var(--ink);font-size:14px}.pc-k b small{font-size:11px;margin-left:2px;color:var(--muted)}
+.pchart{position:relative;margin:0 18px 16px;height:210px}
+.pchart svg{position:absolute;inset:0 0 22px 0;width:100%;height:calc(100% - 22px);overflow:visible}
+.pc-grid{stroke:var(--line);stroke-width:1;stroke-dasharray:3 5;vector-effect:non-scaling-stroke}
+.pc-line{fill:none;stroke-width:2.6;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:0}
+.pc-line.paid{stroke:var(--accent)}.pc-line.sent{stroke:#d97706;stroke-width:2;opacity:.85}
+.pchart.anim.go .pc-line{animation:draw 1.1s cubic-bezier(.4,0,.2,1) both}.pchart.anim.go .pc-line.sent{animation-delay:.15s}
+.pchart.anim.go .pc-area{animation:fadein .9s .35s ease both}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.pc-pts{position:absolute;inset:0}
+.pc-pt{position:absolute;top:0;bottom:0;width:44px;margin-left:-22px;border:0;background:transparent;cursor:pointer;padding:0;font:inherit;color:var(--muted)}
+.pc-pt::before{content:"";position:absolute;left:50%;top:0;bottom:22px;width:1px;background:var(--line);opacity:0;transition:opacity .15s}
+.pc-pt.on::before,.pc-pt:hover::before{opacity:1}
+.pc-pt i{position:absolute;left:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--surface);border:2.5px solid var(--accent);transform:scale(.85);transition:transform .15s}
+.pc-pt i.sent{border-color:#d97706;width:7px;height:7px;margin:-3.5px 0 0 -3.5px}
+.pc-pt i{top:calc((100% - 22px) * var(--y,0))}
+.pc-pt.on i,.pc-pt:hover i{transform:scale(1.25)}
+.pchart.anim.go .pc-pt i{animation:sppop .4s both}.pchart.anim.go .pc-pt:nth-child(2) i{animation-delay:.15s}.pchart.anim.go .pc-pt:nth-child(3) i{animation-delay:.3s}.pchart.anim.go .pc-pt:nth-child(4) i{animation-delay:.45s}.pchart.anim.go .pc-pt:nth-child(5) i{animation-delay:.6s}.pchart.anim.go .pc-pt:nth-child(6) i{animation-delay:.75s}
+.pc-pt span{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:12px}
+.pc-tip{position:absolute;top:-6px;z-index:3;display:grid;gap:2px;padding:8px 11px;border-radius:12px;font-size:12.5px;white-space:nowrap;pointer-events:none;
+  background:color-mix(in srgb,var(--surface) 82%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 10px 30px -10px rgba(0,0,0,.3);border:1px solid var(--line)}
+.pc-tip span{color:var(--muted)}
+/* biểu đồ Quy định: thanh mọc ra, mốc thời gian hiện dần */
+.sbar-f{transform-origin:left;animation:grow .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{transform:scaleX(0)}to{transform:none}}
+.tl-p{animation:vin .45s cubic-bezier(.2,.8,.2,1) both}.tl-p:nth-child(2){animation-delay:.08s}.tl-p:nth-child(3){animation-delay:.16s}.tl-p:nth-child(4){animation-delay:.24s}.tl-p:nth-child(5){animation-delay:.32s}.tl-p:nth-child(n+6){animation-delay:.4s}
+.tr-b i{transform-origin:left;animation:grow .7s cubic-bezier(.2,.8,.2,1) both}
+/* sao lưu tự động */
+.bk-list{display:grid;gap:6px;max-height:340px;overflow:auto}.bk-r{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--surface-2);border-radius:12px;padding:9px 12px}
+.bk-r b{display:block;font-size:14px}.bk-r small{color:var(--muted);font-size:12.5px}
+@media (max-width:640px){.pchart{margin:0 12px 14px;height:190px}.pc-leg{gap:10px}}
+@media (prefers-reduced-motion:reduce){#main.vin,.pc-line,.pc-area,.pc-pt i,.sbar-f,.tl-p,.tr-b i,.sp-card img,.sp-dots i,.skel{animation:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+  html.syncing::before{animation:none;background-position:50% 0}.btn,.tile{transition:none}}
 </style>
 </head>
 <body>
@@ -2313,10 +2396,10 @@ const toolSwitch = () => `<div class="seg tool-seg" role="group" aria-label="Cô
 function go(view, extra = {}) {
   ui.view = view; Object.assign(ui, {eventId:null}, extra); if (TOOL_VIEWS.includes(view)) ui.lastTool = view;
   setHash(ROUTE_OF[view]);
-  render(); if (view === 'merge') mgReadAll(); window.scrollTo({top:0});
+  ui.animate = true; render(); window.scrollTo({top:0}); if (view === 'merge') mgReadAll();
 }
 function setHash(tok) { try { if (location.hash !== '#' + tok) history.replaceState(null, '', '#' + tok); } catch (e) {} }
-window.addEventListener('hashchange', () => { const v = ROUTES[location.hash.slice(1)]; if (v && v !== ui.view) { ui.view = v; ui.eventId = null; render(); if (v === 'merge') mgReadAll(); } });
+window.addEventListener('hashchange', () => { const v = ROUTES[location.hash.slice(1)]; if (v && v !== ui.view) { ui.view = v; ui.eventId = null; swapView(render); if (v === 'merge') mgReadAll(); } });
 { const v = ROUTES[location.hash.slice(1)]; if (v) ui.view = v; }
 
 /* ================= icons ================= */
@@ -2375,7 +2458,7 @@ function viewHome() {
   <div class="stack">
     ${SYNC_ON && !sync.user && sync.status !== 'loading' ? `<div class="callout" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span><b>Đăng nhập để dùng chung dữ liệu</b> trên laptop, iPad và điện thoại.</span><button class="btn primary sm" data-act="account">Đăng nhập</button></div>` : ''}
     ${!state.hcps.length ? onboardHtml() : !template ? `<div class="callout warn" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span><b>Chưa có phôi hợp đồng.</b> Tải “Phoi_Speaker_Agreement.docx” lên để xuất hợp đồng.</span><button class="btn sm primary" data-act="pick" data-f="f-template">${I.up} Chọn file phôi</button></div>` : ''}
-    <div class="hm"><div class="hm-main">${tilesHtml()}${weekHtml()}</div>
+    <div class="hm"><div class="hm-main">${tilesHtml()}${payChartHtml()}${weekHtml()}</div>
       <div class="hm-side"><section class="panel"><div class="panel-h"><h2>Cần xử lý</h2><span class="muted small">${todos.length ? todos.length + ' việc' : ''}</span></div>
         ${todos.length ? `<div class="cx">${todos.map(td => `<div class="cx-i ${td.sev === 'info' ? '' : 'warn'}"><span class="cx-ic">${td.sevL === 'Chi trả' || td.sevL === 'Nhắc' ? I.pay : td.sevL === 'Sao lưu' ? I.down : I.events}</span><b>${td.title}</b>${td.sub ? `<p>${td.sub}</p>` : ''}${(td.btn || '').replace(/class="btn sm[^"]*"/, 'class="btn sm"')}</div>`).join('')}</div>`
           : '<div class="empty" style="padding:8px 22px 26px">Không có việc tồn đọng ngoài lịch tuần.</div>'}</section></div></div>
@@ -2711,6 +2794,7 @@ function viewSettings0() {
   return pageHead('Cài đặt', 'Thông tin cố định dùng cho hợp đồng và file thanh toán. Tự lưu khi bạn sửa.') + `
   <div class="stack">
   ${SYNC_ON ? `<section class="panel"><div class="panel-h"><h2>Tài khoản & đồng bộ</h2></div><div class="panel-b" id="acct-box">${acctHtml()}</div></section>` : ''}
+  ${autoBkHtml()}
   ${sharedHtml()}
   <section class="panel"><div class="panel-h"><h2>Phôi hợp đồng</h2>${template ? '<span class="tag ok">Đã nạp</span>' : '<span class="tag crit">Chưa có phôi</span>'}</div>
     <div class="panel-b stack">
@@ -2764,7 +2848,13 @@ function viewSettings0() {
 }
 
 const VIEWS = {home:viewHome, events:viewEvents, pay:viewPay, hcps:viewHcps, sop:viewSop, settings:viewSettings, accrual:viewAccrual, merge:viewMerge};
-function render() { renderRail(); $('#main').innerHTML = VIEWS[ui.view](); document.title = 'Sổ hợp đồng HCP'; stickTop(); }
+function render() {
+  renderRail(); let html;
+  try { html = VIEWS[ui.view](); }
+  catch (err) { console.error(err); html = `<section class="panel"><div class="empty"><b>Màn hình này bị lỗi khi hiển thị</b>Dữ liệu vẫn an toàn. Tải lại app, hoặc về Tổng quan.<small class="mono" style="display:block;margin-top:8px;opacity:.7">${esc(err?.message || String(err))}</small>
+    <div class="actions" style="justify-content:center;margin-top:14px"><button class="btn" data-act="nav" data-v="home">Về Tổng quan</button><button class="btn primary" onclick="location.reload()">Tải lại</button></div></div></section>`; }
+  $('#main').innerHTML = html; document.title = 'Sổ hợp đồng HCP'; stickTop(); afterRender();
+}
 
 /* ================= modals ================= */
 const modals = [];
@@ -3369,18 +3459,18 @@ async function fetchRow(uid, withTemplate) {
   if (need) { const t = await sync.client.from('app_state').select('template').eq('user_id', uid).maybeSingle(); if (t.error) throw t.error; data.template = t.data?.template || null; }
   return data;
 }
-function setSync(st, err = '') { sync.status = st; sync.err = err; renderRail(); const box = document.getElementById('acct-box'); if (box) box.innerHTML = acctHtml(); }
+function setSync(st, err = '') { sync.status = st; sync.err = err; renderRail(); const box = document.getElementById('acct-box'); if (box) box.innerHTML = acctHtml(); syncFx(); if (sync.user && st !== 'signedout') liveOn(); }
 function schedulePush(ms = 1200) { if (!sync.user) return; clearTimeout(sync.timer); sync.timer = setTimeout(() => push(), ms); }
 async function syncInit() {
   if (!SYNC_ON) return;
   renderRail();
-  try { await loadScript(LIBS.supa); sync.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}}); }
+  try { await loadScript(LIBS.supa); splashStep(35, 'Đang đăng nhập…'); sync.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}}); }
   catch (e) { setSync('error', 'Không tải được thư viện đăng nhập.'); return; }
   sync.client.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY') { setTimeout(() => openAccount('newpass'), 0); }
     const u = session?.user || null;
     if (u) { if (u.id !== sync.user?.id) { sync.user = u; setTimeout(() => pull(), 0); } }
-    else { sync.user = null; setSync('signedout'); if (event === 'INITIAL_SESSION' && isEmptyState(state) && !modals.length) setTimeout(() => openAccount(), 0); }
+    else { sync.user = null; liveOff(); setSync('signedout'); if (event === 'INITIAL_SESSION' && isEmptyState(state) && !modals.length) setTimeout(() => openAccount(), 0); }
   });
 }
 let pulling = null;
@@ -3432,7 +3522,7 @@ async function push(force) {
     const {data:res, error} = await sync.client.from('app_state').upsert(payload).select('updated_at').single();
     if (error) throw error;
     state.ownerId = uid; state.syncedAt = res.updated_at; state.pending = false; sync.tplDirty = false; sync.at = Date.now();
-    persistLocal(); setSync('synced');
+    persistLocal(); setSync('synced'); liveSaved(res.updated_at);
   } catch (err) { setSync(navigator.onLine === false ? 'offline' : 'error', err?.message || String(err)); }
   finally { sync.pushing = false; if (sync.again) { sync.again = false; schedulePush(300); } }
 }
@@ -3517,7 +3607,7 @@ async function authSubmit() {
 async function signOut() {
   if (state.pending) { await push(); if (state.pending) { toast('Còn thay đổi chưa lưu lên tài khoản. Kiểm tra mạng rồi thử lại.', {kind:'err'}); return; } }
   try { await sync.client.auth.signOut(); } catch (e) {}
-  acForget(); hsForget(); RULES = null; saveRulesLocal(); teamList = null; sync.user = null; state = fresh(); template = null; persistLocal(); persistTemplate(); undoSnap = null; shared = {at:null, by:'', has:false, err:''}; persistShared();
+  liveOff(); autoBk = null; acForget(); hsForget(); RULES = null; saveRulesLocal(); teamList = null; sync.user = null; state = fresh(); template = null; persistLocal(); persistTemplate(); undoSnap = null; shared = {at:null, by:'', has:false, err:''}; persistShared();
   while (modals.length) closeModal(); setSync('signedout'); go('home'); toast('Đã đăng xuất và xoá dữ liệu khỏi máy này.');
 }
 function syncRefresh() {
@@ -3558,7 +3648,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.26.4';
+const APP_VER = '2026.12.27.1';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -6633,7 +6723,7 @@ function busy(msg) {
 
 /* ================= actions ================= */
 const ACT = {
-  nav: t => go(t.dataset.v),
+  nav: t => swapView(() => go(t.dataset.v)),
   close: () => closeModal(),
   pick: t => pickFile(t.dataset.f),
   'mg-pick': () => pickFile('f-mg'),
@@ -6815,6 +6905,8 @@ const ACT = {
   'auth-submit': () => authSubmit(),
   'sign-out': () => signOut(),
   'sync-now': () => { if (state.pending) push(); else pull(); },
+  'bk-auto-load': () => loadAutoBackups(),
+  'bk-auto-restore': t => restoreAutoBackup(t.dataset.id),
   'sync-upload': () => { closeModal(); state.ownerId = sync.user.id; state.syncedAt = null; sync.tplDirty = !!template; push(true).then(() => toast('Đã đưa dữ liệu lên tài khoản.')); },
   'sync-fresh': () => { closeModal(); state = fresh(); state.ownerId = sync.user.id; persistLocal(); sync.tplDirty = !!template; push(true).then(() => render()); },
   'sync-use-cloud': () => { closeModal(); if (conflictRow) adopt(conflictRow); conflictRow = null; toast('Đã dùng bản trên tài khoản.'); },
@@ -6920,6 +7012,164 @@ loadAgTplLocal(); loadRulesLocal();
 $('#f-restore').addEventListener('change', e => { const f = e.target.files[0]; if (f) onRestoreFile(f); });
 window.addEventListener('storage', e => { if (e.key === STORE_KEY && e.newValue) { try { state = {...fresh(), ...JSON.parse(e.newValue)}; render(); } catch (_) {} } });
 
+
+/* ================= Hiệu ứng (kiểu Transitions.dev / EvilCharts) + tiện ích chung lấy từ app FC ================= */
+const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Chuyển trang mượt: View Transitions khi trình duyệt có, không thì nội dung hiện dần
+function swapView(fn) {
+  ui.animate = true;
+  if (document.startViewTransition && !RM() && !modals.length) { try { document.startViewTransition(() => fn()); return; } catch (e) {} }
+  fn(); const m = $('#main'); if (m && !RM()) { m.classList.remove('vin'); void m.offsetWidth; m.classList.add('vin'); }
+}
+// mở trang bằng menu: chuyển cảnh mượt; các chỗ khác gọi go() vẫn vẽ ngay (không đợi khung hình sau)
+// Số ở ô tổng quan đếm lên khi vừa mở trang
+function countUp(root = document) {
+  if (RM()) return;
+  root.querySelectorAll('.t-n').forEach(el => {
+    const tn = [...el.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.textContent)); if (!tn) return;
+    const txt = tn.textContent.trim(), to = parseFloat(txt.replace(',', '.')); if (!isFinite(to) || to === 0) return;
+    const dec = (txt.split(/[.,]/)[1] || '').length, t0 = performance.now(), D = 750;
+    const step = t => { const p = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - p, 3); tn.textContent = (to * e).toFixed(dec); if (p < 1) requestAnimationFrame(step); else tn.textContent = txt; };
+    tn.textContent = (0).toFixed(dec); requestAnimationFrame(step);
+  });
+}
+function afterRender() {
+  if (!ui.animate) return; ui.animate = false;
+  countUp($('#main'));
+  $('#main').querySelectorAll('.anim').forEach(el => { el.classList.remove('go'); void el.getBoundingClientRect(); el.classList.add('go'); });
+}
+
+/* ---- Biểu đồ chi trả theo tháng (Tổng quan) ---- */
+function payChartData(n = 6) {
+  const t = today(), {y, m} = isoParts(t), months = [];
+  for (let i = n - 1; i >= 0; i--) { const d = new Date(Date.UTC(y, m - 1 - i, 1)); months.push(d.toISOString().slice(0, 7)); }
+  const live = state.engs.filter(e => !e.cancelled), sum = (k, mo) => live.filter(e => String(e[k] || '').slice(0, 7) === mo).reduce((a, e) => a + (+e.fee || 0), 0);
+  const evN = mo => state.events.filter(ev => String(ev.date || '').slice(0, 7) === mo).length;
+  return months.map(mo => ({mo, paid:sum('paidAt', mo), sent:sum('sentAt', mo), ev:evN(mo)}));
+}
+function smoothPath(pts) {
+  if (pts.length < 2) return '';
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], cx = (x0 + x1) / 2; d += ` C${cx},${y0} ${cx},${y1} ${x1},${y1}`; }
+  return d;
+}
+function payChartHtml() {
+  const D = payChartData(); if (!D.some(x => x.paid || x.sent)) return '';
+  const W = 640, H = 190, L = 8, R = 8, T = 18, B = 26, max = Math.max(...D.flatMap(x => [x.paid, x.sent]), 1) * 1.15;
+  const X = i => L + i * (W - L - R) / (D.length - 1), Y = v => T + (1 - v / max) * (H - T - B);
+  const ser = k => D.map((x, i) => [X(i), Y(x[k])]), line = k => smoothPath(ser(k)), area = k => `${line(k)} L${X(D.length - 1)},${H - B} L${X(0)},${H - B} Z`;
+  const mo = s => `T${+s.slice(5)}`, tot = k => D.reduce((a, x) => a + x[k], 0);
+  return `<section class="panel pc-panel"><div class="panel-h"><h2>Chi trả 6 tháng</h2><div class="pc-leg"><span class="pc-k paid">Đã chi <b>${trU(tot('paid'))}</b></span><span class="pc-k sent">Đã gửi admin <b>${trU(tot('sent'))}</b></span></div></div>
+    <div class="pchart anim"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Chi trả 6 tháng gần nhất">
+      <defs><linearGradient id="pcg-paid" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".32"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient>
+        <linearGradient id="pcg-sent" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#d97706" stop-opacity=".18"/><stop offset="1" stop-color="#d97706" stop-opacity="0"/></linearGradient>
+        <filter id="pc-glow" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      ${[0, .5, 1].map(f => `<line class="pc-grid" x1="${L}" x2="${W - R}" y1="${T + f * (H - T - B)}" y2="${T + f * (H - T - B)}"/>`).join('')}
+      <path class="pc-area sent" d="${area('sent')}" fill="url(#pcg-sent)"/><path class="pc-area paid" d="${area('paid')}" fill="url(#pcg-paid)"/>
+      <path class="pc-line sent" d="${line('sent')}" pathLength="1"/><path class="pc-line paid" d="${line('paid')}" pathLength="1" filter="url(#pc-glow)"/>
+    </svg>
+    <div class="pc-pts">${D.map((x, i) => `<button class="pc-pt" style="left:${X(i) / W * 100}%" data-tip="${esc(`Tháng ${+x.mo.slice(5)}/${x.mo.slice(0, 4)}\nĐã chi: ${fmtVND(x.paid)} VND\nĐã gửi admin: ${fmtVND(x.sent)} VND\n${x.ev} sự kiện`)}" aria-label="Tháng ${+x.mo.slice(5)}: đã chi ${fmtVND(x.paid)}, đã gửi ${fmtVND(x.sent)}">
+      <i class="paid" style="--y:${(Y(x.paid) / H).toFixed(4)}"></i><i class="sent" style="--y:${(Y(x.sent) / H).toFixed(4)}"></i><span>${mo(x.mo)}</span></button>`).join('')}</div>
+    <div class="pc-tip" hidden></div></div></section>`;
+}
+function pcTip(btn) {
+  const box = btn.closest('.pchart'), tip = box?.querySelector('.pc-tip'); if (!tip) return;
+  box.querySelectorAll('.pc-pt.on').forEach(b => b.classList.remove('on')); btn.classList.add('on');
+  const [h, ...rows] = btn.dataset.tip.split('\n'); tip.innerHTML = `<b>${esc(h)}</b>${rows.map(r => `<span>${esc(r)}</span>`).join('')}`; tip.hidden = false;
+  const bx = box.getBoundingClientRect(), r = btn.getBoundingClientRect(), w = tip.offsetWidth; tip.style.left = Math.max(4, Math.min(bx.width - w - 4, r.left - bx.left + r.width / 2 - w / 2)) + 'px';
+}
+document.addEventListener('pointerover', e => { const b = e.target.closest?.('.pc-pt'); if (b && e.pointerType === 'mouse') pcTip(b); });
+document.addEventListener('pointerout', e => { const b = e.target.closest?.('.pc-pt'); if (b && e.pointerType === 'mouse' && !b.contains(e.relatedTarget)) { const box = b.closest('.pchart'); box?.querySelector('.pc-tip')?.setAttribute('hidden', ''); b.classList.remove('on'); } });
+document.addEventListener('click', e => { const b = e.target.closest?.('.pc-pt'); if (b) pcTip(b); else document.querySelectorAll('.pc-tip:not([hidden])').forEach(t => { t.hidden = true; t.closest('.pchart')?.querySelector('.pc-pt.on')?.classList.remove('on'); }); });
+
+/* ---- Màn hình chờ lần đầu mở trên máy mới (đã đăng nhập, chưa có dữ liệu trong máy) ---- */
+const hasSession = () => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch (e) { return false; } };
+const splash = {el:null, t1:0, t2:0};
+function splashShow() {
+  if (!SYNC_ON || !isEmptyState(state) || !hasSession()) return;
+  const el = splash.el = document.createElement('div'); el.className = 'splash'; el.setAttribute('role', 'status');
+  el.innerHTML = `<div class="sp-card"><img src="icon.svg" alt="" width="64" height="64"><b>Sổ hợp đồng HCP</b>
+    <div class="sp-dots"><i></i><i></i><i></i><i></i></div><div class="sp-bar"><span style="width:12%"></span></div><p class="sp-msg">Đang kết nối…</p><button class="btn sm" hidden type="button">Tải lại</button></div>`;
+  el.querySelector('button').onclick = () => location.reload();
+  document.body.appendChild(el);
+  splash.t1 = setTimeout(() => splashStep(null, 'Mạng đang chậm, vẫn đang tải…'), 8000);
+  splash.t2 = setTimeout(() => { if (splash.el) splash.el.querySelector('button').hidden = false; }, 20000);
+}
+function splashStep(pct, msg) { const el = splash.el; if (!el) return; if (pct != null) el.querySelector('.sp-bar span').style.width = pct + '%'; if (msg) el.querySelector('.sp-msg').textContent = msg; }
+function splashHide() {
+  const el = splash.el; if (!el) return; splash.el = null; clearTimeout(splash.t1); clearTimeout(splash.t2);
+  el.querySelector('.sp-bar span').style.width = '100%'; el.classList.add('out'); setTimeout(() => el.remove(), 320);
+}
+
+/* ---- Thanh mỏng trên đầu trang khi đang đồng bộ, dải báo khi lưu lỗi ---- */
+function syncFx() {
+  const h = document.documentElement, st = sync.status;
+  h.classList.toggle('syncing', st === 'loading' || st === 'saving');
+  if (st === 'loading') splashStep(sync.user ? 60 : 30, sync.user ? 'Đang tải dữ liệu…' : null);
+  if (['synced', 'signedout', 'error', 'offline', 'conflict', 'off'].includes(st)) splashHide();
+  let bar = $('#save-err'); const bad = (st === 'error' || st === 'offline') && state.pending && sync.user;
+  if (bad && !bar) { bar = document.createElement('div'); bar.id = 'save-err'; bar.setAttribute('role', 'alert'); document.body.appendChild(bar); }
+  if (bar) { if (!bad) bar.remove(); else bar.innerHTML = `<span>${st === 'offline' ? 'Mất mạng: thay đổi đang giữ trong máy, có mạng sẽ tự lưu lên tài khoản.' : 'Chưa lưu được lên tài khoản. App tự thử lại mỗi 30 giây.'}</span><button class="btn sm" data-act="sync-now">Thử lại</button>`; }
+}
+setInterval(() => { if (sync.user && state.pending && sync.status === 'error' && navigator.onLine !== false && !sync.pushing) push(); }, 30000);
+
+/* ---- Đồng bộ tức thì giữa các máy: máy vừa lưu báo qua Supabase Realtime (chỉ gửi mốc giờ, không gửi dữ liệu) ---- */
+const DEV_ID = Math.random().toString(36).slice(2, 10);
+const liveSync = {ch:null, uid:null, dirty:false};
+function liveOn() {
+  const uid = sync.user?.id; if (!sync.client || !uid || liveSync.uid === uid) return;
+  liveOff(); liveSync.uid = uid;
+  try {
+    liveSync.ch = sync.client.channel('hcp-sync-' + uid, {config:{broadcast:{self:false}}})
+      .on('broadcast', {event:'saved'}, ({payload}) => { if (!payload || payload.dev === DEV_ID || sameTime(payload.at, state.syncedAt)) return; liveSync.dirty = true; liveApply(); })
+      .subscribe();
+  } catch (e) { liveSync.ch = null; }
+}
+function liveOff() { if (liveSync.ch) { try { sync.client.removeChannel(liveSync.ch); } catch (e) {} } liveSync.ch = null; liveSync.uid = null; liveSync.dirty = false; }
+const typing = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'sop-q' && a.id !== 'hcp-q'; };
+function liveApply() {
+  if (!liveSync.dirty || !sync.user || sync.pushing || pulling || sync.status === 'conflict') return;
+  if (modals.length || typing() || document.visibilityState !== 'visible') return;
+  liveSync.dirty = false; const before = state.syncedAt, y = scrollY;
+  pull().then(() => { if (state.syncedAt !== before) { scrollTo(0, y); toast('Đã cập nhật thay đổi từ thiết bị khác.'); } });
+}
+setInterval(liveApply, 2500);
+function liveSaved(at) { try { liveSync.ch?.send({type:'broadcast', event:'saved', payload:{at, dev:DEV_ID}}); } catch (e) {} }
+
+/* ---- Bản sao lưu tự động mỗi đêm (23:30, giữ 30 ngày) ---- */
+let autoBk = null;
+async function loadAutoBackups() {
+  if (!sync.user) return;
+  autoBk = {loading:true, list:[]}; refreshAutoBk();
+  const {data, error} = await sync.client.from('app_state_backup').select('id, created_at, state_at, data').eq('user_id', sync.user.id).order('created_at', {ascending:false}).limit(30);
+  autoBk = error ? {err:error.message, list:[]} : {list:data || []}; refreshAutoBk();
+}
+function autoBkHtml() {
+  if (!SYNC_ON || !sync.user) return '';
+  const b = autoBk;
+  const body = !b ? `<button class="btn sm" data-act="bk-auto-load">Xem các bản sao lưu</button>`
+    : b.loading ? '<div class="skel" style="height:44px"></div><div class="skel" style="height:44px"></div>'
+    : b.err ? `<div class="callout warn">${esc(b.err)}</div>`
+    : !b.list.length ? '<p class="muted small" style="margin:0">Chưa có bản nào. Bản đầu tiên được chụp tối nay lúc 23:30.</p>'
+    : `<div class="bk-list">${b.list.map(x => `<div class="bk-r"><div><b>${esc(new Date(x.created_at).toLocaleString('vi-VN', {hour:'2-digit', minute:'2-digit', day:'2-digit', month:'2-digit', year:'numeric'}))}</b><small>${esc(countsOf(x.data))}${x.state_at ? ` · dữ liệu sửa lúc ${esc(new Date(x.state_at).toLocaleString('vi-VN', {hour:'2-digit', minute:'2-digit', day:'2-digit', month:'2-digit'}))}` : ''}</small></div>
+        <button class="btn sm" data-act="bk-auto-restore" data-id="${x.id}" data-confirm="Bấm lần nữa: thay toàn bộ dữ liệu hiện tại">Khôi phục</button></div>`).join('')}</div>`;
+  return `<section class="panel" id="bk-auto"><div class="panel-h"><h2>Sao lưu tự động</h2><span class="muted small">Mỗi đêm 23:30 · giữ 30 ngày</span></div><div class="panel-b stack">
+    <p class="hint" style="margin:0">Máy chủ tự chụp lại dữ liệu tài khoản mỗi đêm (chỉ khi có thay đổi). Lỡ xoá nhầm thì chọn một bản để khôi phục.</p>${body}</div></section>`;
+}
+function refreshAutoBk() { const el = $('#bk-auto'); if (el) el.outerHTML = autoBkHtml(); }
+async function restoreAutoBackup(id) {
+  const x = autoBk?.list?.find(b => String(b.id) === String(id)); if (!x) return;
+  const f = fresh(), d = x.data || {};
+  checkpoint();
+  state = {...f, ...d, settings:{...f.settings, ...(d.settings || {})}, ownerId:sync.user.id, syncedAt:state.syncedAt, pending:true};
+  persistLocal(); render(); await push(true);
+  toast(`Đã khôi phục bản ${new Date(x.created_at).toLocaleString('vi-VN')}.`, {action:'Hoàn tác', onAction:() => undo()});
+}
+
+/* ---- Mở được khi mất mạng ---- */
+if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+splashShow();
 render();
 acRestore();
 mgRestore();

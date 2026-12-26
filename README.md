@@ -3,6 +3,24 @@
 App web một trang để làm hợp đồng Speaker Agreement và file Yêu cầu thanh toán HCP.
 
 
+## Hiệu ứng + tiện ích chung từ app FC (27/12/2026)
+- Chuyển trang bằng menu mượt (View Transitions), số ở Tổng quan đếm lên, nút nhún khi bấm; điện thoại: thanh đầu và thanh tab đáy kính mờ. Máy bật "giảm chuyển động" thì tắt hết.
+- Tổng quan: biểu đồ Chi trả 6 tháng (Đã chi / Đã gửi admin), vẽ dần, chạm điểm để xem số.
+- Mở lần đầu trên máy mới (đã đăng nhập): màn hình chờ có thanh tiến độ; quá 8 giây báo mạng chậm, quá 20 giây có nút Tải lại. Đang đồng bộ: vạch mỏng chạy trên đầu trang.
+- Màn hình lỗi khi vẽ: báo lỗi + nút Tải lại / Về Tổng quan, không trắng trang.
+- Lưu lên tài khoản lỗi: dải đỏ + nút Thử lại, tự thử lại mỗi 30 giây và khi có mạng.
+- Đồng bộ tức thì giữa các máy: máy vừa lưu báo qua Supabase Realtime Broadcast (kênh `hcp-sync-<user id>`, chỉ gửi mốc giờ, không gửi dữ liệu); máy kia tự tải bản mới khi không đang gõ / mở hộp thoại.
+- Sao lưu tự động mỗi đêm 23:30 (pg_cron `hcp-nightly-backup`, bảng `app_state_backup`, giữ 30 ngày, chỉ chụp khi có thay đổi). Cài đặt → Sao lưu tự động: xem và khôi phục.
+- `sw.js`: mở được khi mất mạng (trang app lấy mạng trước, thư viện / font lưu lại).
+
+```sql
+create extension if not exists pg_cron;
+create table public.app_state_backup (id bigint generated always as identity primary key, user_id uuid not null references auth.users(id) on delete cascade, data jsonb not null, state_at timestamptz, created_at timestamptz not null default now());
+alter table public.app_state_backup enable row level security;
+create policy "own backups read" on public.app_state_backup for select to authenticated using (user_id = auth.uid());
+-- hàm public.backup_app_state() (security definer) + select cron.schedule('hcp-nightly-backup', '30 16 * * *', 'select public.backup_app_state()');
+```
+
 ## Trợ lý event (20/12/2026)
 - Trang sự kiện có **hành trình theo chặng** (kế hoạch → duyệt → hợp đồng → ngày diễn ra → đóng sự kiện → thanh toán), mỗi chặng 1 checklist; việc app tự biết thì tự đánh dấu.
 - Form sự kiện thêm loại hoạt động, bữa ăn, ngân sách bữa ăn, "2 GM", hybrid, Business Discussion, Tài trợ bệnh viện; app kiểm tra qui định ngay khi nhập.
