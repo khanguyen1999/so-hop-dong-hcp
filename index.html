@@ -96,7 +96,7 @@ main{min-width:0;padding-block:8px 120px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 @media (max-width:900px){
   .shell{grid-template-columns:minmax(0,1fr);gap:14px}
-  .rail{position:sticky;top:env(safe-area-inset-top,0px);height:auto;flex-direction:row;align-items:center;gap:10px;padding:8px;border-radius:12px;z-index:30;overflow-x:auto;box-shadow:var(--shadow)}
+  .rail{position:sticky;top:env(safe-area-inset-top,0px);height:auto;flex-direction:row;align-items:center;gap:10px;padding:8px;border-radius:12px;z-index:30;overflow-x:auto}
   .brand span,.brand b{display:none}
   .nav{flex-direction:row;gap:2px}
   .nav a{white-space:nowrap;padding:8px 10px}
@@ -293,7 +293,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .set-toc a:hover{color:var(--accent);border-color:var(--accent)}
 @media (max-width:640px){.set-toc{position:static;margin-inline:-16px;padding-inline:16px}}
 .dd{position:relative}.dd>summary{list-style:none}.dd>summary::-webkit-details-marker{display:none}
-.dd-m{position:absolute;right:0;top:calc(100% + 6px);z-index:40;display:grid;min-width:240px;padding:4px;background:var(--surface);border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow)}
+.dd-m{position:absolute;right:0;top:calc(100% + 6px);z-index:40;display:grid;min-width:240px;padding:4px;background:var(--surface);border:1px solid var(--line-strong);border-radius:12px}
 .dd-m .btn{justify-content:flex-start;border:0;background:none;width:100%;box-shadow:none}.dd-m .btn:hover{background:var(--surface-2)}
 @media (max-width:640px){.dd-m{left:0;right:auto}}
 details.panel>summary{list-style:none;cursor:pointer}details.panel>summary::-webkit-details-marker{display:none}
@@ -884,20 +884,61 @@ body{font-size:14.5px;font-feature-settings:normal;font-variant-numeric:tabular-
 .sop-bar{display:grid;gap:10px;position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0 8px}
 .sop-bar .search{max-width:560px}
 .sop-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-.sop-tabs button{flex:none;border:1px solid transparent;border-radius:999px;background:var(--surface);color:var(--muted);padding:7px 14px;font:inherit;font-size:13.5px;font-weight:500;cursor:pointer}
-.sop-tabs button[aria-selected="true"]{border:1.5px solid var(--accent);color:var(--accent);font-weight:600}
-.sop-keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
-.sop-key{background:var(--surface-2);border-radius:16px;padding:12px 14px;display:grid;gap:2px}
-.sop,.sop>*,.sop-key{min-width:0}.sop-key .linkbtn{white-space:normal;text-align:left}.sop-key b{overflow-wrap:break-word}
-.sop-key span{font-size:13px;color:var(--muted)}.sop-key b{font-size:15.5px;font-weight:600;line-height:1.35}.sop-key .linkbtn{justify-self:start;font-size:12px;margin-top:2px}
-.sop-sec{padding:18px 22px}.sop-sec h3{margin:0 0 8px;font-size:16px;font-weight:600}
-.sop-sec ul{margin:0;padding-left:20px;display:grid;gap:6px}.sop-sec li{line-height:1.5}
-.sop-src{margin:10px 0 0;font-size:12px;color:var(--muted-2)}
-.sop-crumb{font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.sop-tabs button{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;border-radius:999px;background:var(--surface);color:var(--muted);padding:7px 13px;font:inherit;font-size:13.5px;font-weight:500;cursor:pointer}
+.sop-tabs button svg,.sop-crumb svg,.sop-key .linkbtn svg{width:15px;height:15px;flex:none}
+.sop-tabs button[aria-selected="true"]{border:1.5px solid var(--accent);color:var(--accent);font-weight:600;background:var(--accent-soft,var(--surface))}
+.sop,.sop>*,.sop-key,.sop-card{min-width:0}
+.sop-hero{background:var(--surface);border-radius:20px;padding:18px 20px;display:grid;gap:12px}
+.sop-hh{display:flex;gap:12px;align-items:flex-start}.sop-hh h2{padding-top:8px}.sop-hh h2{margin:0;font-size:18px;font-weight:650}.sop-hh .hs-sub{margin:3px 0 0}.sop-hh>.linkbtn{margin-left:auto;font-size:13px;white-space:nowrap}
+.sop-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft,#e6f4ec);color:var(--accent)}.sop-ic svg{width:22px;height:22px}
+.sop-kt{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-2)}
+.sop-keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.sop-key{--kc:var(--muted-2);background:var(--surface-2);border-radius:14px;padding:12px 14px 12px 16px;display:grid;gap:3px;align-content:start;position:relative;overflow:hidden}
+.sop-key::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--kc)}
+.sop-key>span{font-size:12.5px;color:var(--muted);line-height:1.35}
+.sop-big{font-size:21px;font-weight:700;line-height:1.2;color:var(--kc);font-variant-numeric:tabular-nums;overflow-wrap:break-word}
+.sop-mid{font-size:14.5px;font-weight:600;line-height:1.35;overflow-wrap:break-word}
+.sop-key small{font-size:12.5px;color:var(--ink);line-height:1.4;opacity:.85;overflow-wrap:anywhere}
+.sop-key .linkbtn{justify-self:start;font-size:12px;margin-top:4px;display:inline-flex;gap:5px;align-items:center;white-space:normal;text-align:left}
+.sop-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}.sop-chips span{background:var(--surface);border-radius:8px;padding:3px 8px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.t-time{--kc:#2563eb}.t-money{--kc:#b45309}.t-ppl{--kc:#7c3aed}.t-crit{--kc:#dc2626}.t-warn{--kc:#d97706}.t-info{--kc:#0891b2}.t-pur{--kc:#7c3aed}
+.sop-dec{display:grid;gap:8px}
+.dec-r{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;background:var(--surface-2);border-radius:12px;padding:10px 12px}
+.dec-k{font-size:14px;line-height:1.4}.dec-v{--kc:var(--muted);font-size:13.5px;font-weight:600;line-height:1.4;color:var(--kc);background:color-mix(in srgb,var(--kc) 11%,var(--surface));border-radius:10px;padding:7px 10px}
+.sop-ar{color:var(--accent);font-weight:700}
+.sop-road{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.sop-road button{flex:none;display:inline-flex;gap:7px;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px 5px 5px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+.sop-road button span{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+.sop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.sop-grid.tl{grid-template-columns:1fr;gap:0;position:relative;padding-left:16px}
+.sop-grid.tl::before{content:"";position:absolute;left:30px;top:18px;bottom:18px;width:2px;background:var(--line)}
+.sop-card{background:var(--surface);border-radius:18px;padding:16px 18px;display:grid;gap:10px;scroll-margin-top:140px}
+.sop-card.wide{grid-column:1/-1}.sop-card.warn{background:color-mix(in srgb,#f59e0b 9%,var(--surface))}
+.sop-grid.tl .sop-card{background:transparent;padding:10px 0 14px 0}.sop-grid.tl .sop-card .sop-l{background:var(--surface);border-radius:16px;padding:12px 14px;margin-left:40px}
+.sop-grid.tl .sop-more,.sop-grid.tl .sop-src{margin-left:40px}
+.sop-ch{display:flex;gap:10px;align-items:center}.sop-ch h3{margin:0;font-size:15.5px;font-weight:650;line-height:1.35}
+.sop-step{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:700;font-size:14px;position:relative;z-index:1;box-shadow:0 0 0 4px var(--bg)}
+.sop-step.w{background:#f59e0b;box-shadow:none}
+.sop-l{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sop-i{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;line-height:1.5;font-size:14.5px}
+.sop-dot{width:18px;height:18px;display:grid;place-items:center;font-size:11px;font-weight:800;border-radius:50%;margin-top:2px}
+.sop-dot:empty::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--muted-2)}
+.sop-dot.no{background:#fee2e2;color:#dc2626}.sop-dot.must{background:#fef3c7;color:#b45309}
+.sop-i.step .sop-dot{background:var(--accent-soft,#e6f4ec);color:var(--accent);font-size:11.5px}
+.sop-lab{font-weight:650}.sop-n{font-weight:700;color:var(--accent);white-space:nowrap}
+.sop-more{justify-self:start;font-size:13px}
+.sop-tier{overflow-x:auto}.sop-tier table{width:100%;border-collapse:collapse;font-size:14px}
+.sop-tier th{text-align:right;font-size:12px;font-weight:600;color:var(--muted);padding:6px 10px;border-bottom:1px solid var(--line)}.sop-tier th:first-child{text-align:left}
+.sop-tier td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.sop-tier td:first-child{text-align:left;white-space:normal;padding-left:22px}
+.sop-tier tr.g td{background:var(--surface-2);font-weight:650;padding-left:10px;text-align:left}.sop-tier tr.solo td:first-child{padding-left:10px;font-weight:650}
+.sop-tier td.mono{font-weight:600;color:var(--accent)}
+.sop-src{margin:0;font-size:12px;color:var(--muted-2)}
+.sop-crumb{font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}.sop-crumb .linkbtn{display:inline-flex;gap:5px;align-items:center}
+.sop-legend{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;color:var(--muted);margin:2px 4px}.sop-legend .sop-dot{display:inline-grid;margin:0}
 .sop mark{background:#fde68a;color:inherit;border-radius:3px;padding:0 1px}
 .tool-seg{margin-bottom:14px}.tool-seg button{display:inline-flex;align-items:center;gap:7px}.tool-seg svg{width:16px;height:16px}
 @media (max-width:640px){.tool-seg{display:flex}.tool-seg button{flex:1;justify-content:center}}
-@media (max-width:640px){.sop-sec{padding:14px 16px}.sop-keys{grid-template-columns:1fr}.sop-key b{font-size:14px}.sop-bar{top:calc(56px + env(safe-area-inset-top,0px))}}
+@media (max-width:640px){.sop-hero{padding:16px}.sop-keys{grid-template-columns:1fr 1fr;gap:8px}.sop-key{padding:10px 11px 10px 14px}.sop-big{font-size:18px}.sop-mid{font-size:13.5px}.sop-chips span{font-size:12.5px}.sop-hh .hs-sub{font-size:13.5px}.sop-grid{grid-template-columns:1fr}.sop-card{padding:14px 15px}.dec-r{grid-template-columns:1fr;gap:6px}.dec-r>.sop-ar{display:none}.sop-bar{top:calc(56px + env(safe-area-inset-top,0px))}.sop-grid.tl{padding-left:0}.sop-grid.tl::before{left:14px}.sop-grid.tl .sop-card .sop-l,.sop-grid.tl .sop-more,.sop-grid.tl .sop-src{margin-left:0}.sop-i{font-size:14px}}
 </style>
 </head>
 <body>
@@ -3489,7 +3530,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.22.1';
+const APP_VER = '2026.12.26.1';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -5980,11 +6021,74 @@ function sopTabs() {
   return [{id:'keys', title:'Con số cần nhớ', summary:'Các hạn mức, ngưỡng, hạn chót quan trọng của mọi tab. Bấm tên tab để xem chi tiết.', all:keys}, ...tabs];
 }
 const sopHi = (txt, q) => { const s = esc(txt); if (!q) return s; const n = norm(txt), i = n.indexOf(q); return i < 0 ? s : esc(txt.slice(0, i)) + '<mark>' + esc(txt.slice(i, i + q.length)) + '</mark>' + esc(txt.slice(i + q.length)); };
+/* Trình bày SOP: chỉ đổi cách hiển thị, giữ nguyên câu chữ trong bộ qui định (tô đậm con số, nhãn, dấu →, ý cấm / bắt buộc, bước đánh số) */
+const SOP_IC = {
+  keys:'<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
+  'event-types':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  veeva:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  changes:'<path d="M20 11a8 8 0 0 0-14.9-3M4 13a8 8 0 0 0 14.9 3"/><path d="M4 4v4h4M20 20v-4h-4"/>',
+  'hcp-rules':'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
+  'hcp-contract':'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 14h8M8 18h5"/>',
+  meals:'<path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 21V3c-2 1-3.5 3.5-3.5 7H17"/>',
+  concur:'<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+  sponsor:'<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M10 10h4"/>'
+};
+const sopIc = id => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SOP_IC[id] || SOP_IC.keys}</svg>`;
+const SOP_UNIT = '(?:đ|tr\\b|triệu|HCP|người|ngày|tiếng|giờ|phút|MB|lần|tháng|năm|ảnh|slide|lon|chai|cấp|k\\b|h\\b|%)';
+const SOP_NUM = new RegExp(`(?:(?:≤|≥|&lt;|&gt;)\\s?\\d[\\d.,]*(?:\\s?[–-]\\s?\\d[\\d.,]*)?(?:\\s?${SOP_UNIT})?|\\d[\\d.,]*(?:\\s?[–-]\\s?\\d[\\d.,]*)?\\s?${SOP_UNIT})`, 'g');
+function sopRich(txt) {
+  let s = esc(txt);
+  const lab = s.match(/^([^:]{2,40}):\s/); let head = '';
+  if (lab && !/http/.test(lab[1]) && (lab[1].split('(').length === lab[1].split(')').length)) { head = `<b class="sop-lab">${lab[1]}:</b> `; s = s.slice(lab[0].length); }
+  s = s.replace(SOP_NUM, m => `<b class="sop-n">${m}</b>`).replace(/\s?→\s?/g, ' <span class="sop-ar">→</span> ');
+  return head + s;
+}
+function sopKind(txt) { return /^\d+\.\s/.test(txt) ? 'step' : /^(Cấm\b|Không (?!thấy|kịp|cần|giới hạn|có\b|bắt buộc|phải))/.test(txt) ? 'no' : /^(Phải|Bắt buộc|Chỉ)\b/.test(txt) ? 'must' : ''; }
+function sopItem(txt) {
+  const k = sopKind(txt);
+  if (k === 'step') { const [, n, rest] = txt.match(/^(\d+)\.\s(.*)$/); return `<li class="sop-i step"><span class="sop-dot">${n}</span><span>${sopRich(rest)}</span></li>`; }
+  const mark = k === 'no' ? '<span class="sop-dot no" title="Không được">✕</span>' : k === 'must' ? '<span class="sop-dot must" title="Bắt buộc / giới hạn">!</span>' : '<span class="sop-dot"></span>';
+  return `<li class="sop-i ${k}">${mark}<span>${sopRich(txt)}</span></li>`;
+}
+function sopTone(v) { return /recall/i.test(v) ? 'crit' : /tạo event mới/i.test(v) ? 'pur' : /email bs/i.test(v) ? 'info' : /email/i.test(v) ? 'warn' : /ngày|tiếng|giờ|tháng|phút|trước|sau khi/i.test(v) ? 'time' : /\d\s?(đ|tr|triệu|k)\b|\d\.\d{3}/.test(v) ? 'money' : /HCP|người|lần/.test(v) ? 'ppl' : ''; }
+function sopKey(k, tab) {
+  const v = k.v, tone = sopTone(v);
+  let val;
+  const parts = v.includes(' · ') ? v.split(' · ') : v.split(' / ').length > 1 && v.split(' / ').every(x => /\d/.test(x)) ? v.split(' / ') : null;
+  if (parts) val = `<div class="sop-chips">${parts.map(x => `<span>${esc(x)}</span>`).join('')}</div>`;
+  else { const m = v.match(/^(?:(?:≤|≥|<|>|~)\s?)?\d[\d.,]*(?:\s?[–-]\s?\d[\d.,]*)?(?:\s?(?:đ|tr|triệu|HCP|người|ngày \(lịch\)|ngày|tiếng|giờ|phút|MB|lần|tháng|ký tự|k))?/);
+    val = m ? `<b class="sop-big">${esc(m[0])}</b>${v.slice(m[0].length).replace(/^[\s;,]+/, '') ? `<small>${esc(v.slice(m[0].length).replace(/^[\s;,]+/, ''))}</small>` : ''}` : `<b class="sop-mid">${esc(v)}</b>`; }
+  return `<div class="sop-key ${tone ? 't-' + tone : ''}"><span>${esc(k.k)}</span>${val}${tab ? `<button class="linkbtn" data-act="sop-tab" data-v="${k.id}">${sopIc(k.id)}${esc(k.tab)}</button>` : ''}</div>`;
+}
+// Bảng phí theo tier: mỗi đoạn "Vai trò a · b · c" thành 1 dòng; ý không đúng dạng giữ nguyên là gạch đầu dòng
+function sopTier(items) {
+  const rows = [], rest = [];
+  for (const it of items) {
+    const g = it.match(/^([^:;]{2,40}):\s(.*)$/), grp = g ? g[1] : '', body = (g ? g[2] : it).replace(/\.$/, '');
+    const segs = body.split(/;\s*/), parsed = segs.map(x => x.match(/^(.*?)\s+(\S+) · (\S+) · (\S+)$/));
+    if (parsed.every(Boolean)) parsed.forEach((m, i) => rows.push({grp:i ? '' : grp, solo:!grp, n:parsed.length, role:m[1], t:[m[2], m[3], m[4]]})); else rest.push(it);
+  }
+  if (!rows.length) return '';
+  return `<div class="sop-tier"><table><thead><tr><th>Loại hình · vai trò</th><th>T1</th><th>T2</th><th>T3</th></tr></thead><tbody>
+    ${rows.map(r => `${r.grp ? `<tr class="g"><td colspan="4">${esc(r.grp)}</td></tr>` : ''}<tr class="${r.solo ? 'solo' : ''}"><td>${esc(r.role)}</td>${r.t.map(x => `<td class="mono">${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    ${rest.length ? `<ul class="sop-l">${rest.map(sopItem).join('')}</ul>` : ''}`;
+}
+function sopSec(s, i, tabId, {tl} = {}) {
+  const key = tabId + '|' + i, open = ui.sopOpen?.has(key), items = s.items || [], MAX = 4;
+  const tier = /T1 · T2 · T3/.test(s.h) && sopTier(items);
+  const shown = tier || open ? items : items.slice(0, MAX), more = tier ? 0 : items.length - shown.length;
+  const h = tl ? s.h.replace(/^\d+\.\s*/, '') : s.h, n = tl ? s.h.match(/^(\d+)\./)?.[1] : '';
+  const warn = /lỗi|sai/i.test(s.h);
+  return `<section class="sop-card ${warn ? 'warn' : ''} ${tl ? 'tl' : ''} ${tier ? 'wide' : ''}" id="sop-s-${i}">
+    <div class="sop-ch">${n ? `<span class="sop-step">${n}</span>` : warn ? '<span class="sop-step w">!</span>' : ''}<h3>${esc(h)}</h3></div>
+    ${tier || `<ul class="sop-l">${shown.map(sopItem).join('')}</ul>`}
+    ${more > 0 || (open && items.length > MAX) ? `<button class="linkbtn sop-more" data-act="sop-more" data-v="${key}">${open ? 'Thu gọn' : `Xem thêm ${more} ý`}</button>` : ''}
+    ${s.src?.length ? `<p class="sop-src">Nguồn: ${esc(s.src.join(', '))}</p>` : ''}</section>`;
+}
 function viewSop() {
   const head = toolSwitch() + pageHead('Quy định', '');
   if (!rulesOn() || !R().sop?.tabs?.length) return head + `<section class="panel"><div class="panel-b">${rulesLockHtml('Bảng tóm tắt SOP')}</div></section>`;
   const tabs = sopTabs(), q = norm(ui.sopQ || ''), cur = tabs.find(t => t.id === ui.sopTab) || tabs[0];
-  const keyTiles = list => `<div class="sop-keys">${list.map(k => `<div class="sop-key"><span>${esc(k.k)}</span><b>${esc(k.v)}</b>${k.tab ? `<button class="linkbtn" data-act="sop-tab" data-v="${k.id}">${esc(k.tab)}</button>` : ''}</div>`).join('')}</div>`;
   let body;
   if (q) {
     const hits = [];
@@ -5992,14 +6096,26 @@ function viewSop() {
       for (const k of t.keys || []) if (norm(k.k + ' ' + k.v).includes(q)) hits.push({t, h:'Con số', items:[`${k.k}: ${k.v}`]});
       for (const s of t.sections || []) { const its = (s.items || []).filter(x => norm(x).includes(q) || norm(s.h).includes(q)); if (its.length) hits.push({t, h:s.h, items:its, src:s.src}); }
     }
-    body = hits.length ? hits.map(x => `<section class="panel sop-sec"><div class="sop-crumb"><button class="linkbtn" data-act="sop-tab" data-v="${x.t.id}">${esc(x.t.title)}</button> › ${sopHi(x.h, q)}</div><ul>${x.items.map(i => `<li>${sopHi(i, q)}</li>`).join('')}</ul></section>`).join('')
+    body = hits.length ? `<p class="muted small" style="margin:0 2px">${hits.length} kết quả</p>` + hits.map(x => `<section class="sop-card"><div class="sop-crumb"><button class="linkbtn" data-act="sop-tab" data-v="${x.t.id}">${sopIc(x.t.id)}${esc(x.t.title)}</button> › ${sopHi(x.h, q)}</div><ul class="sop-l">${x.items.map(i => `<li class="sop-i"><span class="sop-dot"></span><span>${sopHi(i, q)}</span></li>`).join('')}</ul></section>`).join('')
       : `<section class="panel"><div class="empty"><b>Không tìm thấy “${esc(ui.sopQ)}”</b>Thử từ khoá khác, vd: hạn mức, recall, MST, tài trợ.</div></section>`;
-  } else if (cur.id === 'keys') body = `<section class="panel"><div class="panel-h"><div><h2>${esc(cur.title)}</h2><p class="hs-sub">${esc(cur.summary)}</p></div></div><div class="panel-b">${keyTiles(cur.all)}</div></section>`;
-  else body = `<section class="panel"><div class="panel-h"><div><h2>${esc(cur.title)}</h2>${cur.summary ? `<p class="hs-sub">${esc(cur.summary)}</p>` : ''}</div></div>${cur.keys?.length ? `<div class="panel-b" style="padding-top:0">${keyTiles(cur.keys.map(k => ({k:k.k, v:k.v})))}</div>` : ''}</section>
-    ${(cur.sections || []).map(s => `<section class="panel sop-sec"><h3>${esc(s.h)}</h3><ul>${(s.items || []).map(i => `<li>${esc(i)}</li>`).join('')}</ul>${s.src?.length ? `<p class="sop-src">Nguồn: ${esc(s.src.join(', '))}</p>` : ''}</section>`).join('')}`;
+  } else if (cur.id === 'keys') {
+    body = tabs.slice(1).filter(t => t.keys?.length).map(t => `<section class="sop-hero"><div class="sop-hh"><span class="sop-ic">${sopIc(t.id)}</span><h2>${esc(t.title)}</h2><button class="linkbtn" data-act="sop-tab" data-v="${t.id}">Xem chi tiết ›</button></div>
+      <div class="sop-keys">${t.keys.map(k => sopKey(k)).join('')}</div></section>`).join('');
+  } else {
+    const secs = cur.sections || [], tl = secs.length > 2 && secs.every(s => /^\d+\.\s/.test(s.h));
+    const decide = cur.keys?.length && cur.keys.filter(k => /^(Recall|Email|Tạo event)/i.test(k.v)).length > cur.keys.length / 2;
+    const keysHtml = !cur.keys?.length ? '' : decide
+      ? `<div class="sop-dec">${cur.keys.map(k => { const t = sopTone(k.v); return `<div class="dec-r"><div class="dec-k">${esc(k.k)}</div><span class="sop-ar">→</span><div class="dec-v ${t ? 't-' + t : ''}">${esc(k.v)}</div></div>`; }).join('')}</div>`
+      : `<div class="sop-keys">${cur.keys.map(k => sopKey(k)).join('')}</div>`;
+    body = `<section class="sop-hero"><div class="sop-hh"><span class="sop-ic">${sopIc(cur.id)}</span><div><h2>${esc(cur.title)}</h2>${cur.summary ? `<p class="hs-sub">${esc(cur.summary)}</p>` : ''}</div></div>
+      ${keysHtml ? `<div class="sop-kt">${decide ? 'Thay đổi gì → cần làm gì' : 'Con số cần nhớ'}</div>${keysHtml}` : ''}</section>
+      ${tl ? `<div class="sop-road">${secs.map((s, i) => `<button data-act="sop-jump" data-v="${i}"><span>${s.h.match(/^(\d+)\./)[1]}</span>${esc(s.h.replace(/^\d+\.\s*/, ''))}</button>`).join('')}</div>` : ''}
+      <div class="sop-grid ${tl ? 'tl' : ''}">${secs.map((s, i) => sopSec(s, i, cur.id, {tl})).join('')}</div>
+      <p class="sop-legend"><span class="sop-dot no">✕</span> không được <span class="sop-dot must">!</span> bắt buộc / giới hạn <b class="sop-n">≤ 30 ngày</b> con số cần nhớ</p>`;
+  }
   return head + `<div class="sop">
     <div class="sop-bar"><input class="input search" id="sop-q" placeholder="Tìm trong mọi quy định: recall, hạn mức, MST, hóa đơn…" value="${esc(ui.sopQ || '')}" autocomplete="off">
-      <div class="sop-tabs" role="tablist">${tabs.map(t => `<button role="tab" data-act="sop-tab" data-v="${t.id}" aria-selected="${!q && t.id === cur.id}">${esc(t.title)}</button>`).join('')}</div></div>
+      <div class="sop-tabs" role="tablist">${tabs.map(t => `<button role="tab" data-act="sop-tab" data-v="${t.id}" aria-selected="${!q && t.id === cur.id}">${sopIc(t.id)}${esc(t.title)}</button>`).join('')}</div></div>
     ${body}
     ${R().sop?.updated ? `<p class="hint" style="margin:14px 4px">Tóm tắt từ bộ tài liệu Event Payment Process (cập nhật ${esc(R().sop.updated)}). Khi có khác biệt, văn bản gốc mới nhất là chuẩn.</p>` : ''}
   </div>`;
@@ -6529,6 +6645,8 @@ const ACT = {
   'del-event': t => { checkpoint(); const id = t.dataset.id; state.engs = state.engs.filter(e => e.eventId !== id); state.events = state.events.filter(e => e.id !== id); save(); go('events'); toast('Đã xoá sự kiện.', {action:'Hoàn tác', onAction:undo}); },
   'ev-filter': t => { ui.evFilter = t.dataset.v; render(); },
   'sop-tab': t => { ui.sopTab = t.dataset.v; ui.sopQ = ''; render(); scrollTo(0, 0); },
+  'sop-more': t => { const k = t.dataset.v; ui.sopOpen ||= new Set(); ui.sopOpen.has(k) ? ui.sopOpen.delete(k) : ui.sopOpen.add(k); const y = scrollY; render(); scrollTo(0, y); },
+  'sop-jump': t => { const el = $('#sop-s-' + t.dataset.v); if (!el) return; const bar = $('.sop-bar')?.getBoundingClientRect().bottom || 0; scrollTo({top:scrollY + el.getBoundingClientRect().top - Math.max(bar, 0) - 10, behavior:'smooth'}); },
   'ev-hide-old': () => openHideOld(),
   'ev-done': t => { const ev = evById(t.dataset.id); if (!ev) return; const un = evUnsent(ev);
     if (!ev.doneAt && un.length) return toast(`Còn ${un.length} BS chưa gửi thanh toán (${un.map(e => shortName(hcpById(e.hcpId)?.name)).join(', ')}). Gửi YCTT xong mới đánh dấu xong được.`, {kind:'err'});
