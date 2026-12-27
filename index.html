@@ -2695,7 +2695,7 @@ function viewEvents() {
   const t = today(); const q = norm(ui.evQ);
   let list = state.events.filter(ev => !q || norm(ev.name + ' ' + engsOf(ev.id).map(e => hcpById(e.hcpId)?.name).join(' ')).includes(q));
   const nDone = state.events.filter(evDone).length; if (ui.evFilter === 'done' && !nDone) ui.evFilter = 'open';
-  if (ui.evFilter === 'open') list = list.filter(ev => !evDone(ev) && (ev.date >= t || engsOf(ev.id).some(e => ['prep','ready','held'].includes(stageOf(e)))));
+  if (ui.evFilter === 'open') list = list.filter(ev => !evDone(ev) && (ev.date >= t || engsOf(ev.id).some(e => ['prep','ready','held'].includes(stageOf(e))) || evNext(ev, t).length));
   else if (ui.evFilter === 'done') list = list.filter(evDone);
   const up = list.filter(ev => ev.date >= t).sort((a, b) => a.date.localeCompare(b.date));
   const past = list.filter(ev => !ev.date || ev.date < t).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -2707,8 +2707,9 @@ function viewEvents() {
       <td><div class="t-main" title="${esc(ev.name)}">${esc(evTitle(ev))}</div><div class="t-sub">${productFor(ev) ? `<span class="tag acc">${esc(prodLabel(productFor(ev)))}</span> ` : '<span class="tag crit">Chưa chọn SP</span> '}<span class="ev-venue">${esc(ev.venue || '')}</span>${ev.imported === 'yctt' ? ' <span class="tag">nhập từ YCTT</span>' : ''}${evDone(ev) ? ' <span class="tag ok">Đã xong</span>' : ''}</div></td>
       <td class="c-bs"><div>${live.map(e => esc(hcpById(e.hcpId)?.name || '?')).join(', ') || `<span class="muted">${(ev.agFormat || agFormat(ev)) === 'mod' ? 'Chưa có BS' : esc(AG_FORMATS.find(x => x[0] === (ev.agFormat || agFormat(ev)))?.[1] || '')}</span>`}</div><div class="t-sub">${live.length ? live.length + ' BS' : ''}</div></td>
       <td class="num mono c-fee">${sum ? fmtVND(sum) : '—'}</td>
-      <td><div class="mini" title="${Object.entries(counts).map(([s, n]) => `${STAGE[s].label}: ${n}`).join(' · ')}">${['prep','ready','held','sent','paid'].map(s => counts[s] ? `<span class="${STAGE[s].cls}" style="flex:${counts[s]}"></span>` : '').join('')}</div>
-        <div class="t-sub" style="margin-top:4px">${Object.entries(counts).map(([s, n]) => `${n} ${STAGE[s].label.toLowerCase()}`).join(' · ') || '&nbsp;'}</div></td></tr>`; };
+      <td><div class="mini" ${live.length ? '' : 'hidden'} title="${Object.entries(counts).map(([s, n]) => `${STAGE[s].label}: ${n}`).join(' · ')}">${['prep','ready','held','sent','paid'].map(s => counts[s] ? `<span class="${STAGE[s].cls}" style="flex:${counts[s]}"></span>` : '').join('')}</div>
+        <div class="t-sub" style="margin-top:4px">${Object.entries(counts).map(([s, n]) => `${n} ${STAGE[s].label.toLowerCase()}`).join(' · ') || (live.length ? '&nbsp;' : '')}</div>
+        ${(() => { if (evDone(ev) || !isHeld(ev)) return ''; const nx = evNext(ev, t); return nx.length ? `<div class="t-sub ev-nx">Còn: ${esc(nx[0].l)}${nx.length > 1 ? ` <span class="muted">+${nx.length - 1}</span>` : ''}</div>` : ''; })()}</td></tr>`; };
   const table = (title, rows) => rows.length ? `<div class="group-h">${title} · ${rows.length}</div><div class="tbl-wrap"><table class="tbl tbl-evlist"><thead><tr><th>Ngày</th><th>Sự kiện</th><th>Bác sĩ</th><th class="num">Tổng phí</th><th>Tiến độ</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div>` : '';
   return pageHead('Sự kiện & hợp đồng', 'Mỗi sự kiện gồm nhiều BS. Xuất hợp đồng, đánh dấu Veeva, theo dõi đến khi admin chi.',
     `<details class="dd"><summary class="btn" aria-label="Thêm">⋯</summary><div class="dd-m">
@@ -3770,7 +3771,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.27.9';
+const APP_VER = '2026.12.27.10';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -4833,7 +4834,10 @@ const isHeld = ev => ev.date && ev.date <= today();
 // Sự kiện đã xong hẳn: ẩn khỏi danh sách "Còn việc", việc cần làm, hạn, thanh toán. Xem lại ở "Đã xong"
 // BS có phí chưa gửi thanh toán thì sự kiện chưa thể "xong": vẫn hiện ở Còn việc, việc cần làm và trang Thanh toán
 const evUnsent = ev => engsOf(ev.id).filter(e => !e.cancelled && !e.sentAt && +e.fee > 0);
-const evDone = ev => !!ev?.doneAt && !evUnsent(ev).length;
+// Chi phí bữa ăn chưa gửi Concur cũng giữ sự kiện ở lại (giống BS chưa gửi thanh toán)
+const concurPending = ev => hasMeal(ev) && !ev.ck?.concurSent && !ev.imported;
+const evBlock = ev => [...evUnsent(ev).map(e => shortName(hcpById(e.hcpId)?.name)), ...(concurPending(ev) ? ['Concur bữa ăn'] : [])];
+const evDone = ev => !!ev?.doneAt && !evBlock(ev).length;
 const engDone = e => evDone(evById(e.eventId));
 function openHideOld() {
   const months = [...new Set(state.events.filter(e => e.date && !evDone(e) && e.date < today()).map(e => e.date.slice(0, 7)))].sort().reverse();
@@ -4843,9 +4847,9 @@ function openHideOld() {
   <div class="modal-b stack"><label class="field"><span>Đến hết tháng</span><select class="input" id="ho-m">${months.map(m => `<option value="${m}" ${m === (months.includes(prev) ? prev : months[0]) ? 'selected' : ''}>Tháng ${+m.slice(5)}/${m.slice(0, 4)}</option>`).join('')}</select></label><p class="hint" id="ho-n" style="margin:0"></p></div>
   <div class="modal-f"><button class="btn" data-act="close">Huỷ</button><button class="btn primary" id="ho-go">Ẩn</button></div>`);
   const all = () => state.events.filter(e => e.date && !evDone(e) && e.date.slice(0, 7) <= $('#ho-m', w).value && e.date < today());
-  const pick = () => all().filter(e => !evUnsent(e).length);
-  const paint = () => { const l = pick(), keep = all().filter(e => evUnsent(e).length), names = keep.flatMap(e => evUnsent(e).map(x => shortName(hcpById(x.hcpId)?.name)));
-    $('#ho-n', w).innerHTML = `${l.length} sự kiện sẽ ẩn.${keep.length ? ` Giữ lại ${keep.length} sự kiện còn BS chưa gửi thanh toán (${esc(names.join(', '))}).` : ''}`; };
+  const pick = () => all().filter(e => !evBlock(e).length);
+  const paint = () => { const l = pick(), keep = all().filter(e => evBlock(e).length), names = [...new Set(keep.flatMap(evBlock))];
+    $('#ho-n', w).innerHTML = `${l.length} sự kiện sẽ ẩn.${keep.length ? ` Giữ lại ${keep.length} sự kiện còn chưa gửi thanh toán (${esc(names.join(', '))}).` : ''}`; };
   $('#ho-m', w).onchange = paint; paint();
   $('#ho-go', w).onclick = () => { const l = pick(); if (!l.length) return closeModal(); checkpoint(); const at = Date.now(); l.forEach(e => { e.doneAt = at; }); save(); closeModal(); render(); toast(`Đã ẩn ${l.length} sự kiện.`, {action:'Hoàn tác', onAction:undo}); };
 }
@@ -5910,7 +5914,7 @@ function evJourney(ev) {
   if (paid.length) pay.push(I1('hsReady', jt('hsReady', {n:paid.filter(hsReady).length, m:paid.length}), {done:paid.every(hsReady), act:btn('hs-goto', 'Hồ sơ')}),
     I1('hono', jt('hono'), {done:paid.every(e => e.sentAt), due:dls.hono, act:`<button class="btn sm" data-act="nav" data-v="pay">Thanh toán</button>`}),
     ...paid.filter(e => isLiveSign(e) && e.sentAt).map(e => I1('paper:' + e.id, jt('paper', {bs:shortName(hcpById(e.hcpId)?.name)}), {done:!!e.paperAt, due:dls['paper:' + e.id], eng:e.id})));
-  if (meal) pay.push(I1('concurPdf', jt('concurPdf', {email:chg ? J.concurPdfEmail : ''}), {done:!!ev.concurAt, act:btn('hs-goto', 'Hồ sơ')}),
+  if (meal) pay.push(I1('concurPdf', jt('concurPdf', {email:chg ? J.concurPdfEmail : ''}), {done:!!ev.concurAt && !concurMissing(ev), act:btn('hs-goto', 'Hồ sơ')}),
     I1('concurSent', jt(f === 'bd' ? 'concurSentBd' : 'concurSent'), {due:dls.concur}), I1('concurPaid', jt('concurPaid')));
   if (f === 'spon') pay.push(I1('sponPay', jt('sponPay')), I1('sponPaid', jt('sponPaid')));
   if (pay.length) st.push({k:'pay', t:S.pay, items:pay});
@@ -6968,6 +6972,7 @@ const ACT = {
   'ev-hide-old': () => openHideOld(),
   'ev-done': t => { const ev = evById(t.dataset.id); if (!ev) return; const un = evUnsent(ev);
     if (!ev.doneAt && un.length) return toast(`Còn ${un.length} BS chưa gửi thanh toán (${un.map(e => shortName(hcpById(e.hcpId)?.name)).join(', ')}). Gửi YCTT xong mới đánh dấu xong được.`, {kind:'err'});
+    if (!ev.doneAt && concurPending(ev)) return toast('Chi phí bữa ăn chưa gửi Concur. Bấm "Đã gửi" ở việc Gửi Concur trước rồi mới đánh dấu xong.', {kind:'err'});
     checkpoint(); if (ev.doneAt) delete ev.doneAt; else ev.doneAt = Date.now(); save(); render(); toast(ev.doneAt ? 'Đã đánh dấu xong, sự kiện được ẩn khỏi Còn việc.' : 'Đã mở lại sự kiện.', {action:'Hoàn tác', onAction:undo}); },
   'export-pay-zip': () => payExportZip(),
   'ej-veeva': t => openVeevaSheet(t.dataset.id),
