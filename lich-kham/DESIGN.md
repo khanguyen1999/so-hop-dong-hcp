@@ -3,9 +3,10 @@
 Trang này dùng chung hệ thiết kế với app Sổ hợp đồng HCP (`../index.html`). Là trang tra cứu riêng, không dùng logo hay nhận diện của bệnh viện.
 
 ## Trang trả lời câu hỏi gì
-1. **Theo ngày**: ai đang khám, phòng nào, đến mấy giờ.
-2. **Bác sĩ**: khi nào gặp được bác sĩ này.
-3. **Đã ghim**: đi ngày nào gặp được nhiều bác sĩ cần gặp nhất.
+1. **Tổng quan** (màn mở đầu): lúc này bệnh viện đông tới đâu, ai đang khám, hôm nay nên gặp ai lúc mấy giờ, lịch có gì khác thường.
+2. **Theo ngày**: ai đang khám, phòng nào, đến mấy giờ.
+3. **Bác sĩ**: khi nào gặp được bác sĩ này.
+4. **Đã ghim**: vòng đi và lịch của các bác sĩ cần gặp.
 
 ## Màu
 - Khung (nền, chữ, viền, màu nhấn xanh lá `#1e6b4c`): lấy đúng token của app HCP, có chế độ tối theo máy.
@@ -24,10 +25,17 @@ Be Vietnam Pro 400, 500, 600. Chỉ 5 cỡ: 11 nhãn trục, 12 thông tin phụ
 - Vạch đứng đậm: giờ hiện tại.
 - Bấm vào bác sĩ mở hồ sơ: ngăn dưới trên điện thoại, ngăn phải trên máy tính.
 
+## Tổng quan
+- Khoảnh khắc chính là biểu đồ nhịp khám: mỗi vạch là một bác sĩ, xếp chồng theo khoa, chiều cao tại một giờ đúng bằng số bác sĩ khám giờ đó. Kéo để đổi giờ. Màu và độ chi tiết dồn vào đây, các khối khác giữ yên tĩnh. Con số lớn được phép 48px.
+- **Vòng đi**: giờ gặp được là lúc nghỉ giữa hai ca hoặc 30 phút sau khi hết ca, mỗi người 20 phút, ghép sao cho gặp được nhiều người nhất.
+- **Lịch khác thường lệ**: so với 4 ngày cùng thứ gần nhất, bỏ Chủ nhật, ngày lễ và ngày thiếu lịch. Không báo đổi phòng vì phòng luân phiên thường xuyên.
+- Không làm: điểm dễ gặp tính bằng phần trăm, gợi ý phòng gần nhau (dữ liệu không có tầng, khu, số bệnh nhân).
+
 ## Bố cục
 - Điện thoại: thanh tab dưới. Từ 1000px: cột điều hướng bên trái, dải lịch 2 tuần.
 - Khung bo 16px, nút 8px, không đổ bóng. Mỗi bác sĩ một dòng khoảng 72px trên điện thoại, 56px trên máy tính.
 
 ## Khi sửa trang
 - `cap-nhat.py` cần giữ nguyên hai chỗ trong `index.html`: dòng `const RAW = {...};` và cụm “lấy lần gần nhất ngày d/m/yyyy” ở chân trang. Việc kiểm tra tự động hằng tuần đọc `#subRange` để biết trang đã có lịch mới.
-- `sw.js` luôn lấy bản mới từ mạng trước, mất mạng mới dùng bản đã lưu.
+- `sw.js` lấy bản mới từ mạng trước; mạng chậm quá 3 giây hoặc mất mạng thì mở bản đã lưu.
+- Dữ liệu người dùng chỉ lưu trên máy (localStorage): `ta-lich-pins` ghim, `ta-lich-met` ngày đã gặp, `ta-lich-ui` bộ lọc.

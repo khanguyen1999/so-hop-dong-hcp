@@ -195,6 +195,8 @@ def main():
         print(f"Bác sĩ mới: {d[1]} {d[2]} ({', '.join(where)})")
     for w in warn:
         print("Lưu ý:", w)
+    # ngày thường quá ít ca: đưa vào "partial" để trang cảnh báo
+    few = [d for d, n in sorted(by_day.items()) if date.fromisoformat(d).weekday() < 6 and n < 0.5 * mid]
     if before == after:
         print("KET_QUA: KHONG_DOI")
         return
@@ -203,7 +205,7 @@ def main():
     idx = {d: i for i, d in enumerate(days)}
     fresh.sort(key=lambda s: (s[2], s[4], s[0], s[1], s[5]))
     raw["days"] = days
-    raw["partial"] = [d for d in raw["partial"] if d in idx]
+    raw["partial"] = sorted({d for d in raw["partial"] if d in idx and d < cut} | set(few))
     raw["sess"] = [list(s[:4]) + [idx[s[4]]] + list(s[5:]) for s in keep + fresh]
     out = text[:m.start()] + "const RAW = " + json.dumps(raw, ensure_ascii=False, separators=(",", ":")) + m.group(2) + text[m.end():]
     t = date.fromisoformat(today)
