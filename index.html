@@ -1726,12 +1726,25 @@ function contractFileName(e) {
   const pat = state.settings.filePattern || '{yymmdd} - Draft Speaker Agreement - Dr. {ho_ten}';
   return safeFile(pat.replace(/\{yymmdd\}/g, yymmdd(ev.date)).replace(/\{ho_ten\}/g, h.name || 'BS').replace(/\{vai_tro\}/g, e.role || '').replace(/\{danh_xung\}/g, h.title || '')) + '.docx';
 }
+// Trang đầu: in đậm tên Bayer và tên BS (chỉ thêm định dạng đậm, chữ giữ nguyên; verifyContract vẫn so nội dung với phôi)
+function contractBoldParties(zip, tplZip) {
+  const f = zip.file('word/document.xml'), tf = tplZip.file('word/document.xml'); if (!f || !tf) return;
+  const P = /<w:p[ >][\s\S]*?<\/w:p>/g, txt = p => (p.match(/<w:t(?: [^>]*)?>[^<]*<\/w:t>/g) || []).map(t => t.replace(/<[^>]+>/g, '')).join('').trim();
+  const tps = tf.asText().match(P) || [], head = tps.slice(0, 40).map(txt);
+  const want = new Set([head.findIndex(t => /^Công ty TNHH Bayer/i.test(t)), head.findIndex(t => /^\{\{\s*ho_ten\s*\}\}$/.test(t))].filter(i => i >= 0));
+  if (!want.size) return;
+  const bold = p => p.replace(/<w:r>(?!<w:rPr>)/g, '<w:r><w:rPr></w:rPr>').replace(/(<w:r(?: [^>]*)?>)<w:rPr>([\s\S]*?)<\/w:rPr>/g, (m, r, pr) => /<w:b\/>/.test(pr) ? m
+    : `${r}<w:rPr>${/<w:(rStyle|rFonts)\b/.test(pr) ? pr.replace(/(<w:rFonts[^>]*\/>|<w:rStyle[^>]*\/>)(?![\s\S]*<w:(rFonts|rStyle)\b)/, '$1<w:b/><w:bCs/>') : '<w:b/><w:bCs/>' + pr}</w:rPr>`);
+  let k = -1;
+  f && zip.file('word/document.xml', f.asText().replace(P, p => (++k, want.has(k) && txt(p) ? bold(p) : p)));
+}
 async function buildContract(e) {
   if (!template) throw new Error('Chưa có phôi hợp đồng. Vào Cài đặt → Phôi hợp đồng để tải phôi lên.');
   const Docx = await needDocx(); const PizZip = window.PizZip;
   const zip = new PizZip(bufFromB64(template.b64));
   const doc = new Docx(zip, {paragraphLoop:true, linebreaks:true, delimiters:{start:'{{', end:'}}'}, nullGetter:() => DOTS});
   doc.render(contractData(e));
+  contractBoldParties(doc.getZip(), new PizZip(bufFromB64(template.b64)));
   const out = doc.getZip().generate({type:'uint8array', compression:'DEFLATE'});
   const tplBuf = bufFromB64(template.b64);
   if (template.sha && template.sha !== await sha256(tplBuf)) throw new Error('Phôi trong máy bị thay đổi so với lúc tải lên. Tải lại trang để lấy phôi chuẩn.');
@@ -3771,7 +3784,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.27.10';
+const APP_VER = '2026.12.27.11';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
