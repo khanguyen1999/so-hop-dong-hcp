@@ -1738,6 +1738,15 @@ function contractBoldParties(zip, tplZip) {
   let k = -1;
   f && zip.file('word/document.xml', f.asText().replace(P, p => (++k, want.has(k) && txt(p) ? bold(p) : p)));
 }
+// Trang đầu: bỏ dấu chấm sau "Công ty TNHH Bayer Việt Nam" (người dùng yêu cầu). Chỉ đổi đúng dòng này, kiểm lại phần còn lại y nguyên
+async function contractNoBayerDot(buf) {
+  const PizZip = await needZip(), z = new PizZip(buf), f = z.file('word/document.xml'); if (!f) return buf;
+  const x = f.asText(), y = x.replace(/(<w:t(?: [^>]*)?>)(Công ty TNHH Bayer Việt Nam)\.(<\/w:t>)/, '$1$2$3'); if (y === x) return buf;
+  z.file('word/document.xml', y); const out = z.generate({type:'uint8array', compression:'DEFLATE'});
+  const a = await docxLines(buf), b = await docxLines(out), i = a.findIndex(l => /^Công ty TNHH Bayer Việt Nam\.$/.test(l.trim()));
+  if (a.length !== b.length || a.some((l, k) => k === i ? b[k].trim() !== 'Công ty TNHH Bayer Việt Nam' : l !== b[k])) return buf;
+  return out;
+}
 async function buildContract(e) {
   if (!template) throw new Error('Chưa có phôi hợp đồng. Vào Cài đặt → Phôi hợp đồng để tải phôi lên.');
   const Docx = await needDocx(); const PizZip = window.PizZip;
@@ -1749,7 +1758,7 @@ async function buildContract(e) {
   const tplBuf = bufFromB64(template.b64);
   if (template.sha && template.sha !== await sha256(tplBuf)) throw new Error('Phôi trong máy bị thay đổi so với lúc tải lên. Tải lại trang để lấy phôi chuẩn.');
   await verifyContract(tplBuf, out);
-  return out;
+  return contractNoBayerDot(out);
 }
 async function downloadContracts(engIds, zipName) {
   const list = engIds.map(engById).filter(e => e && !e.cancelled);
@@ -3784,7 +3793,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.27.11';
+const APP_VER = '2026.12.27.12';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
