@@ -26,5 +26,5 @@ Be Vietnam Pro 400, 500, 600. Nhãn viết thường, không viết hoa toàn b�
 - Khung bo 20px, nút 10–12px, không đổ bóng.
 
 ## Khi sửa trang
-- `cap-nhat.py` cần giữ nguyên hai chỗ trong `index.html`: dòng `const RAW = {...};` và cụm “lấy lần gần nhất ngày d/m/yyyy” ở chân trang.
+- `cap-nhat.py` cần giữ nguyên hai chỗ trong `index.html`: dòng `const RAW = {...};` và cụm “lấy lần gần nhất ngày d/m/yyyy” ở chân trang. Việc kiểm tra tự động hằng tuần đọc `#subRange` để biết trang đã có lịch mới.
 - `sw.js` luôn lấy bản mới từ mạng trước, mất mạng mới dùng bản đã lưu.

@@ -762,7 +762,7 @@ if(HOSTED && "serviceWorker" in navigator) addEventListener("load",()=>navigator
 (function init(){
   const got=(document.querySelector("footer").textContent.match(/gần nhất ngày ([\d/]+)/)||[])[1]||"";
   $("fresh").innerHTML=`<b>Lịch đến ${dmy(LAST)}</b>Lấy từ bệnh viện ngày ${got}`;
-  $("srcline").textContent=`Đang có lịch ${dmy(FIRST)}–${dmy(LAST)}, ${SESS.length.toLocaleString("vi-VN")} ca. Sáng bắt đầu trước 12:00, trưa 12:00–13:00, chiều từ 13:00, ngoài giờ từ 16:00. “BS VIP trực” và “Tư vấn vận động, dinh dưỡng” là ca bệnh viện chưa công bố tên người khám.`;
+  $("srcline").innerHTML=`<span id="subRange">Đang có lịch ${dmy(FIRST)}–${dmy(LAST)}</span>, ${SESS.length.toLocaleString("vi-VN")} ca. Sáng bắt đầu trước 12:00, trưa 12:00–13:00, chiều từ 13:00, ngoài giờ từ 16:00. “BS VIP trực” và “Tư vấn vận động, dinh dưỡng” là ca bệnh viện chưa công bố tên người khám.`;
   const left=Math.round((dObj(LAST)-dObj(NOW.date))/864e5);
   if(left<0){ $("stale").hidden=false; $("stale").textContent=`Lịch này chỉ đến ${dm(LAST)}. Cần lấy lịch mới từ bệnh viện để xem các ngày sau.`; }
   state.view=fromHash()||"ngay";
