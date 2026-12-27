@@ -660,7 +660,8 @@ function viewDay(){
   rows.forEach(r=>{ r.all=r.doc.byDay.get(d); r.st=liveState(blocks(r.segs),d); });
   const T1=(Math.max(...base.flatMap(r=>r.doc.byDay.get(d).map(s=>s.e)))>960?19:16)*60, P=m=>(Math.min(T1,Math.max(T0,m))-T0)/(T1-T0)*100;
   const nowOn=today && NOW.min>=T0 && NOW.min<=T1;
-  let ax=""; for(let t=6;t<=T1/60;t++){ if(nowOn && Math.abs(NOW.min-t*60)<(innerWidth<640?68:innerWidth<1200?58:44)) continue; ax+=`<span class="${t*60===T1?"end":""}${(t%2&&t*60!==T1)||(T1===1140&&t===18)?" odd"+(t===18&&innerWidth<1200?" gone":""):""}" style="left:${P(t*60)}%">${t}h</span>`; }
+  const W=innerWidth<640?innerWidth-48:innerWidth<1000?Math.min(760,innerWidth)-382:Math.min(1360,innerWidth)-670, nx=Math.min(94,Math.max(6,P(NOW.min)))/100*W;
+  let ax=""; for(let t=6;t<=T1/60;t++){ if(nowOn && Math.abs((t===6?7:t*60===T1?W-9:P(t*60)/100*W)-nx)<30) continue; ax+=`<span class="${t*60===T1?"end":""}${(t%2&&t*60!==T1)||(T1===1140&&t===18)?" odd"+(t===18&&innerWidth<1200?" gone":""):""}" style="left:${P(t*60)}%">${t}h</span>`; }
   if(nowOn) ax+=`<span class="t-now" style="left:${Math.min(94,Math.max(6,P(NOW.min)))}%">${fmt(NOW.min)}</span>`;
   let hasO=false;
   const rowHtml=r=>{
@@ -757,7 +758,7 @@ function sheetHtml(){
   return `<div class="sh"><div class="sh-h"><div><p>${esc(d.t)}</p><h2 id="sh-name">${esc(d.n)}</h2><p>${uniq(d.sess.map(s=>s.dept)).sort().map(k=>DEPTS[k][0]).join(", ")}</p></div><button class="icb" data-close aria-label="Đóng">${ic("x")}</button></div>
     ${d.anon?`<div class="acts"></div>`:`<div class="acts"><button class="btn${isPin(d)?"":" primary"}" data-pin="${d.i}">${ic("star")}${isPin(d)?"Bỏ ghim":"Ghim bác sĩ"}</button><button class="btn" data-copy>${ic("copy")}Chép lịch 2 tuần</button></div>`}
     <div class="facts">${d.anon?"":`<div class="met"><div><span class="lb">Đã gặp</span>${metText(d)}</div><button class="btn" data-met="${d.i}" data-metday="${NOW.date}" aria-pressed="${metOn(d,NOW.date)}">${metOn(d,NOW.date)?"Bỏ ghi hôm nay":"Ghi đã gặp hôm nay"}</button></div>`}${sites.length?sites.map(st=>{ const w=weekly(d,st); return `<div><span class="lb">${SITES[st]}, lần khám tới</span>${nextHtml(nextOf(d.sess.filter(s=>s.site===st)))}</div><div><span class="lb">${SITES[st]}, lịch đều hằng tuần</span>${w||"Không cố định, xem lịch bên dưới"}</div>`; }).join(""):`<div>Không có lịch từ hôm nay đến ${dm(LAST)}.</div>`}</div>
-    <div class="cal-h"><button class="icb" data-calm="${months[mi-1]||""}" ${mi>0?"":"disabled"} aria-label="Tháng trước">${ic("l")}</button><b>${mName(m)}, ${m.slice(0,4)}</b><button class="icb" data-calm="${months[mi+1]||""}" ${mi<months.length-1?"":"disabled"} aria-label="Tháng sau">${ic("r")}</button></div>
+    <div class="cal-h"><button class="icb" data-nav="cp" data-calm="${months[mi-1]||""}" ${mi>0?"":"disabled"} aria-label="Tháng trước">${ic("l")}</button><b>${mName(m)}, ${m.slice(0,4)}</b><button class="icb" data-nav="cn" data-calm="${months[mi+1]||""}" ${mi<months.length-1?"":"disabled"} aria-label="Tháng sau">${ic("r")}</button></div>
     <div class="cal">${cells}</div>
     ${sel.length?`<div class="pick"><b>${dayName(state.calD)}</b>${sel.map(g=>`<div>${SITES[g.site]}: ${whenHtml(spans(g.segs))}</div>`).join("")}<button class="btn" data-date="${state.calD}" data-gosite="${sel[0].site}" data-godept="${sel[0].dept}">Xem cả khoa ngày này</button></div>`:""}
     ${keyHtml(false,hasO,true)}</div>`;
@@ -766,8 +767,9 @@ const metText = d => { const l=arr(MET[d.id]).slice().sort(); return l.length ? 
 function toggleMet(i, day){
   const d=DOCS[i], l=arr(MET[d.id]), on=!l.includes(day);
   MET[d.id]=on?[...l,day]:l.filter(x=>x!==day); if(!MET[d.id].length) delete MET[d.id];
-  const ok=store.set("ta-lich-met",MET), y=$("sheet").scrollTop;
-  if($("sheet").open){ $("sheet").innerHTML=sheetHtml(); $("sheet").scrollTop=y; }
+  const ok=store.set("ta-lich-met",MET);
+  if(RT.now&&RT.now.day===day&&$("route")){ RT.day=day; RT.site=RT.now.st; }
+  drawSheet();
   if(state.view==="tong-quan"&&!state.q) ovLow(); else render();
   toast(!ok?"Máy không cho lưu, ghi chú này sẽ mất khi đóng trang":on?`Đã ghi gặp ${d.n}`:`Đã bỏ ghi ${d.n}`);
 }
@@ -797,7 +799,7 @@ function toast(t){
 
 /* ---------- vòng đi: xếp giờ gặp bác sĩ đã ghim ----------
    Giờ gặp được = lúc nghỉ giữa hai ca, hoặc 30 phút sau khi hết ca. Mỗi người một lượt 20 phút, ghép sao cho gặp được nhiều người nhất. */
-const RT = {day:null, site:null, more:false};
+const RT = {day:null, site:null, more:false, keep:new Map()};   // keep: giờ đã xếp cho từng người, để không nhảy giờ khi có người gặp xong
 function windowsOf(d, day, st){
   const segs=(d.byDay.get(day)||[]).filter(s=>s.site===st), b=blocks(segs);
   return b.map((x,k)=>{ const last=segs.filter(s=>s.e===x.e)[0], nx=b[k+1]; return {s:x.e, e:nx?nx.s:x.e+30, off:!nx, room:last.room, vip:last.vip}; });
@@ -805,12 +807,19 @@ function windowsOf(d, day, st){
 function routeOf(day, st, pins){
   const P=pins.map(d=>{
     const w=windowsOf(d,day,st), o=[];
-    w.forEach(x=>{ for(let t=Math.ceil(x.s/20)*20;t+20<=x.e;t+=20) if(day!==NOW.date||t>=NOW.min) o.push({t,x}); });
+    w.forEach(x=>{
+      const all=[]; for(let t=Math.ceil(x.s/20)*20;t+20<=x.e;t+=20) all.push({t,x});
+      const ok=day!==NOW.date?all:all.filter(v=>v.t+20>NOW.min);
+      if(!ok.length && all.length && NOW.min<x.e) ok.push(all[all.length-1]);   // còn trong khung giờ thì vẫn giữ tên
+      o.push(...ok);
+    });
     return {d,w,o};
   }).filter(x=>x.w.length);
   const M=new Map(), order=P.map((_,i)=>i).filter(i=>P[i].o.length).sort((a,b)=>P[a].o.length-P[b].o.length||P[a].d.i-P[b].d.i);
   const put=(i,seen)=>P[i].o.some(({t})=>!seen.has(t)&&(seen.add(t),!M.has(t)||put(M.get(t),seen))&&(M.set(t,i),true));
-  order.forEach(i=>put(i,new Set()));
+  const kept=RT.keep.get(day+"|"+st)||{};
+  order.forEach(i=>{ const t=kept[P[i].d.id]; if(t!==undefined&&!M.has(t)&&P[i].o.some(v=>v.t===t)) M.set(t,i); });
+  const has=new Set(M.values()); order.forEach(i=>{ if(!has.has(i)) put(i,new Set()); });
   const stops=[...M].map(([t,i])=>({t,d:P[i].d,x:P[i].o.find(o=>o.t===t).x})).sort((a,b)=>a.t-b.t), got=new Set(stops.map(s=>s.d));
   return {day,st,stops,miss:P.filter(x=>!got.has(x.d)).map(x=>x.d)};
 }
@@ -828,7 +837,7 @@ function routeHtml(){
   if(!max) return `<section class="panel empty" id="route"><b>${NOW.date>LAST?"Đã hết dữ liệu lịch":"Chưa xếp được vòng đi"}</b>${NOW.date>LAST?`Bệnh viện mới công bố đến ${dm(LAST)}.`:`Từ nay đến ${dm(days[days.length-1].d)}, bác sĩ đã ghim không có giờ nghỉ hay hết ca phù hợp.`}</section>`;
   const cur=days.find(x=>x.d===RT.day) || (n(days[0])||pins.some(p=>metOn(p,NOW.date))?days[0]:best);
   const st=RT.day===cur.d&&RT.site!==null?RT.site:cur.st, r=cur.by[st], o=cur.by[1-st], today=cur.d===NOW.date, met=pins.filter(p=>metOn(p,cur.d));
-  RT.now=r;
+  RT.now=r; RT.keep.set(cur.d+"|"+st,Object.fromEntries(r.stops.map(s=>[s.d.id,s.t])));
   const head=`${dayName(cur.d)}, ${SITES[st]}: gặp được ${r.stops.length}/${pins.length} người${cur!==best&&max>r.stops.length?`. Nhiều nhất là ${dayName(best.d,true).toLowerCase().replace(/^t(\d)/,"T$1").replace(/^cn/,"CN")}, ${max} người`:""}`;
   const metBtn=(d,on)=>today?`<button class="ck" data-met="${d.i}" data-metday="${cur.d}" aria-pressed="${on}" aria-label="${on?"Bỏ ghi đã gặp":"Ghi đã gặp"} ${esc(d.n)}">${ic("check")}</button>`:"<span></span>";
   return `<section class="panel" id="route"><div class="ov-h"><div><h2>Vòng đi gặp bác sĩ</h2><p>${head}</p></div></div>
@@ -968,7 +977,7 @@ function viewOverview(){
   if(m.T1===1140) ax=ax.replace(/<span class="" style="left:[\d.]+%">18h<\/span>/,"")+`<span class="end" style="left:100%">19h</span>`;
   ax+=tk; if(m.live) ax+=`<i style="left:${m.P(NOW.min)}%"></i>`;
   return `<div class="ov"><div class="head"><h1>${d===NOW.date?"Hôm nay, "+dm(d):WD_LONG[wd(d)]+", "+dm(d)}<small>${ovRhythm(m)}</small></h1>
-      <button class="icb" data-ovday="${prev&&prev>=NOW.date?prev:""}" ${prev&&prev>=NOW.date?"":"disabled"} aria-label="Ngày trước">${ic("l")}</button><button class="icb" data-ovday="${next||""}" ${next?"":"disabled"} aria-label="Ngày sau">${ic("r")}</button></div>
+      <button class="icb" data-nav="op" data-ovday="${prev&&prev>=NOW.date?prev:""}" ${prev&&prev>=NOW.date?"":"disabled"} aria-label="Ngày trước">${ic("l")}</button><button class="icb" data-nav="on" data-ovday="${next||""}" ${next?"":"disabled"} aria-label="Ngày sau">${ic("r")}</button></div>
     ${PARTIAL.has(d)&&!DAY_NOTES[d]?`<div class="msg">${partialNote(d)}</div>`:""}${DAY_NOTES[d]?`<div class="msg">${DAY_NOTES[d]}</div>`:""}
     <div class="ov-now"><section class="panel ov-hero" aria-label="Số bác sĩ khám theo giờ">
       <div class="ov-sum"><span class="ov-big" id="ovN"></span><div class="ov-cap"><b id="ovCap"></b><span id="ovSub"></span></div><button class="btn ov-back" data-ovnow data-off aria-label="Về giờ hiện tại">Bây giờ</button></div>
@@ -999,7 +1008,7 @@ function ovPaint(){
 }
 const ovMarks = on => $("ovPlot").querySelectorAll("[data-th]").forEach(g=>g.classList.toggle("ov-off",!on.includes(ov.m.th[+g.dataset.th])));
 function ovPinsChanged(){ $("ovPlot").innerHTML=ovSvg(ov.m); ovMarks(ovAt(ov.m,ovTime(ov.m))); }
-function ovLow(){ const e=$("ovLow"); if(e) e.innerHTML=ovLowHtml(); }
+function ovLow(){ const e=$("ovLow"); if(!e) return; const f=focusKey(e); e.innerHTML=ovLowHtml(); refocus(e,f); }
 function bindOverview(){
   const root=document.querySelector(".ov"), c=$("ovChart"); if(!root) return;
   ov.seen=true; ovPaint(); if(ov.focus) c.focus({preventScroll:true});
@@ -1028,13 +1037,15 @@ function bindOverview(){
 
 /* ---------- khung ---------- */
 let dirty=false;
-function focusKey(){ // nhớ nút đang chọn bằng bàn phím để không mất chỗ sau khi vẽ lại
-  const e=document.activeElement; if(!e||!$("main").contains(e)) return null;
-  for(const k of ["nav","pin","ca","dept","collapse","month","date","doc","rday"]) if(e.dataset[k]!==undefined) return `button[data-${k}="${CSS.escape(e.dataset[k])}"]`;
+function focusKey(root){ // nhớ nút đang chọn bằng bàn phím để không mất chỗ sau khi vẽ lại
+  const e=document.activeElement; if(!e||!root.contains(e)||e===root) return null;
+  for(const k of ["nav","pin","met","ca","dept","collapse","month","cal","date","doc","rday"]) if(e.dataset[k]!==undefined) return `button[data-${k}="${CSS.escape(e.dataset[k])}"]`;
   return e.id?"#"+e.id:null;
 }
+function refocus(root,f){ if(!f) return; const e=root.querySelector(f); if(e&&!e.disabled) e.focus({preventScroll:true}); }
+function drawSheet(){ const s=$("sheet"); if(!s.open) return; const y=s.scrollTop, f=focusKey(s); s.innerHTML=sheetHtml(); s.scrollTop=y; refocus(s,f); }
 function render(){
-  const v=state.q.trim()?"bac-si":state.view, f=focusKey();
+  const v=state.q.trim()?"bac-si":state.view, f=focusKey($("main"));
   dirty=false;
   document.querySelectorAll(".nav button").forEach(b=>b.dataset.view===v?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
   document.querySelectorAll("#siteSeg button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.site===state.site)));
@@ -1045,7 +1056,7 @@ function render(){
   document.querySelectorAll(".hs").forEach((e,i)=>{ e.scrollLeft=hs[i]||0; });
   if(v==="ngay") placeWeek();
   if(v==="tong-quan") bindOverview();
-  if(f){ const e=$("main").querySelector(f); if(e) e.focus({preventScroll:true}); }
+  refocus($("main"),f);
   $("live").textContent = state.q.trim() ? $("main").querySelector("h1").textContent : "";
   $("stale").hidden = NOW.date<=LAST;
   $("stale").textContent = `Lịch này chỉ đến ${dm(LAST)}. Cần lấy lịch mới từ bệnh viện để xem các ngày sau.`;
@@ -1057,10 +1068,11 @@ function setView(v){
   render(); window.scrollTo(0,0);
 }
 function goDate(d, site, dept){
-  if(dept!==undefined){ state.dept=dept; if(dept!=="all") state.collapsed.delete(dept); }
+  if(dept!==undefined){ state.dept=dept; if(dept!=="all") state.collapsed.delete(dept);
+    else DOCS.filter(isPin).forEach(p=>(p.byDay.get(d)||[]).forEach(s=>state.collapsed.delete(s.dept))); }
   if(site===0||site===1) state.site=site;
-  if($("sheet").open){ leaving=true; $("sheet").close(); }
   const jump=state.view!=="ngay"||state.q;
+  if($("sheet").open){ leaving=!!jump; $("sheet").close(); }
   state.date=d; state.ca="all"; saveUi();
   if(jump) setView("ngay"); else render();
 }
@@ -1074,8 +1086,8 @@ function togglePin(i){
   const v=state.q.trim()?"bac-si":state.view;
   if(v==="ngay"){ document.querySelector(".week").outerHTML=weekHtml(); placeWeek(); }
   else if(v==="tong-quan"){ ovPinsChanged(); ovLow(); }
-  else if(v==="ghim") render();
-  if($("sheet").open){ const y=$("sheet").scrollTop; $("sheet").innerHTML=sheetHtml(); $("sheet").scrollTop=y; }
+  else if(v==="ghim"&&$("route")){ $("route").outerHTML=routeHtml(); $("chg").outerHTML=changesHtml(); }
+  drawSheet();
   toast(!ok?"Máy không cho lưu, ghim sẽ mất khi đóng trang":on?"Đã ghim "+DOCS[i].n:"Đã bỏ ghim "+DOCS[i].n);
 }
 document.addEventListener("click", async e=>{
@@ -1089,8 +1101,8 @@ document.addEventListener("click", async e=>{
   if(ds.share!==undefined) return shareRoute();
   if(ds.chg!==undefined){ RT.more=!RT.more; const p=$("chg"); p.outerHTML=changesHtml(); return; }
   if(ds.copy!==undefined) return toast(await copy(copyText(state.doc))?"Đã chép lịch, dán vào Zalo hoặc ghi chú":"Máy không cho chép, bạn thử lại nhé");
-  if(ds.calm){ state.calM=ds.calm; $("sheet").innerHTML=sheetHtml(); return; }
-  if(ds.cal){ state.calD=ds.cal; const y=$("sheet").scrollTop; $("sheet").innerHTML=sheetHtml(); $("sheet").scrollTop=y; const p=$("sheet").querySelector(".pick"); if(p) p.scrollIntoView({block:"nearest"}); return; }
+  if(ds.calm){ state.calM=ds.calm; return drawSheet(); }
+  if(ds.cal){ state.calD=ds.cal; drawSheet(); const p=$("sheet").querySelector(".pick"); if(p) p.scrollIntoView({block:"nearest"}); return; }
   if(ds.date) return goDate(ds.date, ds.gosite!==undefined?+ds.gosite:undefined, ds.godept===undefined?undefined:ds.godept==="all"?"all":+ds.godept);
   if(ds.view) return setView(ds.view);
   if(ds.month){ const l=DAYS.filter(d=>d.slice(0,7)===ds.month); return goDate(l.includes(NOW.date)?NOW.date:(l.find(d=>d>=NOW.date&&wd(d)===1)||l.find(d=>d>=NOW.date)||l[0])); }
@@ -1104,13 +1116,13 @@ document.addEventListener("click", async e=>{
 $("q").addEventListener("input", e=>{ state.q=e.target.value; render(); });
 $("q").addEventListener("keydown", e=>{ if(e.key==="Enter") e.target.blur(); });
 document.addEventListener("change", e=>{ if(e.target.id==="sort"){ state.sort=e.target.value; saveUi(); render(); } });
-const fromHash=()=>{ const v=location.hash.slice(1); return ["tong-quan","ngay","bac-si","ghim"].includes(v)?v:null; };
+const fromHash=()=>{ const v=location.hash.slice(1); return ["tong-quan","ngay","bac-si","ghim"].includes(v)?v:v?null:"tong-quan"; };
 window.addEventListener("hashchange",()=>{ const v=fromHash(); if(v&&v!==state.view){ state.view=v; render(); } });
 let rz; window.addEventListener("resize",()=>{ clearTimeout(rz); rz=setTimeout(()=>{ weekKey=""; weekLeft=0; placeWeek(); },150); });
 function tick(){
   if(document.hidden) return; const n=vnNow(); if(n.date===NOW.date&&n.min===NOW.min) return;
   const wasToday=state.date===NOW.date, newDay=n.date!==NOW.date; NOW=n;
-  if(newDay&&wasToday&&HAS.has(n.date)) state.date=n.date;
+  if(newDay){ ov.t=null; ov.day=null; RT.day=null; RT.site=null; if(wasToday&&HAS.has(n.date)) state.date=n.date; }
   if($("sheet").open||ov.drag) dirty=true; else render();
 }
 setInterval(tick,30000);
