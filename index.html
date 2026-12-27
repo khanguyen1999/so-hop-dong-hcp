@@ -3770,7 +3770,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.27.7';
+const APP_VER = '2026.12.27.8';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -4970,7 +4970,7 @@ async function exportReport(evId) {
     const mr = set(/^Moderator name/i, mods); if (mr) fitRow(mr, [mods, W(3, 5)]);
     const tr = rowOf(/^Topic/i); if (tr) fitRow(tr, [reportTopic(ev), W(3, 5)]);
     const ar = set(/^Attendance/i, attend); if (ar) x = xlSet(x, 'C' + (ar + 1), `${+ev.agStaffCount || 1} nhân viên Bayer`);
-    const rd = rowOf(/^Date\/\s*Ngày báo cáo/i); if (rd) x = xlSet(x, 'C' + rd, XL.serial(ev.date));
+    const rd = rowOf(/^Date\/\s*Ngày báo cáo/i); if (rd) x = xlSet(x, 'C' + rd, XL.serial(today())); // ngày báo cáo = ngày bấm xuất report
     set(/^Reporter/i, clean(s.staffName));
     const fillQA = (hdr, nextHdr, list) => {
       const h = rowOf(hdr), nx = rowOf(nextHdr); if (!h || !nx) return;
