@@ -3793,7 +3793,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.27.12';
+const APP_VER = '2026.12.27.13';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -3935,6 +3935,22 @@ function xlSet(x, ref, val, {keepFormula} = {}) {
   }
   return x.replace(rm[0], row);
 }
+// Ô chữ nhiều định dạng: runs = [{t, b, i}], mỗi run lấy font của ô (cỡ, màu, tên font) rồi thêm đậm / nghiêng
+function xlFontRpr(zip, sIdx) {
+  const st = zip.file('xl/styles.xml')?.asText() || '', sec = n => st.match(new RegExp(`<${n}\\b[^>]*>([\\s\\S]*?)</${n}>`))?.[1] || '';
+  const xf = [...sec('cellXfs').matchAll(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g)][+sIdx || 0]?.[0] || '', fid = +(xf.match(/\bfontId="(\d+)"/)?.[1] || 0);
+  const font = [...sec('fonts').matchAll(/<font\b[^>]*?(?:\/>|>([\s\S]*?)<\/font>)/g)][fid]?.[1] || '';
+  return font.replace(/<(b|i)(?: val="[^"]*")?\/>/g, '').replace(/<name\b/, '<rFont');
+}
+function xlSetRich(zip, x, ref, runs) {
+  x = xlSet(x, ref, runs.map(r => r.t).join(''));
+  const cell = x.match(new RegExp(`<c\\b[^>]*\\br="${ref}"[^>]*>[\\s\\S]*?</c>`))?.[0]; if (!cell) return x;
+  const base = xlFontRpr(zip, cell.match(/\ss="(\d+)"/)?.[1]);
+  const is = '<is>' + runs.filter(r => r.t).map(r => `<r><rPr>${r.b ? '<b/>' : ''}${r.i ? '<i/>' : ''}${base}</rPr><t xml:space="preserve">${XL.esc(r.t)}</t></r>`).join('') + '</is>';
+  return x.replace(cell, cell.replace(/<is>[\s\S]*<\/is>/, is));
+}
+// Người trình bày trên agenda: dòng tên đậm, các dòng chức danh / khoa / đơn vị nghiêng
+const agWhoRuns = who => { const ls = String(who || '').split('\n'); if (!clean(ls[0]) || /^tất cả/i.test(clean(ls[0]))) return null; return ls.map((t, k) => ({t:(k ? '\n' : '') + t, b:!k, i:k > 0})); };
 function xlRowAttr(x, r, attrs) {
   return x.replace(new RegExp(`<row\\b([^>]*)\\br="${r}"([^>]*?)(/?)>`), (m, a, b, sl) => {
     let t = ` r="${r}"` + (a + b).replace(/\s(hidden|ht|customHeight)="[^"]*"/g, '');
@@ -4036,7 +4052,10 @@ async function xlSheetPdf(book, sheet, {doc} = {}) {
     const s = xfs[+(a.match(/\bs="(\d+)"/)?.[1] || 0)] || xfs[0], t = a.match(/\bt="(\w+)"/)?.[1], body = m[2] || '';
     let v = t === 's' ? sst()[+body.match(/<v>(\d+)<\/v>/)?.[1]] ?? '' : t === 'inlineStr' ? [...body.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map(q => q[1]).join('') : body.match(/<v>([^<]*)<\/v>/)?.[1] ?? '';
     v = unx(v); if (!t && v !== '' && !isNaN(+v) && s.numFmt >= 14 && s.numFmt <= 22) v = fmtDate(new Date(Date.UTC(1899, 11, 30) + +v * 864e5).toISOString().slice(0, 10));
-    cells[`${c}|${r}`] = {c, r:+r, v, s};
+    // chữ nhiều định dạng (inline): font theo từng dòng = run đầu dòng
+    let lf = null; if (t === 'inlineStr' && /<r>/.test(body)) { lf = [null]; for (const q of body.matchAll(/<r>([\s\S]*?)<\/r>/g)) { const pr = q[1].match(/<rPr>([\s\S]*?)<\/rPr>/)?.[1] || '', f = /<b\/>/.test(pr) ? 'b' : /<i\/>/.test(pr) ? 'i' : 'r';
+      const parts = unx(q[1].match(/<t\b[^>]*>([\s\S]*?)<\/t>/)?.[1] || '').split('\n'); parts.forEach((pt, j) => { if (j) lf.push(null); if (lf[lf.length - 1] === null && (pt || parts.length === 1)) lf[lf.length - 1] = f; }); } }
+    cells[`${c}|${r}`] = {c, r:+r, v, s, lf};
   }
   const merges = [...x.matchAll(/<mergeCell ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"\/>/g)].map(m => ({c0:XL.colNum(m[1]), r0:+m[2], c1:XL.colNum(m[3]), r1:+m[4]}));
   const mergeAt = (c, r) => merges.find(m => c >= m.c0 && c <= m.c1 && r >= m.r0 && r <= m.r1);
@@ -4051,13 +4070,14 @@ async function xlSheetPdf(book, sheet, {doc} = {}) {
   const [PW, PH] = land ? [841.89, 595.28] : [595.28, 841.89], ML = mg('left'), MR = mg('right'), MT = mg('top'), MB = mg('bottom');
   const k = Math.min(+(ps.match(/\bscale="(\d+)"/)?.[1] || 100) / 100, (PW - ML - MR) / tableW);
   const fontOf = s => s.font.b ? F.b : s.font.i ? F.i : F.r, PAD = 2.2;
-  const wrapLines = (txt, font, sz, w) => {
+  // trả về các dòng; lf (font theo từng đoạn) → mỗi dòng mang font của đoạn
+  const wrapLines = (txt, font, sz, w, lf) => {
     const out = [];
-    for (const para of String(txt).split('\n')) {
+    String(txt).split('\n').forEach((para, pi) => { const fn = lf?.[pi] ? F[lf[pi]] : font, push = t => out.push(lf ? {t, f:fn} : t);
       const words = para.split(/(\s+)/); let line = '';
-      for (const wd of words) { const t = line + wd; if (line && font.widthOfTextAtSize(t.trimEnd(), sz) > w) { out.push(line.trimEnd()); line = wd.trimStart(); } else line = t; }
-      out.push(line.trimEnd());
-    }
+      for (const wd of words) { const t = line + wd; if (line && fn.widthOfTextAtSize(t.trimEnd(), sz) > w) { push(line.trimEnd()); line = wd.trimStart(); } else line = t; }
+      push(line.trimEnd());
+    });
     return out;
   };
   // chiều cao hàng: nới theo chữ xuống dòng để PDF không bị cắt chữ
@@ -4066,7 +4086,7 @@ async function xlSheetPdf(book, sheet, {doc} = {}) {
   for (const cl of Object.values(cells)) {
     if (!cl.v || rows[cl.r]?.hidden) continue; const m = mergeAt(cl.c, cl.r); if (m && (m.r0 !== cl.r || m.r1 !== m.r0)) continue;
     const w = m ? Array.from({length:m.c1 - m.c0 + 1}, (_, i) => cw[m.c0 + i] || 0).reduce((a, b) => a + b, 0) : cw[cl.c] || 0;
-    const n = cl.s.wrap ? wrapLines(cl.v, fontOf(cl.s), cl.s.font.sz, w - PAD * 2).length : String(cl.v).split('\n').length;
+    const n = cl.s.wrap ? wrapLines(cl.v, fontOf(cl.s), cl.s.font.sz, w - PAD * 2, cl.lf).length : String(cl.v).split('\n').length;
     rh[cl.r] = Math.max(rh[cl.r], n * cl.s.font.sz * 1.18 + 4);
   }
   // bỏ hàng trống cuối vùng in
@@ -4096,11 +4116,12 @@ async function xlSheetPdf(book, sheet, {doc} = {}) {
       const m = mergeAt(c, r); if (m && (m.c0 !== c || m.r0 !== r)) continue;
       const s = cl.s, font = fontOf(s), sz = s.font.sz * k, x0 = X[c], x1 = X[m ? Math.min(m.c1, cEnd) + 1 : c + 1];
       const lastR = m ? Math.min(m.r1, pr[pr.length - 1]) : r, y0 = Y[r], y1 = Y[lastR + 1] ?? (Y[lastR] - rh[lastR] * k);
-      const w = x1 - x0 - PAD * 2 * k, lines = s.wrap ? wrapLines(cl.v, font, sz, w) : String(cl.v).split('\n');
+      const w = x1 - x0 - PAD * 2 * k, lines = s.wrap || cl.lf ? wrapLines(cl.v, font, s.wrap ? sz : sz, s.wrap ? w : 1e9, cl.lf) : String(cl.v).split('\n');
       const lh = sz * 1.18, th = lines.length * lh, num = !isNaN(+cl.v) && cl.v !== '';
       const h = s.h === 'general' ? (num ? 'right' : 'left') : s.h;
       let ty = s.v === 'top' ? y0 - PAD * k - sz * .92 : s.v === 'center' ? (y0 + y1) / 2 + th / 2 - sz * .92 : y1 + PAD * k + th - sz * .92;
-      for (const ln of lines) {
+      for (const L0 of lines) {
+        const ln = typeof L0 === 'string' ? L0 : L0.t, font = typeof L0 === 'string' ? fontOf(s) : L0.f;
         const tw = font.widthOfTextAtSize(ln, sz), tx = h === 'center' || h === 'centerContinuous' ? (x0 + x1) / 2 - tw / 2 : h === 'right' ? x1 - PAD * k - tw : x0 + PAD * k;
         pg.drawText(ln, {x:tx, y:ty, size:sz, font, color:s.font.color ? col(s.font.color) : PL.rgb(0, 0, 0)});
         if (s.font.u) pg.drawLine({start:{x:tx, y:ty - sz * .12}, end:{x:tx + tw, y:ty - sz * .12}, thickness:Math.max(.4, sz / 18)});
@@ -4270,7 +4291,7 @@ function fillAgendaRows(book, sheet, items, firstRow, lastRow, {maxRow = lastRow
   for (let r = lastRow + 1; r <= end; r++) x = xlCloneRow(x, lastRow - 1, r);
   for (let i = 0; firstRow + i <= end; i++) {
     const r = firstRow + i, it = timed[i];
-    x = xlSet(x, 'A' + r, it ? it.time : ''); x = xlSet(x, 'C' + r, it ? it.desc : ''); x = xlSet(x, 'D' + r, it ? it.who : '');
+    x = xlSet(x, 'A' + r, it ? it.time : ''); x = xlSet(x, 'C' + r, it ? it.desc : ''); x = it && agWhoRuns(it.who) ? xlSetRich(book.zip, x, 'D' + r, agWhoRuns(it.who)) : xlSet(x, 'D' + r, it ? it.who : '');
     const lines = it ? Math.max(Math.ceil(it.desc.length / 60), it.who.split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(l.length / 32)), 0)) : 1;
     x = xlRowAttr(x, r, it ? {ht:Math.max(30, lines * 15 + 8), customHeight:1} : {hidden:1, ht:15, customHeight:1});
   }
