@@ -3793,7 +3793,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.27.13';
+const APP_VER = '2026.12.28.1';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -5301,10 +5301,10 @@ async function acVeeva(files) {
   };
 }
 const acDropOk = e => ui.view === 'accrual' && !modals.length && acState().rows.length && [...(e.dataTransfer?.types || [])].includes('Files');
-document.addEventListener('paste', e => { if (ui.view !== 'accrual' || modals.length || !acState().rows.length) return; const fs = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/')); if (fs.length) { e.preventDefault(); acVeeva(fs); } });
+document.addEventListener('paste', async e => { if (ui.view !== 'accrual' || modals.length || !acState().rows.length) return; const raw = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/')); if (!raw.length) return; e.preventDefault(); const fs = await snapFiles(raw); if (fs.length) acVeeva(fs); });
 document.addEventListener('dragover', e => { if (acDropOk(e)) e.preventDefault(); });
 // kéo thả: ảnh = trang Veeva, PDF = hợp đồng
-document.addEventListener('drop', async e => { if (!acDropOk(e)) return; e.preventDefault(); const fs = [...e.dataTransfer.files], im = fs.filter(f => f.type.startsWith('image/')), pd = fs.filter(f => /\.pdf$/i.test(f.name)); if (im.length) await acVeeva(im); if (pd.length) acBulk(pd); });
+document.addEventListener('drop', async e => { if (!acDropOk(e)) return; e.preventDefault(); const fs = await snapFiles([...e.dataTransfer.files]), im = fs.filter(f => f.type.startsWith('image/')), pd = fs.filter(f => /\.pdf$/i.test(f.name)); if (im.length) await acVeeva(im); if (pd.length) acBulk(pd); });
 /* --- kiểm tra hợp đồng: tên BS, ngày, chữ ký ---
    Ô ký = vùng ngay trên dòng kẻ phía trên chữ "Họ (và) tên:". Có nét mực trong vùng đó thì coi là đã ký (ký tay, dán ảnh hay ký điện tử). */
 const AC_W = 1400, acCrop = new Map(), acScanFail = new Set();
@@ -5459,8 +5459,8 @@ async function acDownload(rows) {
     if (await saveFile(safeFile(`Accrual Speaker Fees - Loai ${rows[0].kind} - ${ascii(acMr())}`) + '.zip', blob)) { rows.forEach(r => { r.done = acName(r); }); save(true); acRender(); toast(`Đã tải ${rows.length} PDF.`); }
   } catch (err) { busy(false); toast(err.message || String(err), {kind:'err'}); }
 }
-$('#f-ac').addEventListener('change', e => {
-  const fs = [...e.target.files], t = acTarget; if (!fs.length || !t) return;
+$('#f-ac').addEventListener('change', async e => {
+  const t = acTarget, fs = await snapFiles([...e.target.files]); if (!fs.length || !t) return;
   if (t.bulk) { acBulk(fs); return; }
   if (t.veeva) { acVeeva(fs); return; }
   if (t.row) acFiles.c[t.row] = fs; else { const v = acFiles.v[t.ev] ||= {}; v[t.slot] = fs; if (t.slot === 'all') for (const [k] of AC_VO) delete v[k]; else delete v.all; }
@@ -5578,7 +5578,7 @@ async function mgRead(it) {
   finally { doc?.destroy(); if (url) URL.revokeObjectURL(url); }
 }
 async function mgReadAll() { for (const it of [...mg.items]) if (!it.n && !it.err && !it.busy && mgById(it.id)) { it.busy = true; await mgRead(it); it.busy = false; mgPaint(); } }
-function mgAdd(files) { if (!files.length) return; mg.items.push(...files.map(f => ({id:uid(), f, pages:''}))); mgRender(); mgStore(); mgReadAll(); }
+async function mgAdd(files) { files = await snapFiles(files); if (!files.length) return; mg.items.push(...files.map(f => ({id:uid(), f, pages:''}))); mgRender(); mgStore(); mgReadAll(); }
 function mgStore() { mgQ = mgQ.then(mgStoreNow).catch(() => { if (!mgErr) { mgErr = true; toast('Trình duyệt không cho lưu file. Tải PDF về trước khi đóng trang.', {kind:'err'}); } }); return mgQ; }
 async function mgStoreNow() {
   const L = [...mg.items];
@@ -6693,6 +6693,13 @@ async function hsForget() {
 }
 
 /* --- đưa file vào ô --- */
+// Đọc ngay nội dung file vào bộ nhớ: File của trình duyệt chỉ là tham chiếu tới ổ đĩa, file bị sửa / đồng bộ sau đó sẽ không đọc được nữa
+async function snapFiles(fs) {
+  const out = [], lost = [];
+  for (const f of fs) { try { out.push(new File([await f.arrayBuffer()], f.name, {type:f.type, lastModified:f.lastModified})); } catch (e) { lost.push(f.name); } }
+  if (lost.length) toast(`Không đọc được: ${lost.join(', ')}. File đang mở hoặc đang đồng bộ OneDrive/Teams. Đóng file, đợi đồng bộ xong rồi chọn lại.`, {kind:'err'});
+  return out;
+}
 function hsPut(sc, id, k, fs, add) {
   const box = (hsFiles[sc] ||= {})[id] ||= {};
   if (sc === 'e' && k === 'all') { for (const [x] of AC_VO) delete box[x]; box.all = fs.slice(-1); return; }
@@ -6871,24 +6878,26 @@ async function payExportZip() {
   } catch (err) { busy(false); toast(err.message || String(err), {kind:'err'}); }
 }
 $('#f-rules').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { toast(await rulesUpload(f)); render(); } catch (err) { toast(err.message, {kind:'err'}); } });
-$('#f-hs').addEventListener('change', e => {
-  const fs = [...e.target.files], t = hsTarget; if (!fs.length || !t) return;
+$('#f-hs').addEventListener('change', async e => {
+  const t = hsTarget, fs = await snapFiles([...e.target.files]); e.target.value = ''; if (!fs.length || !t) return;
   if (t.bulk) { const ev = evById(t.bulk); if (ev) hsBulk(ev, fs); return; }
   hsPut(t.sc, t.id, t.s, fs, false); hsRender();
 });
-const hsEv = () => ui.view === 'events' && ui.eventId && !modals.length && evById(ui.eventId) && hsPaid(evById(ui.eventId)).length ? evById(ui.eventId) : null;
-document.addEventListener('paste', e => { const ev = hsEv(); if (!ev || e.target.closest?.('input,textarea')) return; const fs = [...(e.clipboardData?.files || [])]; if (fs.length) { e.preventDefault(); hsBulk(ev, fs); } });
+const hsEv = () => { const ev = ui.view === 'events' && ui.eventId && !modals.length && evById(ui.eventId); return ev && (hsPaid(ev).length || hasMeal(ev)) ? ev : null; };
+document.addEventListener('paste', async e => { const ev = hsEv(); if (!ev || e.target.closest?.('input,textarea')) return; const raw = [...(e.clipboardData?.files || [])]; if (!raw.length) return; e.preventDefault(); const fs = await snapFiles(raw); if (fs.length) hsBulk(ev, fs); });
 const hsDropOk = e => hsEv() && [...(e.dataTransfer?.types || [])].includes('Files');
 document.addEventListener('dragover', e => { if (!hsDropOk(e)) return; e.preventDefault(); const s = e.target.closest?.('[data-hs-drop]'); $$('.hs-over').forEach(x => x !== s && x.classList.remove('hs-over')); s?.classList.add('hs-over'); });
 document.addEventListener('dragleave', e => { if (!e.relatedTarget) $$('.hs-over').forEach(x => x.classList.remove('hs-over')); });
-document.addEventListener('drop', e => {
+document.addEventListener('drop', async e => {
   if (!hsDropOk(e)) return; e.preventDefault(); $$('.hs-over').forEach(x => x.classList.remove('hs-over'));
-  const fs = [...e.dataTransfer.files], s = e.target.closest?.('[data-hs-drop]'); if (!fs.length) return;
+  const s = e.target.closest?.('[data-hs-drop]'), fs = await snapFiles([...e.dataTransfer.files]); if (!fs.length) return;
   if (s) { const [sc, id, k] = s.dataset.hsDrop.split('|'); hsPut(sc, id, k, fs, true); hsRender(); } else hsBulk(hsEv(), fs);
 });
 
 /* ================= toast & busy ================= */
+const FILE_LOST = 'Không đọc được file vừa chọn: file đã bị đổi, di chuyển hoặc đang đồng bộ (OneDrive/Teams) sau khi bạn chọn. Đóng file trong Excel/Word, đợi đồng bộ xong rồi chọn hoặc kéo lại file.';
 function toast(msg, {kind, action, onAction} = {}) {
+  if (/could not be read|NotReadableError|permission problems/i.test(String(msg))) { msg = FILE_LOST; kind = 'err'; }
   const el = document.createElement('div'); el.className = 'toast' + (kind === 'err' ? ' err' : '');
   el.innerHTML = `<span>${esc(msg)}</span>${action ? `<button>${esc(action)}</button>` : ''}`;
   if (action) el.querySelector('button').onclick = () => { el.remove(); onAction(); };
