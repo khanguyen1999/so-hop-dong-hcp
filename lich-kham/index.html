@@ -25,20 +25,20 @@
   --bg:#eef4f1; --surface:#fff; --surface-2:#f3f7f5; --ink:#15261f; --muted:#4a6358; --muted-2:#5e7169; --line:#e1eae5; --line-strong:#c4d6cc;
   --accent:#1e6b4c; --accent-hover:#155139; --accent-ink:#fff; --accent-soft:#e3f2ea;
   --d0:#2a72cf; --d1:#d97706; --d2:#c73a5c; --d3:#64788a; --d4:#7d5bc4; /* Nội Thận, Nội tiết, Tim mạch, Nội TQ, Béo phì */
-  --live:#1c7a43; --warn:#965800; --warn-soft:#fbefd8; --scrim:rgba(14,30,23,.42);
+  --live:#1c7a43; --warn:#965800; --warn-soft:#fbefd8; --vip:#c08400; --vip-ink:#7d5200; --vip-soft:#fbeec9; --scrim:rgba(14,30,23,.42);
   --info:272px; color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0e1714; --surface:#15211c; --surface-2:#1b2a24; --ink:#e3efe9; --muted:#a2bbb0; --muted-2:#8aa197; --line:#24362e; --line-strong:#37503f;
   --accent:#7fd0a8; --accent-hover:#9ddcbc; --accent-ink:#0b2419; --accent-soft:#1c3a2d;
   --d0:#6ba6ef; --d1:#e9a04a; --d2:#ec7f98; --d3:#93a8b8; --d4:#ab90e6;
-  --live:#6fd39b; --warn:#e0a54a; --warn-soft:#33260f; --scrim:rgba(0,0,0,.6); color-scheme:dark;
+  --live:#6fd39b; --warn:#e0a54a; --warn-soft:#33260f; --vip:#efbf4d; --vip-ink:#f3cd74; --vip-soft:#3b2f12; --scrim:rgba(0,0,0,.6); color-scheme:dark;
 }}
 :root[data-theme="dark"]{
   --bg:#0e1714; --surface:#15211c; --surface-2:#1b2a24; --ink:#e3efe9; --muted:#a2bbb0; --muted-2:#8aa197; --line:#24362e; --line-strong:#37503f;
   --accent:#7fd0a8; --accent-hover:#9ddcbc; --accent-ink:#0b2419; --accent-soft:#1c3a2d;
   --d0:#6ba6ef; --d1:#e9a04a; --d2:#ec7f98; --d3:#93a8b8; --d4:#ab90e6;
-  --live:#6fd39b; --warn:#e0a54a; --warn-soft:#33260f; --scrim:rgba(0,0,0,.6); color-scheme:dark;
+  --live:#6fd39b; --warn:#e0a54a; --warn-soft:#33260f; --vip:#efbf4d; --vip-ink:#f3cd74; --vip-soft:#3b2f12; --scrim:rgba(0,0,0,.6); color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg)}
@@ -150,7 +150,14 @@ html:has(dialog[open]){overflow:hidden}
 .name .lv{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--live);margin-right:8px;vertical-align:1px}
 .when{font-size:12px;line-height:16px;color:var(--muted)}
 .when b,.facts b,.pick b{font-weight:500;color:var(--ink)}
-.vip{font-size:11px;font-weight:500;color:var(--muted-2)}
+/* VIP: hình thoi vàng, dùng một ký hiệu cho nhãn chữ, thanh giờ, ô ngày */
+.vip{display:inline-flex;align-items:center;gap:4px;height:16px;padding:0 4px;border-radius:4px;background:var(--vip-soft);color:var(--vip-ink);font-size:11px;line-height:16px;font-weight:600;vertical-align:top}
+.facts .vip,.pick .vip{margin-top:2px}
+.vip::before,.bar.v::before,.c7.v::after,.cc.v::after,.key i.vp::before{content:"";flex:none;width:6px;height:6px;border-radius:1px;background:var(--vip);transform:rotate(45deg)}
+.bar.v::before{position:absolute;left:4px;top:50%;width:8px;height:8px;margin-top:-4px;box-shadow:0 0 0 1.5px var(--surface)}
+.c7.v,.cc.v{position:relative}
+.c7.v::after,.cc.v::after{position:absolute;right:1px;top:1px;box-shadow:0 0 0 1.5px var(--surface)}
+.cc.v::after{right:4px;top:4px;box-shadow:none}
 .st.live{font-weight:500;color:var(--live);white-space:nowrap}
 .also{font-size:12px;line-height:16px;color:var(--muted-2)}
 .pin{width:44px;height:44px;margin:-4px -12px -4px 0;border:0;border-radius:8px;background:none;color:var(--muted-2);display:grid;place-items:center;align-self:center}
@@ -166,6 +173,7 @@ html:has(dialog[open]){overflow:hidden}
 .key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;line-height:16px;color:var(--muted-2);padding:0 12px 12px}
 .key span{display:inline-flex;align-items:center;gap:8px}
 .key i{flex:none;width:16px;height:8px;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--muted-2)}
+.key i.vp{width:8px;box-shadow:none;display:grid;place-items:center}
 .key i.l{width:8px;border-radius:50%;background:var(--live);box-shadow:none}
 .empty{padding:32px 20px;text-align:center;color:var(--muted)}
 .empty b{display:block;color:var(--ink);font-weight:600;font-size:14px;margin-bottom:4px}
@@ -667,7 +675,7 @@ function viewDay(){
   const rowHtml=r=>{
     const bars=groupsOf(r.all).map(g=>spans(g.segs).map(x=>{
       const o=g.site!==state.site; if(o) hasO=true;
-      return `<span class="bar d${g.dept}${o?" o":""}" style="left:${P(x.s)}%;width:calc(${P(x.e)-P(x.s)}% - 2px)" data-tip="${esc(rng(x)+", "+x.room+(x.vip?" (VIP)":"")+"\n"+DEPTS[g.dept][0]+(o?", "+SITES[g.site]:""))}"></span>`;
+      return `<span class="bar d${g.dept}${o?" o":""}${x.vip?" v":""}" style="left:${P(x.s)}%;width:calc(${P(x.e)-P(x.s)}% - 2px)" data-tip="${esc(rng(x)+", "+x.room+(x.vip?" (VIP)":"")+"\n"+DEPTS[g.dept][0]+(o?", "+SITES[g.site]:""))}"></span>`;
     }).join("")).join("");
     const ex=groupsOf(r.all.filter(s=>!(s.site===state.site && s.dept===r.dept))).map(g=>`${g.site!==state.site?SITES[g.site]:DEPTS[g.dept][1]} ${blocks(g.segs).map(rng).join(", ")}`).join("; ");
     return `<div class="row${r.st&&r.st.c==="done"?" done":""}" data-doc="${r.doc.i}"><div class="info">${nameBtn(r.doc,r.st)}<div class="when">${whenHtml(spans(r.segs))}</div>${ex?`<div class="also">Cùng ngày: ${esc(ex)}</div>`:""}</div>
@@ -684,7 +692,7 @@ function viewDay(){
   });
   return h+body+keyHtml(today,hasO);
 }
-const keyHtml=(v,o,s)=> v||o||s ? `<div class="key">${s?`<span>Ba vạch từ trên xuống: sáng, trưa, chiều và ngoài giờ</span>`:""}${s&&addDays(NOW.date,innerWidth<1000?6:13)>LAST&&NOW.date<=LAST?`<span><i class="na"></i>Bệnh viện chưa công bố</span>`:""}${v?`<span><i class="l"></i>Đang khám</span><span>Chữ mờ: hết ca</span>`:""}${o?`<span><i class="o"></i>Khám ở ${SITES[other()]}</span>`:""}</div>` : "";
+const keyHtml=(v,o,s)=> `<div class="key"><span><i class="vp"></i>Khám VIP</span>${s?`<span>Ba vạch từ trên xuống: sáng, trưa, chiều và ngoài giờ</span>`:""}${s&&addDays(NOW.date,innerWidth<1000?6:13)>LAST&&NOW.date<=LAST?`<span><i class="na"></i>Bệnh viện chưa công bố</span>`:""}${v?`<span><i class="l"></i>Đang khám</span><span>Chữ mờ: hết ca</span>`:""}${o?`<span><i class="o"></i>Khám ở ${SITES[other()]}</span>`:""}</div>`;
 
 /* ---------- danh sách bác sĩ ---------- */
 function stripDays(){
@@ -699,7 +707,7 @@ function docRow(d, both, dept){
   const sites=[state.site,other()].filter(st=>d.sess.some(s=>s.site===st && s.date>=NOW.date));
   const nx=(both?sites:[state.site]).map(st=>`<div class="when">${both&&(sites.length>1||st!==state.site)?SITES[st]+": ":""}${nextHtml(nextOf(all.filter(s=>s.site===st)))}</div>`).join("") || `<div class="when">Hết lịch đến ${dm(LAST)}</div>`;
   const tags=both ? `<div class="when">${uniq(d.sess.map(s=>s.dept)).sort().map(k=>DEPTS[k][0]).join(", ")}</div>` : "";
-  return `<div class="row" data-doc="${d.i}"><div class="info">${nameBtn(d)}${tags}${nx}</div>${pinBtn(d)}<div class="st7" style="--n:14">${SD.map(x=>{ const ss=(d.byDay.get(x)||[]).filter(s=>dept===undefined||s.dept===dept); return `<span class="c7${ss.length?" on":x>LAST?" na":""}">${bars3(ss)}</span>`; }).join("")}</div></div>`;
+  return `<div class="row" data-doc="${d.i}"><div class="info">${nameBtn(d)}${tags}${nx}</div>${pinBtn(d)}<div class="st7" style="--n:14">${SD.map(x=>{ const ss=(d.byDay.get(x)||[]).filter(s=>dept===undefined||s.dept===dept); return `<span class="c7${ss.length?" on":x>LAST?" na":""}${ss.some(s=>s.vip)?" v":""}">${bars3(ss)}</span>`; }).join("")}</div></div>`;
 }
 const mode = a => { const c=new Map(); a.forEach(x=>c.set(x,(c.get(x)||0)+1)); return [...c.entries()].sort((x,y)=>y[1]-x[1])[0][0]; };
 function viewDocs(){
@@ -750,9 +758,9 @@ function sheetHtml(){
   const months=uniq(DAYS.map(x=>x.slice(0,7))), mi=months.indexOf(m), first=m+"-01", pad=(wd(first)+6)%7, n=new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7),0)).getUTCDate();
   let hasO=false, cells=["T2","T3","T4","T5","T6","T7","CN"].map(x=>`<span class="w">${x}</span>`).join("")+"<span></span>".repeat(pad);
   for(let k=1;k<=n;k++){
-    const x=m+"-"+String(k).padStart(2,"0"), ss=d.byDay.get(x)||[], cl=`cc${ss.length?" on":""}${x===NOW.date?" today":""}${x<NOW.date?" past":""}`;
+    const x=m+"-"+String(k).padStart(2,"0"), ss=d.byDay.get(x)||[], cl=`cc${ss.length?" on":""}${x===NOW.date?" today":""}${x<NOW.date?" past":""}${ss.some(s=>s.vip)?" v":""}`;
     if(ss.some(s=>s.site!==state.site)) hasO=true;
-    cells+=ss.length?`<button class="${cl}" data-cal="${x}" aria-pressed="${x===state.calD}" aria-label="${WD_LONG[wd(x)]} ${dm(x)}, có lịch">${k}${bars3(ss)}</button>`:`<span class="${cl}">${k}</span>`;
+    cells+=ss.length?`<button class="${cl}" data-cal="${x}" aria-pressed="${x===state.calD}" aria-label="${WD_LONG[wd(x)]} ${dm(x)}, có lịch${ss.some(s=>s.vip)?", có khám VIP":""}">${k}${bars3(ss)}</button>`:`<span class="${cl}">${k}</span>`;
   }
   const sel=state.calD && state.calD.slice(0,7)===m ? groupsOf(d.byDay.get(state.calD)||[]) : [];
   return `<div class="sh"><div class="sh-h"><div><p>${esc(d.t)}</p><h2 id="sh-name">${esc(d.n)}</h2><p>${uniq(d.sess.map(s=>s.dept)).sort().map(k=>DEPTS[k][0]).join(", ")}</p></div><button class="icb" data-close aria-label="Đóng">${ic("x")}</button></div>

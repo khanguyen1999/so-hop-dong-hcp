@@ -18,7 +18,8 @@ Trang này dùng chung hệ thiết kế với app Sổ hợp đồng HCP (`../i
 Be Vietnam Pro 400, 500, 600. Chỉ 5 cỡ: 11 nhãn trục, 12 thông tin phụ, 13 nút và nội dung phụ, 14 tên bác sĩ và tên khoa, 18 tiêu đề. Riêng ô tìm kiếm trên điện thoại để 16 vì iPhone tự phóng to màn hình khi ô nhập nhỏ hơn 16. Nhãn viết thường, không viết hoa toàn bộ. Khoảng cách theo bội số 4.
 
 ## Quy ước hiển thị
-- Thanh đặc: khám ở cơ sở đang chọn. Viền rỗng: khám ở cơ sở kia. Phòng VIP ghi bằng chữ cạnh tên phòng.
+- Thanh đặc: khám ở cơ sở đang chọn. Viền rỗng: khám ở cơ sở kia.
+- Khám VIP: hình thoi vàng, dùng chung một ký hiệu ở nhãn cạnh tên phòng, đầu thanh giờ và góc ô ngày. Khám thường không có ký hiệu.
 - Chấm xanh trước tên: đang khám. Chữ mờ: hết ca.
 - Nhãn ngày, nhãn giờ chỉ ghi một lần ở đầu mỗi khung, không lặp ở từng dòng.
 - Ba vạch trong ô ngày, từ trên xuống: sáng, trưa, chiều và ngoài giờ.
