@@ -1237,6 +1237,17 @@ function loadScript(src) {
 async function needZip() { await loadScript(LIBS.zip); return window.PizZip; }
 async function needDocx() { await needZip(); await loadScript(LIBS.docx); return window.docxtemplater; }
 async function needXlsx() { await loadScript(LIBS.xlsx); return window.ExcelJS; }
+// Mở file Excel để đọc. ExcelJS dừng ("filterButton") khi bảng trong file đang lọc (vd sheet ẩn New Rate Masters của FMV Checklist) → bỏ điều kiện lọc rồi đọc lại, file gốc không đổi
+async function openXlsx(file) {
+  const ExcelJS = await needXlsx(), buf = await file.arrayBuffer(); let wb = new ExcelJS.Workbook();
+  try { await wb.xlsx.load(buf); return wb; }
+  catch (err) {
+    const PizZip = await needZip(); let zip, n = 0; try { zip = new PizZip(buf); } catch { throw err; }
+    for (const f of zip.file(/^xl\/tables\/[^/]+\.xml$/)) { const x = f.asText(), y = x.replace(/<autoFilter\b[^>]*\/>|<autoFilter\b[\s\S]*?<\/autoFilter>/g, ''); if (y !== x) { zip.file(f.name, y); n++; } }
+    if (!n) throw err;
+    wb = new ExcelJS.Workbook(); await wb.xlsx.load(zip.generate({type:'arraybuffer'})); return wb;
+  }
+}
 
 /* ================= storage ================= */
 function defaultSettings() {
@@ -1915,7 +1926,7 @@ const DATA_MAP = {'ho va ten hcps':'name','tier hcps':'tier','khoa':'khoa','vai 
   'dia chi tren hop dong':'_addr','dia chi nha (neu co)':'homeAddress','noi sinh':'birthplace','so dien thoai':'phone','ngay thang nam sinh':'dob','so tien thuong engage':'defaultFee',
   'danh xung':'title','chuc vu tren hd':'position','linh vuc chuyen mon':'specialty','chu tai khoan':'bankHolder','so tai khoan':'bankAccount','ngan hang':'bankName','ma ngan hang':'bankCode','ghi chu':'note'};
 async function parseExcel(file) {
-  const ExcelJS = await needXlsx(); const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer());
+  const wb = await openXlsx(file);
   const out = {kind:'excel', file:file.name, hcps:[], history:[], settings:{}, product:null, sheets:[]}; const dataRecs = [], ycttRecs = [];
   wb.eachSheet(ws => {
     for (let r = 1; r <= 12; r++) {
@@ -3793,7 +3804,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.28.1';
+const APP_VER = '2026.12.29.1';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -4645,7 +4656,7 @@ function agProductGuess(text) {
   return cands.find(p => p.activity && n.replace(/[^a-z0-9]+/g, ' ').includes(norm(p.activity).replace(/[^a-z0-9]+/g, ' '))) || cands.find(p => /group meeting/i.test(p.activity || '')) || cands[0] || null;
 }
 async function parseAgendaFile(file) {
-  const ExcelJS = await needXlsx(); const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer());
+  const wb = await openXlsx(file);
   const ws = agSheetOf(wb); if (!ws) return null;
   const ml = v => { v = cellVal(v); return v instanceof Date ? '' : String(v ?? '').split(/\r?\n/).map(clean).filter(Boolean).join('\n'); };   // giữ xuống dòng
   const A = r => cellStr(ws.getRow(r).getCell(1).value), C = r => ws.getRow(r).getCell(3).value, D = r => ml(ws.getRow(r).getCell(4).value);

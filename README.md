@@ -3,6 +3,9 @@
 App web một trang để làm hợp đồng Speaker Agreement và file Yêu cầu thanh toán HCP.
 
 
+## Đọc agenda có bảng đang lọc (29/12/2026)
+- Nhập agenda / Excel: file có bảng đang bật bộ lọc (vd sheet ẩn New Rate Masters) trước đây báo lỗi `filterButton`, giờ đọc bình thường (`openXlsx`).
+
 ## Lịch, Zalo, theo dõi BS (27/12/2026)
 - Cài đặt → Lịch hạn chót: link .ics đăng ký cho Google Calendar / Lịch iPhone, tự cập nhật sau mỗi lần lưu; đổi link / tắt được.
 - Nhắn Zalo: mẫu mời speaker, nhắc ký HĐ, nhắc lịch, xin thông tin, báo đã thanh toán.
