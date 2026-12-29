@@ -5,6 +5,7 @@ App web một trang để làm hợp đồng Speaker Agreement và file Yêu c�
 
 ## Đọc agenda có bảng đang lọc (29/12/2026)
 - Nhập agenda / Excel: file có bảng đang bật bộ lọc (vd sheet ẩn New Rate Masters) trước đây báo lỗi `filterButton`, giờ đọc bình thường (`openXlsx`).
+- Nhập agenda kèm FMV: lấy tên sự kiện, sản phẩm, phí đề xuất và tier từng BS từ sheet FMV (`agReadFmv`); FMV khác ngày agenda thì không lấy và báo.
 
 ## Lịch, Zalo, theo dõi BS (27/12/2026)
 - Cài đặt → Lịch hạn chót: link .ics đăng ký cho Google Calendar / Lịch iPhone, tự cập nhật sau mỗi lần lưu; đổi link / tắt được.

@@ -3804,7 +3804,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.29.1';
+const APP_VER = '2026.12.29.2';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -4655,6 +4655,19 @@ function agProductGuess(text) {
   const cands = key ? state.products.filter(p => norm(p.brand + ' ' + (p.name || '')).includes(key)) : [];
   return cands.find(p => p.activity && n.replace(/[^a-z0-9]+/g, ' ').includes(norm(p.activity).replace(/[^a-z0-9]+/g, ' '))) || cands.find(p => /group meeting/i.test(p.activity || '')) || cands[0] || null;
 }
+// Sheet FMV Checklist đi kèm agenda → tên sự kiện, brand, phí đề xuất (triệu VND) và tier từng BS
+function agReadFmv(wb) {
+  let ws = null; wb.eachSheet(x => { if (!ws && /fmv/i.test(x.name) && x.state !== 'hidden' && x.state !== 'veryHidden') ws = x; }); if (!ws) return null;
+  const o = {name:'', brand:'', date:'', hcps:[]}, S = (r, c) => cellStr(ws.getRow(r).getCell(c).value); let hr = 0;
+  for (let r = 1; r <= 40 && !hr; r++) { const b = norm(S(r, 2));
+    if (/^name of event/.test(b)) o.name = S(r, 3); else if (/^brand/.test(b)) o.brand = S(r, 3); else if (/^date/.test(b)) o.date = cellDate(ws.getRow(r).getCell(3).value) || ''; else if (/^name of hcp/.test(b)) hr = r; }
+  if (!hr) return o;
+  const col = re => { for (let c = 2; c <= 16; c++) if (re.test(norm(S(hr, c)))) return c; return 0; }, cF = col(/^proposed honorarium/), cT = col(/^hcp tier/);
+  for (let r = hr + 1; r <= hr + 15; r++) { const raw = S(r, 2); if (/^(additional comment|confirmation)/.test(norm(raw))) break; if (!raw) continue;
+    const v = cF ? cellVal(ws.getRow(r).getCell(cF).value) : null, n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(',', '.')), tier = cT ? S(r, cT) : '';
+    o.hcps.push({name:agParsePerson(raw)?.name || raw, fee:n > 0 ? Math.round(n < 1000 ? n * 1e6 : n) : 0, tier:/^tier\s*[1-4]$/i.test(tier) ? tier : ''}); }
+  return o;
+}
 async function parseAgendaFile(file) {
   const wb = await openXlsx(file);
   const ws = agSheetOf(wb); if (!ws) return null;
@@ -4695,12 +4708,15 @@ async function parseAgendaFile(file) {
   if (!plan.date && !plan.items.length) return null;
   // BS của tôi: có hồ sơ (trùng tên) → chọn sẵn; cùng khoa – BV với BS của tôi → gợi ý; còn lại coi là BS của team khác
   plan.people = [...people.values()].map(p => { const h = agMatchHcp(p); return {...p, hcpId:h?.id || '', mine:!!h, near:!h && agSameUnit(p)}; });
-  const text = [plan.venue, ...plan.items.map(i => i.desc)].join(' ');
+  const fm = agReadFmv(wb), fmOk = fm && (!fm.date || !plan.date || fm.date === plan.date);   // FMV khác ngày agenda (copy từ file cũ) → không lấy
+  if (fmOk) for (const p of plan.people) { const f = fm.hcps.find(x => norm(x.name) === norm(p.name)); if (!f) continue; if (f.fee) { p.fee = f.fee; p.feeSrc = true; } if (f.tier) p.tier = f.tier; }
+  plan.fmvUsed = !!(fmOk && (fm.name || plan.people.some(p => p.feeSrc))); plan.fmvStale = !!(fm && !fmOk);
+  const text = [plan.venue, ...plan.items.map(i => i.desc), ...(fmOk ? [fm.brand, fm.name] : [])].join(' ');
   const gits = text.match(/GITS[\s-]*Ambassador[^:\n]*/i);
   plan.agTitle = plan.items[0]?.desc.split('\n').slice(1).join(' ').trim() || '';
   plan.productId = agProductGuess(text)?.id || '';
   const d = (plan.date || '').replace(/-/g, '');
-  plan.name = gits && d ? `${d} - ${evNamePrefix()} - ${clean(gits[0].replace(/GITS[\s-]*Ambassador/i, 'GITS Ambassador').replace(/\s*(Buổi\s*\d+)/i, ' - $1'))}`
+  plan.name = fmOk && fm.name ? fm.name : gits && d ? `${d} - ${evNamePrefix()} - ${clean(gits[0].replace(/GITS[\s-]*Ambassador/i, 'GITS Ambassador').replace(/\s*(Buổi\s*\d+)/i, ' - $1'))}`
     : evSuggestName({date:plan.date, agAttend:plan.agAttend, venue:plan.venue, fmt:plan.agFormat}, plan.people.filter(p => p.mine).map(p => ({hcpId:p.hcpId})));
   plan.dup = state.events.find(e => e.date === plan.date && (e.agendaSrc === file.name || norm(e.name) === norm(plan.name) || [...(e.extHcps || []).map(x => x.name), ...engsOf(e.id).map(x => hcpById(x.hcpId)?.name)].some(n => n && people.has(norm(n)))));
   return plan;
@@ -4712,7 +4728,7 @@ function showAgendaPlan(plan) {
       <div class="agi-who"><b>${esc([p.title, p.name].filter(Boolean).join(' '))}</b><div class="t-sub">${esc([p.khoa, p.hospital].filter(Boolean).join(' · ') || 'Chưa rõ khoa / BV')}</div>
         <div class="t-sub">${esc(p.role)}${p.duration ? ` · ${p.duration} phút` : ''}${p.topic ? ' · ' + esc(p.topic) : ''}</div></div>
       <div class="agi-st">${p.hcpId ? '<span class="tag ok">Có hồ sơ</span>' : p.near ? '<span class="tag warn">Cùng khoa BS của bạn</span>' : '<span class="tag">BS team khác?</span>'}
-        <input class="input agi-fee" data-agi="fee" inputmode="numeric" data-money value="${fmtVND(agFeeFor(p))}" title="Phí"></div></label>`;
+        <input class="input agi-fee" data-agi="fee" inputmode="numeric" data-money value="${fmtVND(agFeeFor(p))}" title="${p.feeSrc ? 'Phí theo sheet FMV của file' : 'Phí'}"></div></label>`;
   const w = openModal(`<div class="modal-h"><div><h2>Nhập agenda</h2><p>${esc(plan.file)}</p></div><button class="btn ghost sm" data-act="close" aria-label="Đóng">${I.x}</button></div>
     <div class="modal-b stack">
       ${plan.dup ? `<div class="callout warn">Đã có sự kiện cùng ngày: <b>${esc(plan.dup.name)}</b>. Ghi nhận sẽ <b>cập nhật</b> sự kiện đó, không tạo mới.</div>` : ''}
@@ -4728,6 +4744,7 @@ function showAgendaPlan(plan) {
         <div><span class="muted">Tham dự</span> ${plan.agHcpCount || '?'} NVYT · ${esc(plan.agAttend || '—')} · ${plan.agStaffCount} NV Bayer</div>
         <div><span class="muted">Chương trình</span> ${plan.items.length} mục${plan.organizer ? ' · người tổ chức ' + esc(plan.organizer) : ''}</div>
       </div>
+      ${plan.fmvUsed ? '<p class="hint" style="margin:0">Tên sự kiện, sản phẩm, phí và tier BS lấy từ sheet FMV của file.</p>' : plan.fmvStale ? '<div class="callout warn">Sheet FMV trong file ghi ngày khác agenda nên app không lấy tên và phí từ đó. Kiểm tra lại trước khi ghi nhận.</div>' : ''}
       ${plan.people.length ? `<div><b class="small">Bác sĩ trong agenda</b> <span class="hint">Tick BS của bạn: app tạo hồ sơ (nếu chưa có) và hợp đồng. BS không tick chỉ được ghi trong agenda.</span></div>
       <div class="agi-list">${plan.people.map(row).join('')}</div>` : '<p class="hint" style="margin:0">Agenda không có BS báo bài.</p>'}
       <div class="callout" id="agi-fmv-note" hidden>File này chưa có FMV. Bấm “Ghi nhận + Agenda & FMV” để tải bản agenda cập nhật kèm FMV checklist (giữ nguyên chương trình của file gốc).</div>
@@ -4763,8 +4780,8 @@ function applyAgendaPlan(plan, {name, productId, dl, fmv}) {
   let nNew = 0, nEng = 0;
   for (const p of plan.people.filter(x => x.mine)) {
     let h = p.hcpId && hcpById(p.hcpId);
-    if (!h) { h = {...emptyHcp(), title:p.title, name:p.name, khoa:p.khoa, hospital:p.hospital, specialty:qfSpec(p.khoa) || ''}; state.hcps.push(h); nNew++; }
-    else { if (!h.khoa && p.khoa) h.khoa = p.khoa; if (!h.hospital && p.hospital) h.hospital = p.hospital; if (!h.title && p.title) h.title = p.title; }
+    if (!h) { h = {...emptyHcp(), title:p.title, name:p.name, tier:p.tier || '', khoa:p.khoa, hospital:p.hospital, specialty:qfSpec(p.khoa) || ''}; state.hcps.push(h); nNew++; }
+    else { if (!h.tier && p.tier) h.tier = p.tier; if (!h.khoa && p.khoa) h.khoa = p.khoa; if (!h.hospital && p.hospital) h.hospital = p.hospital; if (!h.title && p.title) h.title = p.title; }
     const ex = state.engs.find(e => e.eventId === ev.id && e.hcpId === h.id);
     const o = {role:p.role, topic:p.topic, duration:p.duration || (p.role === 'Chủ tọa' ? state.settings.chairDuration : state.settings.duration), fee:p.fee || 0, specialty:h.specialty || ''};
     if (ex) { if (!ex.sentAt) Object.assign(ex, o); } else { state.engs.push(newEng({eventId:ev.id, hcpId:h.id, ...o})); nEng++; }
