@@ -3804,7 +3804,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2026.12.29.2';
+const APP_VER = '2027.01.02.1';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -6575,7 +6575,8 @@ function hsSlot(sc, id, k, label, got, o = {}) {
   const f = got.files, n = f.length, ims = f.filter(hsIsImg), auto = !n && o.auto;
   const body = n ? (ims.length ? `<span class="hs-th">${ims.slice(0, 4).map(x => `<img src="${hsThumb(x)}" alt="">`).join('')}${f.length > ims.length ? '<i>PDF</i>' : ''}</span>` : `<small>${esc(f.map(x => x.name).join(', '))}</small>`)
     : auto ? '<small class="hs-from">Tự tạo từ app</small>' : `<small>${o.why ? esc(o.why) + ' — tải file lên hoặc điền tab Thông tin' : o.hint || (o.opt ? 'Nếu có' : 'Chưa có')}</small>`;
-  const cnt = o.two ? ` <span class="hs-c ${n === 1 ? 'w' : ''}">${n}/2</span>` : n > 1 ? ` <span class="hs-c">${n}</span>` : '';
+  const slPdf = k === 'sl' && f.some(mgIsPdf); // 2 slide đầu thường gộp sẵn thành 1 file PDF
+  const cnt = o.two ? (slPdf ? ' <span class="hs-c">PDF</span>' : ` <span class="hs-c ${n === 1 ? 'w' : ''}">${n}/2</span>`) : n > 1 ? ` <span class="hs-c">${n}</span>` : '';
   return `<div class="ac-sw" data-hs-drop="${sc}|${id}|${k}"><button class="ac-slot hs-slot ${n || auto ? 'on' : o.opt ? '' : 'need'}" data-act="hs-slot" data-sc="${sc}" data-id="${id}" data-s="${k}" title="${n ? 'Bấm để chọn lại' : auto ? 'Đã có agenda tự tạo. Bấm để tải file khác lên thay' : 'Bấm để chọn file, hoặc kéo thả vào đây'}"><b>${label}${cnt}</b>${body}${got.from ? '<small class="hs-from">lấy từ Accrual</small>' : ''}</button>${n && !got.from ? `<button class="ac-x" data-act="hs-clear" data-sc="${sc}" data-id="${id}" data-s="${k}" aria-label="Bỏ ${label}">${I.x}</button>` : ''}${auto ? `<button class="ac-x ag-view" data-act="ag-auto" data-id="${id}" data-s="${k}" aria-label="Tải ${label} PDF" title="Tải agenda PDF tự tạo">${I.dl}</button>` : ''}</div>`;
 }
 function hsPanelHtml(ev) {
@@ -6769,6 +6770,9 @@ async function hsBulk(ev, files) {
       else if (doc === 'em') plan.push(who && es.length > 1 ? {f, ask:true, guess:`b|${who.id}|emb`} : {f, sc:'e', id:ev.id, k:'em'});
       else if (/agenda|chuongtrinh/.test(acFlat(f.name))) plan.push({f, sc:'e', id:ev.id, k:ev.two && /without|khongtrinhbay|nhahang/.test(acFlat(f.name) + head) ? 'ag2' : 'ag'});
       else if (ct && (who || es.length === 1)) plan.push({f, sc:'b', id:(who || es[0]).id, k:'hd'});
+      else if (!ct && (/slide|baitrinhbay|baigiang/.test(acFlat(f.name)) || (byName(t) && !/dieu\d|hopdong|thoathuan|agreement/.test(head)))) {
+        const sw = byName(f.name) || byName(t) || (es.length === 1 ? es[0] : null);
+        plan.push(sw ? {f, sc:'b', id:sw.id, k:'sl'} : {f, ask:true, guess:''}); }
       else if (/agenda|chuongtrinh/.test(head)) plan.push({f, sc:'e', id:ev.id, k:ev.two && /without|khongtrinhbay/.test(head) ? 'ag2' : 'ag'});
       else if (who) plan.push({f, sc:'b', id:who.id, k:'hd'});
       else plan.push({f, ask:true, guess:es.length === 1 ? `b|${es[0].id}|hd` : ''});
