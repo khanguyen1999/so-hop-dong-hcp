@@ -1103,6 +1103,14 @@ html.syncing::before{opacity:1;animation:topbar 1.1s ease-in-out infinite}
 .pchart.anim.go .pc-line{animation:pc-reveal 1s cubic-bezier(.22,1,.36,1) both!important}
 @keyframes pc-reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @media (prefers-reduced-motion:reduce){.pchart.anim.go .pc-line{animation:none!important}}
+.hs-tp{margin:12px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.hs-tp .ac-lb{display:flex;gap:10px;align-items:baseline}.hs-tp .ac-lb .linkbtn{margin-left:auto}.hs-tp em.near{color:#b45309}
+.tp-r{padding:8px 0;border-top:1px solid var(--line)}.tp-r:first-of-type{border-top:0}
+.tp-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.tp-ref{color:var(--muted);font-size:12.5px}
+.tp-cs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tp-c{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;color:var(--ink)}
+.tp-c i{width:7px;height:7px;border-radius:50%;background:var(--muted-2)}.tp-c.ok i{background:var(--accent)}.tp-c.near i{background:#d97706}.tp-c.bad i{background:var(--crit)}
+.tp-why{font-size:12.5px;margin-top:4px;color:var(--crit)}.tp-why.near{color:#b45309}
 </style>
 </head>
 <body>
@@ -3804,7 +3812,7 @@ function flushSync() { if (sync.user && sync.timer && state.pending) { clearTime
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
 // Báo "App có bản mới": khi deploy, sửa APP_VER ở đây và trong ver.json cùng số
-const APP_VER = '2027.01.02.1';
+const APP_VER = '2027.01.02.2';
 let updShown = false;
 async function checkVersion() {
   if (updShown || location.protocol === 'file:') return;
@@ -6579,6 +6587,78 @@ function hsSlot(sc, id, k, label, got, o = {}) {
   const cnt = o.two ? (slPdf ? ' <span class="hs-c">PDF</span>' : ` <span class="hs-c ${n === 1 ? 'w' : ''}">${n}/2</span>`) : n > 1 ? ` <span class="hs-c">${n}</span>` : '';
   return `<div class="ac-sw" data-hs-drop="${sc}|${id}|${k}"><button class="ac-slot hs-slot ${n || auto ? 'on' : o.opt ? '' : 'need'}" data-act="hs-slot" data-sc="${sc}" data-id="${id}" data-s="${k}" title="${n ? 'Bấm để chọn lại' : auto ? 'Đã có agenda tự tạo. Bấm để tải file khác lên thay' : 'Bấm để chọn file, hoặc kéo thả vào đây'}"><b>${label}${cnt}</b>${body}${got.from ? '<small class="hs-from">lấy từ Accrual</small>' : ''}</button>${n && !got.from ? `<button class="ac-x" data-act="hs-clear" data-sc="${sc}" data-id="${id}" data-s="${k}" aria-label="Bỏ ${label}">${I.x}</button>` : ''}${auto ? `<button class="ac-x ag-view" data-act="ag-auto" data-id="${id}" data-s="${k}" aria-label="Tải ${label} PDF" title="Tải agenda PDF tự tạo">${I.dl}</button>` : ''}</div>`;
 }
+/* ===== Soát chủ đề: chủ đề của từng BS phải khớp giữa Veeva (Event Detail / Description), 2 slide đầu, agenda và ảnh chụp slide bìa ===== */
+const tpTx = new WeakMap();   // File → chữ (lớp chữ PDF + OCR trang đầu)
+const tpToks = s => { const o = String(s || '').normalize('NFC').match(/[\p{L}\p{N}]+/gu) || []; return o.map(w => ({o:w, n:norm(w).replace(/[^a-z0-9]/g, '')})).filter(t => t.n); };
+function tpLcs(a, b) { let prev = new Array(b.length + 1).fill(0); for (let i = 0; i < a.length; i++) { const cur = [0]; for (let j = 0; j < b.length; j++) cur.push(a[i] === b[j] ? prev[j] + 1 : Math.max(prev[j + 1], cur[j])); prev = cur; } return prev[b.length]; }
+// tỉ lệ chữ của chủ đề tìm thấy (đúng thứ tự) trong một khúc của nguồn; kèm khúc chữ giống nhất để hiện cho người dùng
+function tpScore(ref, src) {
+  const R = tpToks(ref).map(t => t.n), S = Array.isArray(src) ? src : tpToks(src); if (!R.length || !S.length) return {s:0, seen:''};
+  const W = R.length + 4, Sn = S.map(t => t.n); let best = -1, at = 0;
+  for (let i = 0; i <= Math.max(0, S.length - W); i++) { const v = tpLcs(R, Sn.slice(i, i + W)); if (v > best) { best = v; at = i; } if (best === R.length) break; }
+  let a = at, b = Math.min(S.length, at + W); const Rs = new Set(R); while (a < b && !Rs.has(Sn[a])) a++; while (b > a && !Rs.has(Sn[b - 1])) b--;
+  return {s:best / R.length, seen:S.slice(a, b).map(t => t.o).join(' ')};
+}
+const tpName = h => tpToks(String(h?.name || '').replace(/^(ths|ts|pgs|gs|bs|ds|ck|cki|ckii|bsck\w*)\.?\s+/i, '')).map(t => t.n);
+function tpFindName(S, h) { const nm = tpName(h).slice(-2); if (nm.length < 2) return -1; for (let i = 0; i + 1 < S.length; i++) if (S[i].n === nm[0] && S[i + 1].n === nm[1]) return i; return -1; }
+// chữ ngay trước tên BS trên slide bìa = tên bài (bỏ ngày, học hàm)
+function tpTitle(T, h) { const k = tpFindName(T, h); if (k < 0) return ''; let a = Math.max(0, k - 24), b = k; const TT = /^(bs|ds|ths|ts|pgs|gs|ck|cki|ckii|bscki|bsckii|bsck|ckl|ckll)$/;
+  const nm = tpName(h); while (b > a && (TT.test(T[b - 1].n) || nm.includes(T[b - 1].n))) b--; const w = T.slice(a, b); let i = w.length; while (i > 0 && !/^\d+$/.test(w[i - 1].n)) i--; return w.slice(i).map(t => t.o).join(' '); }
+async function tpText(f, ocrPage1) {
+  if (tpTx.has(f)) return tpTx.get(f);
+  let t = '';
+  if (hsIsImg(f)) t = (acText.get(f) || '').length > 40 ? acText.get(f) : await ocrImage(f);
+  else if (mgIsPdf(f)) {
+    t = await hsPdfText(f);
+    if (ocrPage1 || t.replace(/\s/g, '').length < 60) { try { const pdfjs = await needPdf(), d = await pdfjs.getDocument({data:new Uint8Array(await f.arrayBuffer()), isEvalSupported:false}).promise, pg = await d.getPage(1), vp = pg.getViewport({scale:2});
+      const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      await pg.render({canvasContext:g, viewport:vp}).promise; d.destroy(); t += '\n' + await ocrImage(c); } catch (e) {} }
+  }
+  tpTx.set(f, t); return t;
+}
+const TP_OK = .8, TP_NEAR = .55;
+const tpLvl = x => x == null ? '' : x >= TP_OK ? 'ok' : x >= TP_NEAR ? 'near' : 'bad';
+const tpSig = ev => JSON.stringify([hsPaid(ev).map(e => [e.id, e.topic, ...['sl', 'bc'].flatMap(k => hsGet(e, k).files.map(f => f.name + f.size))]), ['ed', 'ds', 'all'].flatMap(k => (hsV(ev).v[k] || []).map(f => f.name + f.size)), hsEvF(ev, 'ag').map(f => f.name + f.size)]);
+const tpRunning = new Set();
+async function tpRun(ev) {
+  if (tpRunning.has(ev.id)) return; tpRunning.add(ev.id); const sig = tpSig(ev); (ui.tp ||= {})[ev.id] = {...(ui.tp[ev.id] || {}), busy:true}; hsRender();
+  try {
+    const es = hsPaid(ev).filter(e => clean(e.topic)), {v} = hsV(ev), vf = [...(v.all || []), ...(v.ed || []), ...(v.ds || [])], agf = hsEvF(ev, 'ag');
+    const vT = tpToks((await Promise.all(vf.map(f => tpText(f)))).join('\n')), agT = tpToks((await Promise.all(agf.map(f => tpText(f)))).join('\n'));
+    const rows = [];
+    for (const e of es) { const h = hcpById(e.hcpId), ref = clean(e.topic), r = {id:e.id, ref, src:[]};
+      // Veeva: xét khúc ngay trước tên BS (mỗi BS một dòng Topic … (Speaker: …)); không thấy tên thì xét cả trang
+      if (vT.length) { const k = tpFindName(vT, h), seg = k > 0 ? vT.slice(Math.max(0, k - tpToks(ref).length - 16), k) : vT, a = tpScore(ref, seg), b = k > 0 ? tpScore(ref, vT) : a;
+        r.src.push({k:'Veeva', ...(k > 0 && a.s < TP_OK && b.s >= TP_OK ? {s:Math.min(b.s, TP_NEAR + .01), seen:a.seen, why:'chủ đề có trên Veeva nhưng không ở dòng của BS này'} : a)}); }
+      const sl = hsGet(e, 'sl').files;
+      if (sl.length) { const T = tpToks((await Promise.all(sl.map(f => tpText(f, true)))).join('\n')), x = tpScore(ref, T), other = hsPaid(ev).filter(o => o.id !== e.id).map(o => hcpById(o.hcpId)).find(o => tpFindName(T, o) >= 0);
+        const ttl = tpTitle(T, h); if (ttl) x.seen = ttl;
+        r.src.push({k:'Slide', ...x, ...(tpFindName(T, h) < 0 && other ? {s:Math.min(x.s, .3), seen:tpTitle(T, other) || x.seen, why:`slide ghi tên ${shortName(other.name)}, không phải ${shortName(h?.name)}`} : {})}); }
+      if (agf.length && agT.length) r.src.push({k:'Agenda', ...tpScore(ref, agT)});
+      else if (agAutoOk(ev, 'ag')) r.src.push({k:'Agenda', s:1, seen:'', why:'tự tạo từ app'});
+      // ảnh sự kiện: chỉ xét ảnh chụp được slide bìa (có tên BS)
+      // coi là ảnh chụp slide bìa khi chữ trước tên BS giống chủ đề hoặc giống tên bài trên file slide
+      const slTitle = r.src.find(x => x.k === 'Slide')?.seen || '';
+      for (const f of hsGet(e, 'bc').files) { const T = tpToks(await tpText(f)), ttl = tpTitle(T, h); if (tpToks(ttl).length < 4) continue;
+        const x = tpScore(ref, ttl), y = slTitle ? tpScore(slTitle, ttl).s : 0; if (x.s < TP_NEAR && y < .6) continue; r.src.push({k:'Ảnh bìa', s:x.s, seen:ttl}); break; }
+      rows.push(r); }
+    ui.tp[ev.id] = {sig, rows, at:Date.now()};
+  } catch (err) { ui.tp[ev.id] = {sig, rows:[], err:err.message || String(err)}; }
+  finally { tpRunning.delete(ev.id); hsRender(); }
+}
+const tpBad = (ev, engId) => (ui.tp?.[ev.id]?.rows || []).filter(r => !engId || r.id === engId).flatMap(r => r.src.filter(x => tpLvl(x.s) === 'bad').map(x => ({r, x})));
+function tpHtml(ev) {
+  const es = hsPaid(ev).filter(e => clean(e.topic)); if (!es.length) return '';
+  const st = ui.tp?.[ev.id], stale = !st || st.sig !== tpSig(ev);
+  if (ui.hsOpen?.[ev.id] && stale && !st?.busy && !tpRunning.has(ev.id) && (st?.auto !== tpSig(ev))) { (ui.tp ||= {})[ev.id] = {...(st || {}), auto:tpSig(ev)}; setTimeout(() => tpRun(ev), 50); }
+  const rows = st?.rows || [], nBad = rows.reduce((n, r) => n + r.src.filter(x => tpLvl(x.s) === 'bad').length, 0), nNear = rows.reduce((n, r) => n + r.src.filter(x => tpLvl(x.s) === 'near').length, 0);
+  const chip = x => { const l = tpLvl(x.s); return `<span class="tp-c ${l}" title="${esc(x.why || (x.seen ? 'Đọc được: ' + x.seen : ''))}"><i></i>${esc(x.k)}</span>`; };
+  const body = rows.map(r => { const e = engById(r.id), h = hcpById(e?.hcpId), bad = r.src.filter(x => tpLvl(x.s) !== 'ok');
+    return `<div class="tp-r"><div class="tp-h"><b>${esc(shortName(h?.name) || 'BS')}</b><span class="tp-ref">${esc(r.ref)}</span></div><div class="tp-cs">${r.src.length ? r.src.map(chip).join('') : '<span class="muted small">Chưa có file để soát</span>'}</div>
+      ${bad.map(x => `<div class="tp-why ${tpLvl(x.s)}">${esc(x.k)}: ${x.why ? esc(x.why) + (x.seen ? ' · ' : '') : ''}${x.seen ? `đọc được “${esc(x.seen.length > 160 ? x.seen.slice(0, 160) + '…' : x.seen)}”` : ''}</div>`).join('')}</div>`; }).join('');
+  const head = st?.busy || tpRunning.has(ev.id) ? '<em>Đang đọc file…</em>' : st?.err ? `<em>${esc(st.err)}</em>` : !rows.length ? '' : nBad ? `<em>${nBad} chỗ không khớp</em>` : nNear ? `<em class="near">${nNear} chỗ cần xem lại</em>` : '<em class="ok">✓ Khớp</em>';
+  return `<div class="hs-tp"><div class="ac-lb"><span>Soát chủ đề: Veeva · 2 slide · Agenda · ảnh bìa</span>${head}<button class="linkbtn" data-act="tp-run" data-id="${ev.id}">${rows.length ? 'Quét lại' : 'Quét'}</button></div>${body}</div>`;
+}
 function hsPanelHtml(ev) {
   const es = hsPaid(ev), meal = hasMeal(ev); if (!es.length && !meal) return '';
   if (hsCloudOn() && !hsCloudSeen.has(ev.id)) { hsCloudSeen.add(ev.id); setTimeout(() => hsCloudEnsure([ev.id]), 0); }
@@ -6600,6 +6680,7 @@ function hsPanelHtml(ev) {
     <div class="hs-b"><div class="hs-tip">Kéo thả hoặc chọn nhiều file một lượt, app tự xếp vào ô. Ảnh chụp Veeva: Ctrl+V.</div>
     <div class="ac-lb"><span>Dùng chung cả sự kiện</span>${shared.length ? `<em>Thiếu ${esc(shared.join(', '))}</em>` : '<em class="ok">✓ Đủ</em>'}</div>
     <div class="ac-v hs-ve">${evSlots.join('')}</div>
+    ${tpHtml(ev)}
     ${f !== 'bd' && !allV && !hsHasV(v) ? `<button class="linkbtn" style="margin-top:6px" data-act="hs-slot" data-sc="e" data-id="${ev.id}" data-s="all">Có sẵn 1 PDF Veeva gồm đủ các trang</button>` : ''}
     ${es.map(e => { const h = hcpById(e.hcpId), mAll = hsMissing(e), m = mAll.filter(x => !shared.includes(x)), done = e.hsAt && !mAll.length;
       return `<div class="hs-bs"><div class="ac-lb hs-bh">${h ? avatarHtml(h) : ''}<span class="hs-nm">${esc(h?.name || 'BS')}</span>${m.length ? `<em>Thiếu ${esc(m.join(', '))}</em>` : mAll.length ? '<em>Đủ phần riêng, chờ file chung</em>' : `<em class="ok">✓ ${done ? 'Đã tải' : 'Đủ'}</em>`}
@@ -6881,6 +6962,8 @@ async function concurDownload(ev) {
   } catch (err) { HS_Q = {max:1600, q:.82}; busy(false); toast(err.message || String(err), {kind:'err'}); }
 }
 async function hsDownload(list, zipName) {
+  const tb = list.flatMap(e => { const ev = evById(e.eventId); return ev ? tpBad(ev, e.id).map(({x}) => `${shortName(hcpById(e.hcpId)?.name)}: ${x.k}`) : []; });
+  if (tb.length) toast(`Lưu ý chủ đề không khớp: ${tb.join(', ')}. Xem mục Soát chủ đề trước khi gửi.`, {kind:'err'});
   try { await hsCloudEnsure([...new Set(list.map(e => e.eventId))]);
     if (list.length === 1) { busy('Đang ghép PDF…'); const b = await hsBuild(list[0]); busy(false); const blob = new Blob([b], {type:'application/pdf'});
       if (await saveFile(hsName(list[0]), blob)) { list[0].hsAt = Date.now(); save(true); hsRender(); toast(`Đã tải ${hsName(list[0])} (${mgSize(blob.size)})`); } return; }
@@ -7090,6 +7173,7 @@ const ACT = {
   'hs-clear': t => { delete hsFiles[t.dataset.sc]?.[t.dataset.id]?.[t.dataset.s]; hsRender(); },
   'hs-swap': t => { const e = engById(t.dataset.id), bc = hsGet(e, 'bc').files, sl = hsGet(e, 'sl').files, box = hsFiles.b[e.id] ||= {}; box.bc = sl; box.sl = bc; hsRender(); },
   'hs-dl': t => hsDownload([engById(t.dataset.id)]),
+  'tp-run': t => { const ev = evById(t.dataset.id); if (ev) { (ui.tp ||= {})[ev.id] = {...(ui.tp[ev.id] || {}), sig:''}; tpRun(ev); } },
   'hs-dl-ev': t => { const ev = evById(t.dataset.id), l = hsPaid(ev).filter(hsReady); if (l.length) hsDownload(l, safeFile(`${yymmdd(ev.date)} - Hồ sơ TT - ${l.length} BS`) + '.zip'); },
   'export-pay': async () => {
     const ids = sortEngs(payEligible().filter(e => ui.paySel.has(e.id))).map(e => e.id);
